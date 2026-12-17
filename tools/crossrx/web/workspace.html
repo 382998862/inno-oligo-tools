@@ -1,0 +1,187 @@
+<!-- CrossRx 工具工作区片段（由外壳注入到 #toolHost，不要写 <html>/<head>）
+     注意：这里的 id 与 web/app.js 的绑定一一对应，改名会连带改前端逻辑。 -->
+<!-- 平台化后，运行监控与评估报告统一归到「我的任务」查看，工具内只保留配置页。
+     保留空 #nav 与右侧通道徽章，避免 app.js 里旧选择器误抛错。 -->
+<div class="tool-head">
+  <nav id="nav" class="tool-tabs"></nav>
+  <div class="tool-head-right">
+    <span class="chip on" id="chBadge">真实 NCBI blastn</span>
+  </div>
+</div>
+
+<!-- ============ 配置 ============ -->
+<section id="view-config" class="view on">
+  <!-- 受限角色（如「只读」）进来自动显示：哪些动作被权限挡住了 -->
+  <div class="note warn" id="permNotice" style="display:none;margin-bottom:12px"></div>
+  <div class="card" style="padding:10px 18px">
+    <div class="badge-ctrl">
+      <span class="chip on" data-sub="seq">① 序列录入</span>
+      <span class="chip" data-sub="target">② 靶标层与判定参数</span>
+    </div>
+  </div>
+
+  <div id="sub-seq">
+    <div class="card">
+      <h2>Oligo 序列（组 × F/R/P）</h2>
+      <div class="note">修饰基团（5' 荧光 / 3' 淬灭 / BHQ 等）只写进“备注”，不参与比对计算。同组各行“探针法”开关必须一致。</div>
+      <div style="margin:10px 0">
+        <button class="btn btn-p" id="btnAddRow">+ 添加一条</button>
+        <button class="btn btn-g" id="btnAddGroup">+ 添加一组(F/R/P)</button>
+        <button class="btn btn-g" id="btnDelRow">删除选中行</button>
+      </div>
+      <div class="tbl-wrap shallow">
+        <table class="editor" id="tblOligos">
+          <thead><tr>
+            <th style="width:26px"></th><th style="width:110px">组名</th><th style="width:52px">角色</th>
+            <th style="width:220px">序列 (5'→3')</th><th style="width:150px">备注(修饰等)</th>
+            <th style="width:86px">探针法通道</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div id="oligoErrs" class="note err" style="display:none"></div>
+      <div style="text-align:right;margin-top:14px;padding-top:10px;border-top:1px solid var(--line)">
+        <button class="btn btn-p" id="btnSaveOligos">💾 保存序列配置</button>
+        <button class="btn btn-r" id="btnClearOligos">清空序列</button>
+        <span id="seqMsg" class="note" style="display:inline-block;margin-left:8px"></span>
+      </div>
+    </div>
+  </div>
+
+  <div id="sub-target" style="display:none">
+    <div class="stack">
+      <div class="card">
+        <h2>靶标层（txid 请按 NCBI Taxonomy 核验）</h2>
+        <div class="note">“展开后代”=<span class="tag">txid[ORGN:exp]</span> 覆盖该分类节点下全部收录后代；近缘病毒层建议展开，宿主物种层通常指定到目/科。</div>
+        <div id="layersBox"></div>
+        <button class="btn btn-o" id="btnAddLayer" style="margin-top:8px">+ 添加靶标层</button>
+        <div style="text-align:right;margin-top:14px;padding-top:10px;border-top:1px solid var(--line)">
+          <button class="btn btn-p" id="btnSaveLayers">💾 保存靶标层配置</button>
+          <button class="btn btn-r" id="btnClearLayers">清空配置</button>
+          <span id="layerMsg" class="note" style="display:inline-block;margin-left:8px"></span>
+        </div>
+      </div>
+      <div class="card" id="paramsCard">
+        <h2 id="paramsToggle" style="cursor:pointer;margin:0;user-select:none">
+          检索与判定参数（B 级工程值）
+          <span id="paramsToggleIcon" style="float:right;font-size:12px;color:var(--sub)">▼ 收起</span>
+        </h2>
+        <div id="paramsForm" style="margin-top:12px"></div>
+        <div style="text-align:right;margin-top:14px;padding-top:10px;border-top:1px solid var(--line)">
+          <button class="btn btn-p" id="btnSaveParams">💾 保存判定参数</button>
+          <button class="btn btn-g" id="btnResetParams">恢复默认值</button>
+          <span id="paramsMsg" class="note" style="display:inline-block;margin-left:8px"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 底部启动栏 -->
+  <div class="card" style="text-align:center">
+    <button class="btn btn-p" id="btnRun" style="font-size:16px;padding:10px 28px">▶ 启动评估</button>
+    <button class="btn btn-g" id="btnResume">续跑上次任务</button>
+    <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line);display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap">
+      <b style="font-size:12px;color:var(--sub)">数据清除（不可恢复，运行中会先停止）：</b>
+      <button class="btn btn-g" id="btnClearRun">清空运行历史（保留配置）</button>
+      <button class="btn btn-r" id="btnClearAll">清空全部数据</button>
+    </div>
+    <div id="quickMsg" style="margin-top:10px"></div>
+    <div class="note warn" id="ncbiWarn">真实 NCBI 通道：提交间隔≥10s、RID 轮询≥30s；任务数为 oligo 条数 × 靶标层 txid 总数，可能耗时小时级，支持暂停/续跑，RID 与 XML 落盘于任务目录。</div>
+  </div>
+</section>
+
+<!-- ============ 运行监控 ============ -->
+<section id="view-run" class="view">
+  <div style="margin-bottom:12px">
+    <button class="btn btn-g btn-back-config">← 返回配置</button>
+  </div>
+  <div class="kpis" id="runKpis"></div>
+  <div class="card">
+    <h2>任务控制</h2>
+    <button class="btn btn-g" id="btnResume2">续跑</button>
+    <button class="btn btn-o" id="btnPause">⏸ 暂停</button>
+    <button class="btn btn-r" id="btnStop">⏹ 停止</button>
+    <button class="btn btn-p" id="btnRetryFailed" title="把失败的任务重新入队并继续跑（网络抖动后一键补救）">↻ 重试失败任务</button>
+    <span style="margin-left:10px;font-size:12px;color:var(--sub)" id="runStateTxt"></span>
+    <div class="bar"><i id="runBar"></i></div>
+    <div id="lastErr" class="note err" style="display:none"></div>
+    <div class="note" id="ncbiLimitHint"></div>
+  </div>
+  <div class="card">
+    <div class="h2row">
+      <h2>任务明细（RID 即证据）</h2>
+      <button class="btn btn-o btn-sm" id="btnJobsAll">全部展开</button>
+      <button class="btn btn-o btn-sm" id="btnJobsNone">全部收起</button>
+    </div>
+    <div class="note" style="margin:0 0 10px">
+      按<b>提交层级</b>分级排列：<b>检测组 → 角色（F/R/P）→ 靶标</b>，
+      与「启动评估」时构建的任务矩阵一一对应。点<b>组名</b>或<b>角色名</b>可折叠该分支，
+      折叠状态在刷新/轮询时保持。叶子行的 RID 即该任务的 NCBI 证据编号。
+    </div>
+    <div class="tbl-wrap">
+      <table id="tblJobs">
+        <thead><tr>
+          <th>组 → 角色 → 靶标</th><th>状态</th><th>RID</th>
+          <th>提交时间</th><th>命中数</th><th>库</th><th>错误</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div class="note" id="jobsFoot" style="margin-top:10px"></div>
+  </div>
+</section>
+
+<!-- ============ 评估报告 ============ -->
+<section id="view-report" class="view">
+  <div style="margin-bottom:12px">
+    <button class="btn btn-g btn-back-config">← 返回配置</button>
+  </div>
+  <div style="display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap">
+    <button class="btn btn-p" id="btnRefreshReport">🔄 刷新报告</button>
+    <span style="font-size:12px;color:var(--sub)">重新读取已完成任务的结果并重绘判定矩阵（<b>不会重跑任务、不消耗 NCBI 配额</b>）</span>
+  </div>
+  <div class="kpis" id="repKpis"></div>
+  <div class="card">
+    <div class="h2row">
+      <h2 id="mtxTitle">风险矩阵（行=检测组，列=靶标）</h2>
+      <button class="btn btn-o btn-sm" id="btnMtxT"
+        title="行列互换：近缘病毒种层展开后靶标数远多于检测组，转置为「行=靶标」更易读">⇄ 转置</button>
+    </div>
+    <div style="margin:2px 0 10px;font-size:12.5px;color:var(--navy2);font-weight:600">
+      💡 点击矩阵中<b>任意格子</b> → 打开该格的「逐序列逐位点下钻报告」（宿主/谱系分组 + 错配单倍型 + 结论）
+    </div>
+    <div class="tbl-wrap" id="matrixWrap"></div>
+    <div style="margin-top:10px">
+      <span class="badge b-chain">F/R/P 信号链齐备（潜在交叉信号）</span>
+      <span class="badge b-pair">引物对可扩增</span>
+      <span class="badge b-none">无成对扩增</span>
+      <span class="badge b-pend">任务未完成</span>
+    </div>
+  </div>
+  <div class="card" id="cardSpecies">
+    <h2>命中物种汇总（同属/同靶标命中拆格）</h2>
+    <div class="note" id="speciesHint">按 hit 描述学名做文本聚簇：同一 (检测组,靶标) 下命中的不同物种在此拆格，同种不同株/isolate 已归并。物种键为工程近似，首次真实运行请对照原始 hit 描述人工抽查。</div>
+    <div class="tbl-wrap" id="speciesWrap"></div>
+  </div>
+  <div class="card">
+    <h2>命中明细（去冗余后代表）</h2>
+    <div class="tbl-wrap" id="detailWrap"></div>
+  </div>
+  <div class="card">
+    <h2>导出与追溯</h2>
+    <a class="btn btn-p" id="dlCsv" href="#" download="crossrx_report.csv">⬇ CSV 导出</a>
+    <div class="note" id="repMeta"></div>
+  </div>
+</section>
+
+<!-- ============ 单格下钻（模板式深度报告） ============ -->
+<section id="view-drill" class="view">
+  <div style="margin-bottom:12px">
+    <button class="btn btn-g" id="btnDrillBack">← 返回评估报告</button>
+    <button class="btn btn-g" id="btnDrillRefresh">🔄 刷新本页</button>
+    <button class="btn btn-p" id="btnDrillExport">⬇ 导出为独立 HTML</button>
+  </div>
+  <div id="drillWrap"></div>
+</section>
+
+<div class="foot">CrossRx v2.0 · 基于 V1.1《物种交叉扩增评估方案》实现 · 判定阈值为 B 级工程值，正式申报材料请用 n=153 Sanger 数据校准后替换默认参数。<br>首次真实运行后务必按 README「抽查清单」人工核对坐标方向语义。</div>

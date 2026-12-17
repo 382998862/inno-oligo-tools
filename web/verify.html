@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="robots" content="noindex">
+<title>验证邮箱 · Inno-Oligo 分析平台</title>
+<style>
+  :root{
+    --bg:#050A13; --text:#E6EDF8; --text-2:#9AABC2; --text-3:#7B8FA8;
+    --brand:#4C8DFF; --cyan:#22D3EE; --success:#34D399; --danger:#FF8A8A;
+    --line:rgba(148,180,224,.13);
+  }
+  *{ box-sizing:border-box; }
+  html,body{ height:100%; }
+  body{
+    margin:0; display:flex; align-items:center; justify-content:center; padding:24px;
+    background:
+      radial-gradient(900px 620px at 18% -10%, rgba(34,211,238,.10), transparent 60%),
+      radial-gradient(760px 520px at 100% 100%, rgba(76,141,255,.12), transparent 62%),
+      var(--bg);
+    color:var(--text);
+    font:14px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;
+  }
+  .card{
+    width:100%; max-width:420px; padding:34px 30px 26px; text-align:center;
+    border:1px solid var(--line); border-radius:20px;
+    background:linear-gradient(180deg, rgba(14,24,42,.92), rgba(7,13,24,.96));
+    box-shadow:0 26px 70px rgba(0,0,0,.45);
+  }
+  .badge{
+    width:64px; height:64px; margin:0 auto 18px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    border:1px solid var(--line); background:rgba(76,141,255,.10);
+  }
+  .badge svg{ width:30px; height:30px; }
+  .spin{
+    width:26px; height:26px; border-radius:50%;
+    border:2.5px solid rgba(148,180,224,.22); border-top-color:var(--cyan);
+    animation:sp .8s linear infinite;
+  }
+  @keyframes sp{ to{ transform:rotate(360deg); } }
+  h1{ margin:0 0 8px; font-size:19px; font-weight:600; letter-spacing:.01em; }
+  p{ margin:0 0 6px; color:var(--text-2); font-size:13.5px; }
+  .sub{ color:var(--text-3); font-size:12px; }
+  .actions{ margin-top:22px; display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
+  a.btn{
+    display:inline-block; padding:11px 20px; border-radius:11px;
+    text-decoration:none; font-size:13.5px; border:1px solid var(--line);
+    color:var(--text); background:rgba(148,180,224,.06); transition:.18s;
+  }
+  a.btn:hover{ background:rgba(148,180,224,.12); }
+  a.btn.primary{
+    border-color:transparent; color:#06121F; font-weight:600;
+    background:linear-gradient(135deg,var(--cyan),var(--brand));
+  }
+  .ok .badge{ background:rgba(52,211,153,.12); border-color:rgba(52,211,153,.30); }
+  .err .badge{ background:rgba(255,138,138,.10); border-color:rgba(255,138,138,.30); }
+  .token-tip{
+    margin-top:16px; font-size:11.5px; color:var(--text-3); word-break:break-all;
+  }
+  .foot{ margin-top:20px; font-size:11px; color:#54657F; }
+</style>
+</head>
+<body>
+<main class="card" id="card">
+  <div class="badge" id="badge"><div class="spin"></div></div>
+  <h1 id="title">正在验证邮箱…</h1>
+  <p id="desc">请稍候，不要关闭这个页面。</p>
+  <div class="actions" id="actions" hidden></div>
+  <div class="foot">Inno-Oligo® 内部研发辅助平台</div>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  var TOKEN_KEY = 'crossrx_token';
+  var card = document.getElementById('card');
+  var badge = document.getElementById('badge');
+  var title = document.getElementById('title');
+  var desc = document.getElementById('desc');
+  var actions = document.getElementById('actions');
+
+  function fail(msg, extra) {
+    card.className = 'card err';
+    badge.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="#FF8A8A" stroke-width="1.8" stroke-linecap="round">' +
+      '<circle cx="12" cy="12" r="8.6"/><path d="M12 7.8v5.4"/><circle cx="12" cy="16.4" r=".95" fill="#FF8A8A" stroke="none"/></svg>';
+    title.textContent = '验证没有完成';
+    desc.textContent = msg;
+    actions.hidden = false;
+    actions.innerHTML = '<a class="btn primary" href="/login.html">去登录页获取验证码</a>' +
+                        '<a class="btn" href="/">返回首页</a>';
+    if (extra) {
+      var tip = document.createElement('div');
+      tip.className = 'token-tip';
+      tip.textContent = extra;
+      card.insertBefore(tip, document.querySelector('.foot'));
+    }
+  }
+
+  var token = '';
+  try { token = new URLSearchParams(location.search).get('token') || ''; } catch (e) {}
+  if (!token) {
+    fail('这个链接里没有验证参数。可能是邮件客户端把链接截断了，请复制完整链接，或回到登录页用验证码验证。');
+    return;
+  }
+
+  fetch('/api/auth/verify', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ token: token })
+  }).then(function (r) {
+    return r.json().catch(function () { return {}; }).then(function (d) {
+      if (!r.ok || !d.ok) {
+        fail(d.error || '验证链接已失效，请重新获取验证码。');
+        return;
+      }
+      if (d.need_review) {
+        card.className = 'card ok';
+        badge.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="#34D399" stroke-width="2" stroke-linecap="round">' +
+          '<path d="M4.6 12.4l4.4 4.4L19.4 7"/></svg>';
+        title.textContent = '邮箱已验证';
+        desc.textContent = d.message || '账号需管理员审核后才能登录。';
+        actions.hidden = false;
+        actions.innerHTML = '<a class="btn primary" href="/login.html">去登录</a>';
+        return;
+      }
+      try {
+        localStorage.setItem(TOKEN_KEY, d.token);
+        localStorage.setItem('crossrx_user', JSON.stringify(d.user || {}));
+        localStorage.setItem('crossrx_last_user', (d.user || {}).username || '');
+      } catch (e) { /* 隐私模式下写不进去，下面跳转仍会要求重新登录 */ }
+      card.className = 'card ok';
+      badge.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="#34D399" stroke-width="2.2" stroke-linecap="round">' +
+        '<path d="M4.6 12.4l4.4 4.4L19.4 7"/></svg>';
+      title.textContent = '验证成功，正在进入…';
+      desc.textContent = '账号已启用，接下来可以直接用账号密码登录。';
+      window.setTimeout(function () { location.replace('/'); }, 900);
+    });
+  }).catch(function () {
+    fail('网络异常，没能连上服务器。请检查网络后刷新本页重试。');
+  });
+})();
+</script>
+</body>
+</html>

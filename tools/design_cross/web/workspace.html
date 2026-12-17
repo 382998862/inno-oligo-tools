@@ -1,0 +1,23 @@
+<!-- 多序列引物设计与交叉评估：单文件应用**原样内嵌**。<script> 在 innerHTML 注入时不执行，
+     iframe 的 src 由 app.js 在 mount() 时填上（带令牌）。 -->
+<div class="tool-head">
+  <nav id="nav" class="tool-tabs"></nav>
+  <div class="tool-head-right">
+    <span class="chip">内嵌应用 · 浏览器本地计算</span>
+    <a class="btn btn-o btn-sm" id="btnNewTab" target="_blank" rel="noopener">↗ 新窗口打开</a>
+  </div>
+</div>
+
+<div class="note" style="margin-bottom:10px">
+  两个原工具串成一条流水线，<b>界面与结果都保持原样</b>：
+  输入正向 / 负向参考集，点一次「开始设计」→ 出引物对后<b>自动</b>把<b>全部引物对</b>连同两套序列跑交叉评估，
+  结果直接接在下方（同一页，输入区隐藏）→ 点一次 <b>「⬇ 下载合并报告」</b> 得到一份含「引物设计 + 交叉评估」的 HTML 报告。
+  整条流水线只扣一次积分，浏览器本地计算、不产生服务端任务。
+</div>
+
+<iframe id="appFrame" title="多序列引物设计与交叉评估"
+        style="width:100%;height:calc(100vh - 240px);min-height:680px;border:1px solid var(--line);border-radius:9px;background:#fff"></iframe>
+
+<div class="foot" style="margin-top:10px">
+  该应用在浏览器本地完成计算，<b>不产生服务端任务</b>；留档可下载合并报告，或分别用两个原工具的 CSV / 报告。
+</div>

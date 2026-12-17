@@ -1,0 +1,25 @@
+<!-- 单序列引物设计：原单文件应用**原样内嵌**（不改一行逻辑）。<script> 在 innerHTML
+     注入时不执行，iframe 的 src 由 app.js 在 mount() 时填上（需要带令牌）。 -->
+<div class="tool-head">
+  <nav id="nav" class="tool-tabs"></nav>
+  <div class="tool-head-right">
+    <span class="chip">内嵌应用 · 浏览器本地计算</span>
+    <a class="btn btn-o btn-sm" id="btnNewTab" target="_blank" rel="noopener">↗ 新窗口打开</a>
+  </div>
+</div>
+
+<div class="note" style="margin-bottom:10px">
+  这是完整的 <b>单序列引物（可选探针）自动设计工具</b>：
+  ① 贴入序列（FASTA 或纯序列，多条记录自动取最长，可载入 FCV 基因组示例；
+  含 <b>N</b> 或 <b>简并碱基</b>的模板会自动只在不含这些碱基的区段设计，产出的引物探针一律是纯 ACGT）
+  → ② 调整设计参数（qPCR 常规口径，全部可调）→ <b>开始设计</b> → ③ 设计结果
+  （100 分制评分构成、引物间互作检查，可导出 CSV / 所选方案 FASTA）。<br>
+  还有独立页 <b>「已知引物探针校验」</b>：贴模板序列 + 已备好的引物/探针 → 直接在模板上定位并评估。
+</div>
+
+<iframe id="appFrame" title="单序列引物（可选探针）自动设计工具"
+        style="width:100%;height:calc(100vh - 240px);min-height:680px;border:1px solid var(--line);border-radius:9px;background:#fff"></iframe>
+
+<div class="foot" style="margin-top:10px">
+  该应用在浏览器本地完成计算，<b>数据不出本机、不产生服务端任务</b>；留档用应用自带的导出功能。
+</div>

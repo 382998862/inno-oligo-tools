@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>引物设计报告生成器</title>
+<style>
+  :root{
+    --bg:#f5f7fa; --panel:#fff; --line:#e3e8ef; --mut:#8a97a8; --ink:#1f2937;
+    --pri:#2f6df0; --pri2:#1b4fc0; --ok:#1a9d5a; --warn:#d98a00; --bad:#d6453d;
+    --mono:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.55 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif;color:var(--ink);background:var(--bg)}
+  .topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;
+    padding:10px 16px;background:#fff;border-bottom:1px solid var(--line);box-shadow:0 1px 4px rgba(20,40,80,.04)}
+  .topbar h1{font-size:16px;margin:0;font-weight:700}
+  .topbar .sp{flex:1}
+  .btn{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;
+    padding:7px 13px;font-size:13px;cursor:pointer;transition:.15s}
+  .btn:hover{border-color:var(--pri);color:var(--pri)}
+  .btn.p{border:none;background:linear-gradient(180deg,var(--pri),var(--pri2));color:#fff}
+  .btn.p:hover{filter:brightness(1.05);color:#fff}
+  .btn.g{background:#eef3ff;color:var(--pri2);border-color:#cdd9f5}
+  .grid{display:grid;grid-template-columns:minmax(420px,1fr) minmax(440px,1fr);gap:0;height:calc(100vh - 53px)}
+  .form,.preview{overflow:auto;padding:16px 18px;height:100%}
+  .form{border-right:1px solid var(--line);background:#fbfcfe}
+  .preview{background:#fff}
+  @media(max-width:980px){.grid{grid-template-columns:1fr;height:auto}.form{border-right:none;border-bottom:1px solid var(--line)}}
+  fieldset{border:1px solid var(--line);border-radius:10px;background:#fff;margin:0 0 14px;padding:12px 14px 14px}
+  legend{font-weight:700;font-size:13.5px;color:var(--pri2);padding:0 6px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:9px}
+  label.fld{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mut);flex:1;min-width:120px}
+  label.fld.grow{flex:1 1 100%}
+  input,textarea,select{border:1px solid var(--line);border-radius:7px;padding:7px 9px;font:inherit;color:var(--ink);background:#fff}
+  textarea{resize:vertical;min-height:62px;font-family:var(--mono);font-size:12.5px}
+  input:focus,textarea:focus,select:focus{outline:none;border-color:var(--pri)}
+  .seqin{font-family:var(--mono);font-size:12.5px}
+  table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:6px}
+  th,td{border:1px solid var(--line);padding:5px 7px;text-align:left;vertical-align:top}
+  th{background:#f3f6fb;font-weight:600;color:#445}
+  td input,td textarea,td select{border:1px solid #dfe5ee;border-radius:5px;padding:4px 6px;width:100%;font-size:12px}
+  td.metrics{font-family:var(--mono);font-size:11.5px;color:#3a4a5e;white-space:nowrap}
+  .mini{display:flex;gap:8px;align-items:center;margin:8px 0 2px;flex-wrap:wrap}
+  .mini button{border:1px solid var(--pri);background:#eef3ff;color:var(--pri2);border-radius:7px;padding:5px 11px;cursor:pointer;font-size:12.5px}
+  .mini button:hover{background:#e0ebff}
+  .rm{border:none;background:#fdecea;color:var(--bad);border-radius:6px;width:24px;height:24px;cursor:pointer;font-size:14px;line-height:1}
+  .rm:hover{background:#f9d6d2}
+  .hint{font-size:11.5px;color:var(--mut);margin:2px 0 0}
+  .pill{display:inline-block;padding:1px 8px;border-radius:20px;font-size:11.5px;font-weight:600}
+  .pill.ok{background:#e6f6ee;color:var(--ok)} .pill.warn{background:#fdf2dd;color:var(--warn)}
+  .pill.bad{background:#fdecea;color:var(--bad)}
+  .sec-h{font-size:15px;font-weight:700;margin:18px 0 8px;padding-left:9px;border-left:4px solid var(--pri);color:#22324a}
+  .sec-sub{color:var(--mut);font-size:12px;margin:0 0 10px}
+  .kbox{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0}
+  .kpi{background:#f3f6fb;border:1px solid var(--line);border-radius:9px;padding:9px 12px}
+  .kpi .v{font-size:19px;font-weight:800;color:var(--pri2)} .kpi .l{font-size:11.5px;color:var(--mut)}
+  .rsec{margin:20px 0;page-break-inside:avoid}
+  .rsec>h2{font-size:15.5px;border-bottom:2px solid var(--pri);padding-bottom:5px;color:#1c3a6e;margin:0 0 10px}
+  .rtbl{width:100%;border-collapse:collapse;margin:8px 0;font-size:12.5px}
+  .rtbl th,.rtbl td{border:1px solid #ccd6e3;padding:5px 8px;text-align:left;vertical-align:top}
+  .rtbl th{background:#eef3fb}
+  .rtbl.seqs{table-layout:fixed}
+  .rtbl.seqs .seqcell{word-break:break-all;overflow-wrap:anywhere;font-family:var(--mono);font-size:11px}
+  .rnote{background:#f7f9fc;border:1px solid var(--line);border-radius:8px;padding:9px 12px;white-space:pre-wrap;font-size:13px;color:#344}
+  .empty{color:#9aa6b4;font-style:italic}
+  .cover{border:1px solid var(--line);border-radius:12px;padding:18px 22px;background:linear-gradient(180deg,#f7faff,#fff);margin-bottom:8px}
+  .cover h1{margin:0 0 4px;font-size:21px;color:#15294a}
+  .cover .meta{color:#5b6675;font-size:12.5px;margin-top:6px;display:flex;gap:18px;flex-wrap:wrap}
+  @media print{
+    .topbar,.form{display:none!important}
+    .grid{display:block;height:auto}
+    .preview{padding:0}
+    .rsec{page-break-inside:avoid}
+    body{background:#fff}
+  }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <h1>📄 引物设计报告生成器</h1>
+  <span class="sp"></span>
+  <button class="btn g" id="btnSample">载入示例</button>
+  <button class="btn" id="btnPrint">打印 / 存 PDF</button>
+  <button class="btn p" id="btnDown">下载 HTML</button>
+</div>
+
+<div class="grid">
+  <!-- ============ 左：输入表单 ============ -->
+  <div class="form" id="form">
+    <fieldset>
+      <legend>① 报告信息与背景</legend>
+      <div class="row">
+        <label class="fld grow">报告标题
+          <input data-b="meta.title" placeholder="如：呼吸道多重靶标 PCR 引物探针设计验证报告"></label>
+      </div>
+      <div class="row">
+        <label class="fld">靶标 / 类别
+          <input data-b="meta.target" placeholder="如：甲型流感病毒 HA 基因"></label>
+        <label class="fld">设计人
+          <input data-b="meta.designer" placeholder="姓名"></label>
+        <label class="fld">审核人
+          <input data-b="meta.reviewer" placeholder="姓名"></label>
+        <label class="fld">日期
+          <input data-b="meta.date" id="metaDate" type="date"></label>
+      </div>
+      <div class="row">
+        <label class="fld grow">背景知识（此类别背景、检测原理等）
+          <textarea data-b="bg.knowledge" placeholder="简述靶标生物学背景、为何需要多重检测、引探设计的总体策略……"></textarea></label>
+      </div>
+      <div class="row">
+        <label class="fld grow">正向参考集的选择（纳入哪些、依据）
+          <textarea data-b="bg.fwdSel" placeholder="说明正向参考集的来源、覆盖的型别/变异株、序列获取方式……"></textarea></label>
+      </div>
+      <div class="row">
+        <label class="fld grow">负向参考集的选择（排除哪些、依据）
+          <textarea data-b="bg.negSel" placeholder="说明负向参考集（近缘种/干扰物种/内源序列）的选择依据，期望零交叉反应……"></textarea></label>
+      </div>
+      <div class="row">
+        <label class="fld grow">区域信息（目标扩增区域、位点、长度约束）
+          <textarea data-b="bg.region" placeholder="目标区域在基因组上的位置、保守/高变区考量、产物长度范围等……"></textarea></label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>② 序列选择（纳入 / 排除）</legend>
+      <table id="seqsTbl">
+        <thead><tr><th style="width:18%">序列名称</th><th>序列（可空）</th><th style="width:16%">纳入设计</th><th>理由</th><th style="width:30px"></th></tr></thead>
+        <tbody id="seqsBody"></tbody>
+      </table>
+      <div class="mini"><button id="addSeq">＋ 添加序列</button><span class="hint">不填序列也可只记录决策与理由</span></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>③ 引探集合及指标参数</legend>
+      <div class="row">
+        <label class="fld" style="max-width:130px">产物长度下限(bp)
+          <input data-b="amp.lo" inputmode="numeric" value="80"></label>
+        <label class="fld" style="max-width:130px">产物长度上限(bp)
+          <input data-b="amp.hi" inputmode="numeric" value="150"></label>
+        <span class="hint" style="align-self:flex-end">序列填入后，长度 / GC% / Tm / 简并度自动核算（NN 法 SantaLucia 1998）</span>
+      </div>
+      <div id="primerTabs"></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>④ 引探干扰评估</legend>
+      <div class="row">
+        <label class="fld grow">评估说明（方法、阈值、判定标准）
+          <textarea data-b="interfNote" placeholder="如：采用最近邻自由能评估二聚体与发夹，ΔG＜-5 kcal/mol 判为警告，＜-7 判为不通过……"></textarea></label>
+      </div>
+      <table id="interfTbl">
+        <thead><tr><th>对象 A</th><th>对象 B</th><th>类型</th><th>ΔG (kcal/mol)</th><th>判定</th><th>说明</th><th style="width:30px"></th></tr></thead>
+        <tbody id="interfBody"></tbody>
+      </table>
+      <div class="mini"><button id="addInterf">＋ 添加评估项</button></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>⑤ 交叉反应结果</legend>
+      <div class="hint" style="margin-bottom:6px">正向参考集应匹配；负向参考集（近缘/干扰）应零命中。</div>
+      <div class="row" style="margin-bottom:2px"><b style="font-size:13px">正向参考集</b></div>
+      <table id="fwdTbl">
+        <thead><tr><th style="width:18%">参考名</th><th>序列（可空）</th><th style="width:14%">匹配</th><th>产物长度</th><th>错配</th><th>备注</th><th style="width:30px"></th></tr></thead>
+        <tbody id="fwdBody"></tbody>
+      </table>
+      <div class="mini"><button id="addFwd">＋ 添加正向参考</button></div>
+      <div class="row" style="margin:12px 0 2px"><b style="font-size:13px">负向参考集</b></div>
+      <table id="negTbl">
+        <thead><tr><th style="width:18%">参考名</th><th>序列（可空）</th><th style="width:14%">匹配</th><th>产物长度</th><th>错配</th><th>备注</th><th style="width:30px"></th></tr></thead>
+        <tbody id="negBody"></tbody>
+      </table>
+      <div class="mini"><button id="addNeg">＋ 添加负向参考</button></div>
+    </fieldset>
+  </div>
+
+  <!-- ============ 右：实时报告预览 ============ -->
+  <div class="preview" id="preview"></div>
+</div>
+
+<script>
+"use strict";
+/* ---------- 状态 ---------- */
+function todayISO(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+var ROLES=[{k:"F",t:"上游引物 (F)"},{k:"P",t:"探针 (P)"},{k:"R",t:"下游引物 (R)"}];
+var D={
+  meta:{title:"",target:"",designer:"",reviewer:"",date:todayISO()},
+  bg:{knowledge:"",fwdSel:"",negSel:"",region:""},
+  seqs:[],
+  amp:{lo:"80",hi:"150"},
+  primers:{F:[],P:[],R:[]},
+  interfNote:"",
+  interf:[],
+  cross:{fwd:[],neg:[]}
+};
+
+/* ---------- 工具函数 ---------- */
+function $(s){return document.querySelector(s);}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c];});}
+function gcPct(s){s=(s||"").toUpperCase().replace(/[^ACGT]/g,"");if(!s.length)return 0;var g=(s.match(/[GC]/g)||[]).length;return g/s.length*100;}
+function degCount(s){s=(s||"").toUpperCase();var n=1;var I={A:1,C:1,G:1,T:1,U:1,R:2,Y:2,S:2,W:2,K:2,M:2,B:3,D:3,H:3,V:3,N:4};for(var i=0;i<s.length;i++){var c=I[s[i]];if(c)n*=c;}return n;}
+var NN={"AA":[-7.9,-22.2],"TT":[-7.9,-22.2],"AT":[-7.2,-20.4],"TA":[-7.2,-21.3],"CA":[-8.5,-22.7],"TG":[-8.5,-22.7],"GT":[-8.4,-22.4],"AC":[-8.4,-22.4],"CT":[-7.8,-21.0],"AG":[-7.8,-21.0],"GA":[-8.2,-22.2],"TC":[-8.2,-22.2],"CG":[-10.6,-27.2],"GC":[-9.8,-24.4],"GG":[-8.0,-19.9],"CC":[-8.0,-19.9]};
+function nnTm(seq,ctNM){seq=(seq||"").toUpperCase().replace(/U/g,"T").replace(/[^ACGT]/g,"");if(seq.length<2)return 0;var dH=0,dS=0;for(var i=0;i<seq.length-1;i++){var p=NN[seq.substr(i,2)];if(p){dH+=p[0];dS+=p[1];}}var t1=seq[0],t2=seq[seq.length-1];function init(b){return(b==="G"||b==="C")?[0.1,-2.8]:[2.3,4.1];}var i1=init(t1),i2=init(t2);dH+=i1[0]+i2[0];dS+=i1[1]+i2[1];dS+=1.4;var R=1.987,C=(ctNM||250)*1e-9;return (dH*1000)/(dS+R*Math.log(C/4))-273.15;}
+function primerMetrics(seq){seq=(seq||"").trim();if(!seq)return null;var len=seq.replace(/\s/g,"").length;var hasDeg=/[^ACGTUacgtu]/.test(seq);var s2=seq.toUpperCase().replace(/U/g,"T").replace(/[^ACGT]/g,"");var tm=nnTm(s2);var gc=gcPct(s2);var dg=degCount(seq.toUpperCase().replace(/\s/g,""));return{len:len,gc:gc,tm:tm,deg:dg,hasDeg:hasDeg};}
+function fmtNum(v,d){if(v==null||!isFinite(v))return "—";return Number(v).toFixed(d==null?1:d);}
+function getPath(o,path){var ks=path.split(".");for(var i=0;i<ks.length;i++){if(o==null)return undefined;o=o[ks[i]];}return o;}
+function setPath(o,path,val){var ks=path.split("."),c=o;for(var i=0;i<ks.length-1;i++){if(c[ks[i]]==null)c[ks[i]]={};c=c[ks[i]];}c[ks[ks.length-1]]=val;}
+
+/* ---------- 动态行渲染 ---------- */
+function rowSeqs(){
+  var b=$("#seqsBody"),h="";
+  D.seqs.forEach(function(r,i){
+    h+='<tr><td><input data-b="seqs.'+i+'.name" value="'+esc(r.name)+'"></td>'
+      +'<td><input class="seqin" data-b="seqs.'+i+'.seq" value="'+esc(r.seq)+'"></td>'
+      +'<td><select data-b="seqs.'+i+'.include"><option value="1"'+((r.include!=="0")?" selected":"")+'>纳入</option><option value="0"'+(r.include==="0"?" selected":"")+'>排除</option></select></td>'
+      +'<td><input data-b="seqs.'+i+'.reason" value="'+esc(r.reason)+'"></td>'
+      +'<td><button class="rm" data-rm="seqs.'+i+'">×</button></td></tr>';
+  });
+  b.innerHTML=h;
+}
+function rowPrimer(role){
+  var b=$("#pBody_"+role),h="";
+  D.primers[role].forEach(function(r,i){
+    var m=primerMetrics(r.seq);
+    var mt=m?("长度 "+m.len+" · GC "+fmtNum(m.gc,1)+"% · Tm "+fmtNum(m.tm,1)+"℃ · 简并 "+m.deg+(m.hasDeg?"*":"")):"长度 - · GC - · Tm - · 简并 -";
+    h+='<tr><td><input data-b="primers.'+role+'.'+i+'.name" value="'+esc(r.name)+'"></td>'
+      +'<td><input class="seqin" data-b="primers.'+role+'.'+i+'.seq" value="'+esc(r.seq)+'"></td>'
+      +'<td class="metrics" id="pm_'+role+'_'+i+'">'+mt+'</td>'
+      +'<td><button class="rm" data-rm="primers.'+role+'.'+i+'">×</button></td></tr>';
+  });
+  b.innerHTML=h;
+}
+function rowInterf(){
+  var b=$("#interfBody"),h="";
+  D.interf.forEach(function(r,i){
+    h+='<tr><td><input data-b="interf.'+i+'.a" value="'+esc(r.a)+'"></td>'
+      +'<td><input data-b="interf.'+i+'.b" value="'+esc(r.b)+'"></td>'
+      +'<td><input data-b="interf.'+i+'.type" value="'+esc(r.type)+'" placeholder="如 F-P 异源二聚"></td>'
+      +'<td><input data-b="interf.'+i+'.dg" value="'+esc(r.dg)+'" placeholder="-3.2"></td>'
+      +'<td><select data-b="interf.'+i+'.verdict"><option value="ok"'+(r.verdict==="ok"?" selected":"")+'>通过</option><option value="warn"'+(r.verdict==="warn"?" selected":"")+'>警告</option><option value="bad"'+(r.verdict==="bad"?" selected":"")+'>不通过</option></select></td>'
+      +'<td><input data-b="interf.'+i+'.note" value="'+esc(r.note)+'"></td>'
+      +'<td><button class="rm" data-rm="interf.'+i+'">×</button></td></tr>';
+  });
+  b.innerHTML=h;
+}
+function rowCross(kind){
+  var b=$(kind==="fwd"?"#fwdBody":"#negBody"),arr=D.cross[kind],h="";
+  arr.forEach(function(r,i){
+    h+='<tr><td><input data-b="cross.'+kind+'.'+i+'.name" value="'+esc(r.name)+'"></td>'
+      +'<td><input class="seqin" data-b="cross.'+kind+'.'+i+'.seq" value="'+esc(r.seq)+'"></td>'
+      +'<td><select data-b="cross.'+kind+'.'+i+'.match"><option value="1"'+(r.match!=="0"?" selected":"")+'>匹配</option><option value="0"'+(r.match==="0"?" selected":"")+'>不匹配</option></select></td>'
+      +'<td><input data-b="cross.'+kind+'.'+i+'.ampLen" value="'+esc(r.ampLen)+'"></td>'
+      +'<td><input data-b="cross.'+kind+'.'+i+'.mism" value="'+esc(r.mism)+'"></td>'
+      +'<td><input data-b="cross.'+kind+'.'+i+'.note" value="'+esc(r.note)+'"></td>'
+      +'<td><button class="rm" data-rm="cross.'+kind+'.'+i+'">×</button></td></tr>';
+  });
+  b.innerHTML=h;
+}
+function renderPrimerTabs(){
+  var h='<div style="display:flex;gap:8px;margin:6px 0 2px">';
+  ROLES.forEach(function(r){h+='<b style="font-size:13px;color:#3a4a5e">'+r.t+'</b>';});
+  h+='</div>';
+  ROLES.forEach(function(r){
+    h+='<table id="pTbl_'+r.k+'"><thead><tr><th style="width:18%">名称</th><th>序列</th><th style="width:42%">自动核算指标</th><th style="width:30px"></th></tr></thead><tbody id="pBody_'+r.k+'"></tbody></table>'
+      +'<div class="mini"><button data-addp="'+r.k+'">＋ 添加 '+r.t+'</button></div>';
+  });
+  $("#primerTabs").innerHTML=h;
+  ROLES.forEach(function(r){rowPrimer(r.k);});
+}
+function renderAllRows(){
+  rowSeqs();rowInterf();rowCross("fwd");rowCross("neg");renderPrimerTabs();
+}
+
+/* ---------- 报告渲染 ---------- */
+function verdictPill(v){return v==="ok"?'<span class="pill ok">通过</span>':v==="warn"?'<span class="pill warn">警告</span>':v==="bad"?'<span class="pill bad">不通过</span>':'<span class="pill">—</span>';}
+function renderReport(){
+  var m=D.meta,o='';
+  o+='<div class="cover"><h1>'+esc(m.title||"引物设计报告")+'</h1>'
+    +'<div class="meta"><span>靶标：'+esc(m.target||"—")+'</span>'
+    +'<span>设计人：'+esc(m.designer||"—")+'</span>'
+    +'<span>审核人：'+esc(m.reviewer||"—")+'</span>'
+    +'<span>日期：'+esc(m.date||"—")+'</span></div></div>';
+
+  /* §1 背景 */
+  o+='<div class="rsec"><h2>1. 背景介绍</h2>';
+  o+='<p class="sec-sub">本类别背景知识、设计引物所需信息、正向/负向参考集选择依据与目标区域信息。</p>';
+  o+=bgBlock("1.1 背景知识",D.bg.knowledge);
+  o+=bgBlock("1.2 正向参考集的选择",D.bg.fwdSel);
+  o+=bgBlock("1.3 负向参考集的选择",D.bg.negSel);
+  o+=bgBlock("1.4 区域信息",D.bg.region);
+  o+='</div>';
+
+  /* §2 序列选择 */
+  var inc=0,exc=0;D.seqs.forEach(function(r){if(r.include==="0")exc++;else inc++;});
+  o+='<div class="rsec"><h2>2. 序列选择（纳入 / 排除）</h2>';
+  o+='<div class="kbox"><div class="kpi"><div class="v">'+inc+'</div><div class="l">纳入设计</div></div>'
+    +'<div class="kpi"><div class="v">'+exc+'</div><div class="l">排除</div></div>'
+    +'<div class="kpi"><div class="v">'+D.seqs.length+'</div><div class="l">合计</div></div></div>';
+  if(!D.seqs.length){o+='<p class="empty">（未填写序列选择）</p>';}
+  else{
+    o+='<table class="rtbl seqs"><colgroup><col style="width:15%"><col style="width:40%"><col style="width:12%"><col style="width:33%"></colgroup>'
+      +'<thead><tr><th>序列名称</th><th>序列</th><th>决策</th><th>理由</th></tr></thead><tbody>';
+    D.seqs.forEach(function(r){
+      var dec=r.include==="0"?'<span class="pill bad">排除</span>':'<span class="pill ok">纳入</span>';
+      var seq=r.seq?('<span class="seqcell">'+esc(r.seq)+'</span>'):'<span class="empty">—</span>';
+      o+='<tr><td>'+esc(r.name||"—")+'</td><td>'+seq+'</td><td>'+dec+'</td><td>'+esc(r.reason||"")+'</td></tr>';
+    });
+    o+='</tbody></table>';
+  }
+  o+='</div>';
+
+  /* §3 引探集合 */
+  o+='<div class="rsec"><h2>3. 设计出的引探集合及指标参数</h2>';
+  o+='<p class="sec-sub">产物长度范围：'+esc(D.amp.lo||"?")+'–'+esc(D.amp.hi||"?")+' bp（序列自动核算：长度 / GC% / Tm(NN 法) / 简并度；带 * 为含简并码的代表值估算）。</p>';
+  var anyP=false;ROLES.forEach(function(role){
+    var arr=D.primers[role.k];if(arr.length)anyP=true;
+    o+='<p style="margin:10px 0 2px;font-weight:700">'+role.t+'</p>';
+    if(!arr.length){o+='<p class="empty">（未填写）</p>';return;}
+    o+='<table class="rtbl seqs"><colgroup><col style="width:16%"><col style="width:42%"><col style="width:10%"><col style="width:10%"><col style="width:11%"><col style="width:11%"></colgroup>'
+      +'<thead><tr><th>名称</th><th>序列</th><th>长度</th><th>GC%</th><th>Tm(℃)</th><th>简并度</th></tr></thead><tbody>';
+    arr.forEach(function(r){var mm=primerMetrics(r.seq);
+      o+='<tr><td>'+esc(r.name||"—")+'</td><td><span class="seqcell">'+esc(r.seq||"")+'</span></td>'
+        +(mm?('<td>'+mm.len+'</td><td>'+fmtNum(mm.gc,1)+'</td><td>'+fmtNum(mm.tm,1)+'</td><td>'+mm.deg+(mm.hasDeg?'*':'')+'</td>')
+             :'<td colspan="4" class="empty">未填序列</td>')+'</tr>';
+    });
+    o+='</tbody></table>';
+  });
+  if(!anyP)o+='<p class="empty">（未填写引探集合）</p>';
+  o+='</div>';
+
+  /* §4 引探干扰评估 */
+  o+='<div class="rsec"><h2>4. 引探干扰评估结果</h2>';
+  if(D.interfNote)o+='<div class="rnote">'+esc(D.interfNote)+'</div>';
+  var nOk=0,nWarn=0,nBad=0;D.interf.forEach(function(r){if(r.verdict==="ok")nOk++;else if(r.verdict==="warn")nWarn++;else if(r.verdict==="bad")nBad++;});
+  o+='<div class="kbox"><div class="kpi"><div class="v" style="color:var(--ok)">'+nOk+'</div><div class="l">通过</div></div>'
+    +'<div class="kpi"><div class="v" style="color:var(--warn)">'+nWarn+'</div><div class="l">警告</div></div>'
+    +'<div class="kpi"><div class="v" style="color:var(--bad)">'+nBad+'</div><div class="l">不通过</div></div></div>';
+  if(!D.interf.length){o+='<p class="empty">（未填写干扰评估）</p>';}
+  else{
+    o+='<table class="rtbl"><thead><tr><th>对象 A</th><th>对象 B</th><th>类型</th><th>ΔG (kcal/mol)</th><th>判定</th><th>说明</th></tr></thead><tbody>';
+    D.interf.forEach(function(r){o+='<tr><td>'+esc(r.a||"")+'</td><td>'+esc(r.b||"")+'</td><td>'+esc(r.type||"")+'</td><td>'+esc(r.dg||"")+'</td><td>'+verdictPill(r.verdict)+'</td><td>'+esc(r.note||"")+'</td></tr>';});
+    o+='</tbody></table>';
+  }
+  o+='</div>';
+
+  /* §5 交叉反应 */
+  var fm=0,ft=0,nm=0,nt=0,negHit=0;
+  D.cross.fwd.forEach(function(r){ft++;if(r.match!=="0")fm++;});
+  D.cross.neg.forEach(function(r){nt++;if(r.match!=="0"){nm++;negHit++;}else if(r.match==="0"){}});
+  var frate=ft?fm/ft*100:0,nrate=nt?nm/nt*100:0;
+  o+='<div class="rsec"><h2>5. 交叉反应结果</h2>';
+  o+='<div class="kbox"><div class="kpi"><div class="v">'+fm+' / '+ft+'</div><div class="l">正向匹配 ('+fmtNum(frate,1)+'%)</div></div>'
+    +'<div class="kpi"><div class="v" style="color:'+(negHit?'var(--bad)':'var(--ok)')+'">'+nm+' / '+nt+'</div><div class="l">负向命中 ('+fmtNum(nrate,1)+'%)</div></div></div>';
+  if(negHit)o+='<p class="pill bad" style="margin:2px 0 8px">⚠ 负向参考集存在 '+negHit+' 条命中，需复核特异性</p>';
+  ["fwd","neg"].forEach(function(kind){
+    var arr=D.cross[kind];if(!arr.length)return;
+    o+='<p style="margin:10px 0 2px;font-weight:700">'+(kind==="fwd"?"正向参考集":"负向参考集")+'</p>';
+    o+='<table class="rtbl seqs"><colgroup><col style="width:16%"><col style="width:34%"><col style="width:10%"><col style="width:10%"><col style="width:8%"><col style="width:22%"></colgroup>'
+      +'<thead><tr><th>参考名</th><th>序列</th><th>匹配</th><th>产物长度</th><th>错配</th><th>备注</th></tr></thead><tbody>';
+    arr.forEach(function(r){var dec=r.match==="0"?'<span class="pill bad">不匹配</span>':'<span class="pill ok">匹配</span>';
+      var seq=r.seq?('<span class="seqcell">'+esc(r.seq)+'</span>'):'<span class="empty">—</span>';
+      o+='<tr><td>'+esc(r.name||"—")+'</td><td>'+seq+'</td><td>'+dec+'</td><td>'+esc(r.ampLen||"—")+'</td><td>'+esc(r.mism||"—")+'</td><td>'+esc(r.note||"")+'</td></tr>';
+    });
+    o+='</tbody></table>';
+  });
+  if(!D.cross.fwd.length&&!D.cross.neg.length)o+='<p class="empty">（未填写交叉反应）</p>';
+  o+='</div>';
+
+  o+='<div class="rsec" style="border-top:1px solid var(--line);padding-top:10px;color:#9aa6b4;font-size:11.5px">本报告由「引物设计报告生成器」本地生成，未上传任何序列。</div>';
+  return o;
+}
+function bgBlock(title,txt){
+  return '<div style="margin:8px 0"><b style="font-size:13.5px">'+title+'</b>'
+    +(txt?'<div class="rnote" style="margin-top:4px">'+esc(txt)+'</div>':'<p class="empty" style="margin:2px 0">（未填写）</p>')+'</div>';
+}
+
+/* ---------- 事件 ---------- */
+function preview(){ $("#preview").innerHTML=renderReport(); }
+function onInput(e){
+  var el=e.target.closest("[data-b]");if(!el)return;
+  var path=el.getAttribute("data-b");
+  var val=el.type==="checkbox"?el.checked:el.value;
+  setPath(D,path,val);
+  /* 引探序列改动时刷新该行核算指标 */
+  if(/\.seq$/.test(path)&&el.classList.contains("seqin")&&path.indexOf("primers.")===0){
+    var parts=path.split(".");var role=parts[1],idx=parts[2];
+    var cell=$("#pm_"+role+"_"+idx);if(cell){var mm=primerMetrics(el.value);
+      cell.textContent=mm?("长度 "+mm.len+" · GC "+fmtNum(mm.gc,1)+"% · Tm "+fmtNum(mm.tm,1)+"℃ · 简并 "+mm.deg+(mm.hasDeg?"*":"")):"长度 - · GC - · Tm - · 简并 -";
+    }
+  }
+  preview();
+}
+function onAdd(e){
+  var t=e.target.getAttribute("data-addp");if(t){D.primers[t].push({name:"",seq:""});rowPrimer(t);preview();return;}
+}
+function onAddBtn(id,arr,rowFn){$(id).addEventListener("click",function(){arr.push({});rowFn();preview();});}
+function onRemove(e){
+  var b=e.target.closest("[data-rm]");if(!b)return;
+  var path=b.getAttribute("data-rm");var ks=path.split(".");var last=ks.pop();
+  var c=getPath(D,ks.join("."));if(Array.isArray(c)){c.splice(parseInt(last),1);}
+  renderAllRows();preview();
+}
+function bind(){
+  $("#form").addEventListener("input",onInput);
+  $("#form").addEventListener("change",onInput);
+  $("#form").addEventListener("click",function(e){
+    if(e.target.getAttribute("data-addp"))onAdd(e);
+    else if(e.target.closest("[data-rm]"))onRemove(e);
+  });
+  onAddBtn("#addSeq",D.seqs,rowSeqs);
+  onAddBtn("#addInterf",D.interf,rowInterf);
+  onAddBtn("#addFwd",D.cross.fwd,function(){rowCross("fwd");});
+  onAddBtn("#addNeg",D.cross.neg,function(){rowCross("neg");});
+  $("#btnSample").addEventListener("click",loadSample);
+  $("#btnDown").addEventListener("click",download);
+  $("#btnPrint").addEventListener("click",function(){window.print();});
+}
+
+/* ---------- 下载 ---------- */
+var REPORT_CSS="@page{margin:16mm 14mm}body{font:13px/1.6 -apple-system,'Segoe UI','Microsoft YaHei',sans-serif;color:#1f2937;background:#fff}"
+  +".cover{border:1px solid #ccd6e3;border-radius:12px;padding:18px 22px;background:#f7faff;margin-bottom:14px}"
+  +".cover h1{margin:0 0 6px;font-size:22px;color:#15294a}.cover .meta{color:#5b6675;font-size:12.5px;display:flex;gap:18px;flex-wrap:wrap;margin-top:6px}"
+  +".rsec{margin:22px 0;page-break-inside:avoid}.rsec>h2{font-size:16px;border-bottom:2px solid #2f6df0;padding-bottom:5px;color:#1c3a6e;margin:0 0 10px}"
+  +".sec-sub{color:#5b6675;font-size:12px;margin:0 0 10px}.rnote{background:#f7f9fc;border:1px solid #e3e8ef;border-radius:8px;padding:9px 12px;white-space:pre-wrap;font-size:13px;color:#344}"
+  +".rtbl{width:100%;border-collapse:collapse;margin:8px 0;font-size:12.5px}.rtbl th,.rtbl td{border:1px solid #ccd6e3;padding:5px 8px;text-align:left;vertical-align:top}"
+  +".rtbl th{background:#eef3fb}.rtbl.seqs{table-layout:fixed}.rtbl.seqs .seqcell{word-break:break-all;overflow-wrap:anywhere;font-family:monospace;font-size:11px}"
+  +".kbox{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}.kpi{background:#f3f6fb;border:1px solid #e3e8ef;border-radius:9px;padding:9px 12px;min-width:120px}"
+  +".kpi .v{font-size:19px;font-weight:800;color:#1b4fc0}.kpi .l{font-size:11.5px;color:#8a97a8}"
+  +".pill{display:inline-block;padding:1px 8px;border-radius:20px;font-size:11.5px;font-weight:600}"
+  +".pill.ok{background:#e6f6ee;color:#1a9d5a}.pill.warn{background:#fdf2dd;color:#d98a00}.pill.bad{background:#fdecea;color:#d6453d}.empty{color:#9aa6b4;font-style:italic}";
+function download(){
+  var title=D.meta.title||"引物设计报告";
+  var safe=title.replace(/[\\/:*?"<>|]/g,"_").slice(0,40)||"引物设计报告";
+  var html='<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>'+esc(title)+'</title><style>'+REPORT_CSS+'</style></head><body>'+renderReport()+'</body></html>';
+  var blob=new Blob([html],{type:"text/html;charset=utf-8"});
+  var url=URL.createObjectURL(blob);var a=document.createElement("a");
+  a.href=url;a.download=safe+".html";document.body.appendChild(a);a.click();
+  setTimeout(function(){document.body.removeChild(a);URL.revokeObjectURL(url);},100);
+}
+
+/* ---------- 示例 ---------- */
+function loadSample(){
+  D={
+    meta:{title:"呼吸道多重靶标 PCR 引物探针设计验证报告",target:"甲型流感病毒 HA 基因（多型别）",designer:"许德德",reviewer:"郭强",date:todayISO()},
+    bg:{knowledge:"甲型流感病毒（Influenza A virus）HA 基因分为多个亚型，靶区域选在保守的茎部区，保证跨型别通用性；多重 PCR 同时覆盖多个靶标以提高检测通量。",
+        fwdSel:"正向参考集纳入 4 条代表性序列：KJ541759、MF351889、MK722366、PZ137011，覆盖主要流行分支，均来自 NCBI 经人工核对。",
+        negSel:"负向参考集纳入乙型流感病毒及人源内参 gag 区段，用于验证特异性，期望零交叉反应。",
+        region:"目标区域位于 HA 基因第 16–102 位（相对本示例序列），产物长度约 89 bp，避开高变环区以保证简并引物覆盖。"},
+    seqs:[
+      {name:"KJ541759",seq:"GCATAACTTCAGCAAGCACCTCGAGACCATCATCCACACAAAGGTCGACCAGAACAAAGCGTGGGAATCTGAAGGAGATCTCCACGAGTTCTGCTCAAGTACTGTCAAGCCATGCAACG",include:"1",reason:"主型别代表，保守区完整"},
+      {name:"MF351889",seq:"GCATAACTTTAGCAAGCATCTCGAGACCATTATCCACACTAAGGTCGACCAGAACAAAGCGTGGGAATCAAAAGGAGATCTCCACGAGTTCTGTTCTAGTACAGTCAAGCCATGTAACG",include:"1",reason:"分支2代表"},
+      {name:"MK722366",seq:"GCACAACTTCAGCAAACATCTCGAGACGATCATCCACACCACAGTCGACCAGAACAAAGCTTGGGAATCCGAAGGGGATCTACACGAATTCTGCTCAAGCACAGTGAAGCCGTGCAACG",include:"1",reason:"分支3代表，探针位点差异"},
+      {name:"PZ137011",seq:"GCATAACTTCAGCAAGCACCTCGAGACCATCATCCACACAAAGGTCGACCAGAACAAAGCGTGGGAATCTGAAGGAGATCTCCACGAGTTTTGCTCAAGTACTGTCAAGCCATGTAACG",include:"1",reason:"与主序列近源，验证简并覆盖"},
+      {name:" gag-human ",seq:"",include:"0",reason:"人源内参，纳入负向集排除，避免非特异性扩增"}
+    ],
+    amp:{lo:"80",hi:"150"},
+    primers:{
+      F:[
+        {name:"F1",seq:"GCACCTCGAGACCATCATCCA"},
+        {name:"F2",seq:"GCATCTCGAGACCATTATCCA"},
+        {name:"F3",seq:"ACATCTCGAGACGATCATCCA"}
+      ],
+      P:[
+        {name:"P1",seq:"GTCGACCAGAACAAAGCGTGGGAA"},
+        {name:"P2",seq:"GTCGACCAGAACAAAGCTTGGGAA"}
+      ],
+      R:[
+        {name:"R1",seq:"CAGTACTTGAGCAGAACTCGTG"},
+        {name:"R2",seq:"CTGTACTAGAACAGAACTCGTG"},
+        {name:"R3",seq:"CTGTGCTTGAGCAGAATTCGTG"},
+        {name:"R4",seq:"CAGTACTTGAGCAAAACTCGTG"}
+      ]
+    },
+    interfNote:"采用最近邻自由能（NN 法）评估引物间及引物-探针间二聚体与发夹结构；ΔG ≥ -5 kcal/mol 判为通过，-7 < ΔG < -5 为警告，ΔG ≤ -7 为不通过。",
+    interf:[
+      {a:"F1",b:"P1",type:"F-P 异源二聚",dg:"-2.1",verdict:"ok",note:"自由能较弱，可接受"},
+      {a:"F1",b:"R1",type:"F-R 异源二聚",dg:"-3.4",verdict:"ok",note:""},
+      {a:"R1",b:"R1",type:"R 同源二聚",dg:"-6.8",verdict:"warn",note:"中等强度，建议复核 3′ 端"},
+      {a:"P1",b:"P1",type:"P 发夹",dg:"-1.2",verdict:"ok",note:""}
+    ],
+    cross:{fwd:[
+      {name:"KJ541759",seq:"",match:"1",ampLen:"89",mism:"0",note:"完全匹配"},
+      {name:"MF351889",seq:"",match:"1",ampLen:"89",mism:"0",note:"简并覆盖"},
+      {name:"MK722366",seq:"",match:"1",ampLen:"89",mism:"0",note:"探针位点差异由 P2 覆盖"},
+      {name:"PZ137011",seq:"",match:"1",ampLen:"89",mism:"0",note:"完全匹配"}
+    ],neg:[
+      {name:"gag-human",seq:"",match:"0",ampLen:"—",mism:"—",note:"无交叉反应"},
+      {name:"FluB-ref",seq:"",match:"0",ampLen:"—",mism:"—",note:"乙型流感不扩增"}
+    ]}
+  };
+  renderAllRows();
+  ["meta.title","meta.target","meta.designer","meta.reviewer","meta.date"].forEach(function(p){var el=document.querySelector('[data-b="'+p+'"]');if(el)el.value=getPath(D,p);});
+  preview();
+}
+
+/* ---------- 初始化 ---------- */
+function init(){
+  renderAllRows();
+  bind();
+  // 日期默认值
+  var d=$("#metaDate");if(d&&!d.value)d.value=D.meta.date;
+  preview();
+}
+if(document.readyState!=="loading")init();
+else document.addEventListener("DOMContentLoaded",init);
+
+/* 供测试用 */
+if(typeof module!=="undefined"&&module.exports){module.exports={esc:esc,gcPct:gcPct,degCount:degCount,nnTm:nnTm,primerMetrics:primerMetrics,renderReport:renderReport,getPath:getPath,setPath:setPath,D:D,ROLES:ROLES};}
+</script>
+</body>
+</html>

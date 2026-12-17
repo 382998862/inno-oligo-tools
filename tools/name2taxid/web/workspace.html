@@ -1,0 +1,22 @@
+<!-- 名称查 TaxID：单文件应用**原样内嵌**。<script> 在 innerHTML 注入时不执行，
+     iframe 的 src 由 app.js 在 mount() 时填上（带令牌）。 -->
+<div class="tool-head">
+  <nav id="nav" class="tool-tabs"></nav>
+  <div class="tool-head-right">
+    <span class="chip">中文名录 + NCBI</span>
+    <a class="btn btn-o btn-sm" id="btnNewTab" target="_blank" rel="noopener">↗ 新窗口打开</a>
+  </div>
+</div>
+
+<div class="note" style="margin-bottom:10px">
+  输入 <b>中文名</b>或<b>英文名</b> → 拿到 <b>NCBI TaxID</b>。
+  结果里点 TaxID 即可复制，右边还能直接跳到「分类单元速查」或「代表基因组下载」。
+</div>
+
+<iframe id="appFrame" title="名称查 TaxID"
+        style="width:100%;height:calc(100vh - 232px);min-height:680px;border:1px solid var(--line);border-radius:9px;background:#fff"></iframe>
+
+<div class="foot" style="margin-top:10px">
+  中文名走平台自建名录（Wikidata 收割 + 人工清单），学名再交给 <b>NCBI Taxonomy</b> 换 TaxID；
+  英文名直接查 NCBI。同一名称缓存 6 小时。
+</div>

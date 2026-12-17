@@ -1,0 +1,253 @@
+<!-- 引物探针 · BLAST 定位比对（任务版）：配置 → 提交服务端任务 → 运行监控 → 定位报告。
+     任务跑在服务端，提交后可以关页面；跑完到左侧「我的任务」点「查看报告」即可。 -->
+<div class="tool-head">
+  <nav id="nav" class="tool-tabs">
+    <button class="on" data-sub="config">① 配置</button>
+    <button data-sub="run">② 运行监控</button>
+    <button data-sub="report">③ 定位报告</button>
+  </nav>
+  <div class="tool-head-right">
+    <span class="chip">服务端任务 · 进「我的任务」</span>
+  </div>
+</div>
+
+<div class="note warn" id="permNotice" style="display:none;margin-bottom:12px"></div>
+
+<!-- ============ ① 配置 ============ -->
+<section id="view-config" class="view on">
+  <div class="card">
+    <div class="h2row">
+      <h2>① 输入引物/探针序列（FASTA / 设计报告 CSV，一次最多 90 条）</h2>
+      <span class="note" id="seqStat"></span>
+    </div>
+    <textarea id="inSeq" rows="7" spellcheck="false"
+      placeholder=">F&#10;CAGTTGGTTCTAAAGAATGAT&#10;>R&#10;ATACCTTTAACCACGCCCAC&#10;>Probe&#10;ACTTGGGCGGGAAAAGGTGGCG&#10;（每条序列一个 FASTA 记录；名称随意，如 F / R / Probe；也可直接上传设计工具导出的 24 列 CSV，按 F/R/P 自动展开）"
+      style="width:100%;font-family:ui-monospace,Consolas,monospace;font-size:12.5px;line-height:1.6;padding:9px 11px;border:1px solid var(--line);border-radius:8px;resize:vertical"></textarea>
+    <div class="toolbar" style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <label class="btn btn-o btn-sm" style="cursor:pointer;margin:0">📁 上传 FASTA / CSV
+        <input type="file" id="fileInput" accept=".fa,.fasta,.txt,.seq,.fna,.csv" style="display:none">
+      </label>
+      <button class="btn btn-o btn-sm" id="btnExample">示例（CPV VP2 引探组合）</button>
+      <button class="btn btn-g btn-sm" id="btnClearSeq">清空</button>
+      <span class="fb-spacer" style="flex:1"></span>
+      <span class="note" id="parseMsg"></span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="h2row"><h2>② 定位参数</h2><span class="note">BLAST 在线 / TaxID · Accession 本地</span></div>
+    <div class="toolbar" style="margin-bottom:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      <span class="note" style="display:flex;align-items:center;gap:6px;margin:0">定位方式
+        <select id="inMode">
+          <option value="blast" selected>BLAST 在线定位（EBI，跨库）</option>
+          <option value="taxid">TaxID 属 / 种内定位（NCBI，本地逐位比对）</option>
+          <option value="acc">指定 Accession（直接下载参考序列，本地逐位比对）</option>
+        </select>
+      </span>
+      <span class="note" id="modeHint"></span>
+    </div>
+
+    <div class="form-grid" id="blastOpts">
+      <label><span>比对数据库</span><select id="inDb"></select></label>
+      <label><span>比对模式</span>
+        <select id="inProgram">
+          <option value="megablast" selected>megablast（短引物/探针推荐，快）</option>
+          <option value="blastn">blastn（标准，更全面但慢）</option>
+        </select>
+      </label>
+      <label><span>搜索模式</span>
+        <select id="inWordsize">
+          <option value="6" selected>短序列模式（word=6，引物/探针推荐）</option>
+          <option value="11">标准模式（word=11，较长序列）</option>
+        </select>
+      </label>
+      <label><span>E 值阈值</span><input id="inExp" placeholder="10"></label>
+      <label><span>最大命中数</span><input id="inHits" placeholder="50" type="number" min="1" max="200"></label>
+      <label><span>邮箱（EBI 服务要求）</span><input id="inMail" placeholder="you@company.com"></label>
+    </div>
+
+    <div class="form-grid" id="taxidOpts" style="display:none">
+      <label style="grid-column:1/-1"><span>NCBI TaxID（可填多个，逗号 / 换行分隔，最多 8 个）</span>
+        <input id="inTaxid" placeholder="例如 9606（人）、9823（猪）、9913（牛）→ 填 9606,9823,9913"></label>
+      <label><span>取序列方式</span>
+        <select id="inSeqType">
+          <option value="genome" selected>完整基因组 / 完整序列</option>
+          <option value="gene">特定基因</option>
+        </select>
+      </label>
+      <label id="geneRow" style="display:none"><span>基因名 / 标题关键词</span>
+        <input id="inGene" placeholder="例如 VP2、16S rRNA、gag、S">
+      </label>
+      <label id="chromRow"><span>染色体 / contig（可选）</span>
+        <input id="inChrom" placeholder="留空=整个基因组；如 chr1、NC_001133、NODE_12（可逗号分隔多个）">
+      </label>
+    </div>
+
+    <div class="form-grid" id="accOpts" style="display:none">
+      <label style="grid-column:1/-1"><span>参考序列 Accession（每行一个，也可用逗号 / 空格分隔）</span>
+        <textarea id="inAcc" rows="3" spellcheck="false"
+          placeholder="例如：&#10;NC_000913.3&#10;JQ268284.1, NC_001133.9&#10;（版本号可省略：填 NC_000913 会取最新版本；最多 20 个）"></textarea>
+      </label>
+    </div>
+
+    <div class="form-grid" id="localOpts" style="display:none">
+      <label><span><span id="maxSeqLabel">最大参考序列数</span></span><input id="inMaxSeq" type="number" value="20" min="1" max="50"></label>
+      <label><span>最大总长（Mb）</span><input id="inMaxMb" type="number" value="20" min="1" max="300"></label>
+      <label><span>定位允许错配</span>
+        <select id="inMm">
+          <option value="0">0</option>
+          <option value="1">1</option>
+          <option value="2" selected>2</option>
+          <option value="3">3</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="form-grid" style="margin-top:8px">
+      <label><span>NCBI API key（可选，TaxID / Accession 取序列提速）</span><input id="inApiKey" placeholder="没有则留空"></label>
+    </div>
+
+    <div class="note" id="taxidHint" style="display:none;margin-top:8px">
+      <b>完整基因组</b>：优先从 <b>NCBI Assembly 库</b>取 Complete Genome 的真实基因组 FASTA；Assembly 没有时回退核酸库
+      complete genome / complete sequence，<b>不再回退</b>到部分序列或 WGS 脚手架。该 taxid 没有完整基因组时请改用「特定基因」。
+      <b>特定基因</b>：按基因名 / 标题关键词取该基因序列（如 VP2、16S rRNA）。
+      属级按物种轮转取样，种级取多条株 / 分离株；取回后在本地做 IUPAC 定位（正 / 反链），并给出逐位比对与组合共定位。<br>
+      <b>染色体 / contig（可选）</b>：大基因组常分多条染色体 / contig，填名称就<b>只把命中的那条带进比对</b>，
+      序列量和定位时间都会小很多；<b>留空 = 整个基因组的所有记录</b>。支持 <code>chr1</code>、<code>chromosome 1</code>、
+      <code>NC_001133.9</code>、<code>NODE_12</code> 等写法，逗号分隔可填多个；直接填 accession 时会<b>单条直取</b>（不用下载整包）。
+    </div>
+
+    <div class="note" id="accHint" style="display:none;margin-top:8px">
+      <b>指定 Accession</b>：填 NCBI 核酸库的 accession（<code>NC_000913.3</code>、<code>JQ268284.1</code>、
+      <code>NC_012920.1</code>…），直接<b>下载该序列</b>做本地 IUPAC 定位（正 / 反链），并给出组合共定位与逐位比对，
+      <b>不需要 TaxID</b>。版本号可省略（填 <code>NC_000913</code> 取该 accession 的最新版本）；一次最多 20 个，按填写顺序下载。
+      已知道目标染色体 / 参考株的 accession 时，这是最直接的方式。
+    </div>
+
+    <div class="toolbar" id="ctxRow" style="margin-top:10px;display:flex;gap:8px;align-items:center">
+      <label class="note" style="display:flex;gap:6px;align-items:center;margin:0">
+        <input type="checkbox" id="inContext" checked> 获取对应位置序列信息（±40 nt 侧翼，需要 NCBI）
+      </label>
+    </div>
+  </div>
+  <div class="card">
+    <div class="h2row"><h2>③ 提交任务</h2><span class="note" id="runMsg"></span></div>
+    <div class="toolbar" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <button class="btn btn-p" id="btnRun">🚀 提交定位</button>
+      <button class="btn btn-r btn-sm" id="btnStop" style="display:none">停止</button>
+      <span class="fb-spacer" style="flex:1"></span>
+      <a class="btn btn-o btn-sm" id="dlCsvMain">⬇ 导出 CSV（最近一次）</a>
+    </div>
+    <div class="note" style="margin-top:8px">
+      提交后<b>可以直接关掉页面</b>：定位跑在服务端，进度与结果都记在左侧「<b>我的任务</b>」里，
+      跑完点那一行的「查看报告」就能看命中位置、链向、错配、组合共定位，并可导出 CSV。
+    </div>
+  </div>
+</section>
+
+<!-- ============ ② 运行监控 ============ -->
+<section id="view-run" class="view">
+  <div class="card">
+    <div class="h2row"><h2>运行监控</h2><span class="note" id="runStat"></span></div>
+    <div style="height:8px;background:#eef2f7;border-radius:5px;overflow:hidden;margin:6px 0 12px">
+      <div id="runBar" style="height:100%;width:0;background:linear-gradient(90deg,#1b4965,#2e75b6);transition:width .4s"></div>
+    </div>
+    <div class="tbl-wrap" id="jobsWrap"></div>
+  </div>
+  <div class="card">
+    <div class="h2row"><h2>消息</h2></div>
+    <pre id="runLog" class="jsonbox" style="max-height:200px">—</pre>
+  </div>
+</section>
+
+<!-- ============ ③ 定位报告 ============ -->
+<section id="view-report" class="view">
+  <style>
+    /* 报告页样式：前缀限定在 #view-report，不影响平台其它页面。
+       视觉与交互口径对齐线下单机版：一致性彩色徽章、行内下钻、深色比对块、字段 pill。 */
+    #view-report .qtitle { font-size:13.5px; font-weight:700; color:var(--navy1); margin:2px 0 8px; }
+    #view-report .mini { font-size:11.5px; color:var(--sub); }
+    #view-report .pill { display:inline-block; background:#eef4fa; border:1px solid var(--line);
+                         border-radius:10px; padding:1px 10px; font-size:11.5px; color:var(--navy1);
+                         margin-right:6px; }
+    #view-report .idbadge { display:inline-block; padding:2px 9px; border-radius:20px;
+                            font-size:11.5px; font-weight:600; color:#fff; }
+    #view-report .chainbadge { display:inline-block; padding:2px 9px; border-radius:20px;
+                               font-size:11.5px; font-weight:600; color:#fff; }
+    /* 固定表格布局：列宽按表头设定，长文本截断而不是挤成竖排 */
+    #view-report table.hit-tbl { table-layout:fixed; width:100%; min-width:1200px; }
+    #view-report table.hit-tbl th, #view-report table.hit-tbl td { overflow:hidden; }
+    #view-report table.hit-tbl td { vertical-align:top; }
+    #view-report .ellip { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    #view-report .clamp2 { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;
+                           overflow:hidden; }
+    #view-report tr.hitrow { cursor:pointer; }
+    #view-report tr.hitrow:hover { background:#f2f8ff; }
+    #view-report tr.hitrow.sel { background:#e8f2fc; }
+    #view-report tr.detail > td { background:#f8fafc; padding:12px 14px 14px; }
+    #view-report pre.raw { background:#0d1b2a; color:#cfe6ff; padding:12px 14px; border-radius:8px;
+                           font-size:11.5px; line-height:1.5; max-height:240px; overflow:auto;
+                           margin:0; white-space:pre; }
+    #view-report .ctx { background:#fbfdff; border:1px solid var(--line); border-radius:8px;
+                        padding:12px 14px; font-family:ui-monospace,Consolas,monospace; font-size:13px;
+                        line-height:1.9; word-break:break-all; margin-top:8px; }
+    #view-report .ctx .flank { color:#8ba3b5; }
+    #view-report .ctx .core { background:#ffe9a8; border-radius:3px; padding:1px 0; font-weight:600; color:#5a4a00; }
+    #view-report .kpi .v { font-size:22px; line-height:1.3; word-break:break-word; }
+    #view-report .kpi .mini { color:rgba(255,255,255,.72); }
+
+    /* TaxID 模式：组合明细（深色比对块：位置尺 / 参考 / 匹配 / 引物 + 图例） */
+    #view-report .aln-dark { background:#0d1b2a; border-radius:8px; padding:10px 12px;
+                             overflow-x:auto; margin-top:8px; }
+    #view-report .aln-line { display:flex; align-items:flex-start; white-space:nowrap;
+                             font-family:ui-monospace,Consolas,monospace; font-size:12px; line-height:1.75; }
+    #view-report .aln-lab { flex:0 0 46px; color:#8ba3b5; }
+    #view-report .aln-code { color:#dbeafe; white-space:pre; letter-spacing:0;
+                             font-family:ui-monospace,Consolas,monospace; font-size:12px; }
+    #view-report .ruler-line { height:18px; line-height:18px; }
+    #view-report .ruler { position:relative; font-family:ui-monospace,Consolas,monospace;
+                          font-size:12px; color:#8ba3b5; }
+    #view-report .ruler span { position:absolute; transform:translateX(-50%);
+                               font-size:11px; white-space:nowrap; }
+    #view-report .rb { color:#dbeafe; }
+    #view-report .mk { color:#4ade80; }
+    #view-report .mk.c { color:#93c5fd; }
+    #view-report .mk.x { color:#f87171; font-weight:700; }
+    #view-report .pb.f { color:#4ade80; }
+    #view-report .pb.p { color:#c084fc; }
+    #view-report .pb.r { color:#fbbf24; }
+    #view-report .pb.mm { background:rgba(251,191,36,.28); border-radius:2px; }
+    #view-report .aln-legend { margin-top:8px; }
+    #view-report .leg-row { display:flex; align-items:center; gap:6px; flex-wrap:wrap;
+                            font-size:12px; color:#334155; padding:4px 0; }
+    #view-report .leg-badge { display:inline-flex; width:20px; height:20px; align-items:center;
+                              justify-content:center; border-radius:6px; color:#fff;
+                              font-weight:700; font-size:12px; }
+    #view-report .leg-row.f .leg-badge { background:#1b7f4f; }
+    #view-report .leg-row.p .leg-badge { background:#7e57c2; }
+    #view-report .leg-row.r .leg-badge { background:#b7791f; }
+    #view-report .leg-row .chip-warn { background:#fff3cd; color:#8a6d3b;
+                                       border:1px solid #ffe08a; border-radius:6px;
+                                       padding:0 6px; font-size:11px; }
+    #view-report .leg-row .note { color:#64748b; }
+    #view-report .combo-card { margin-bottom:10px; }
+    #view-report .hitdetail { margin-top:12px; }
+    #view-report .hitdetail > summary { cursor:pointer; font-weight:600; color:var(--navy1); padding:8px 0; }
+  </style>
+  <div class="card">
+    <div class="h2row">
+      <h2>定位结果</h2>
+      <span class="note" id="repStat"></span>
+      <span class="note" id="repMeta"></span>
+    </div>
+    <div class="kpis" id="repKpis"></div>
+    <div class="note" id="repHint" style="margin-top:6px"></div>
+  </div>
+  <div id="repBody"></div>
+  <div id="comboWrap"></div>
+  <div class="card" id="cardRaw" style="display:none">
+    <div class="h2row"><h2>原始 BLAST 输出</h2>
+      <button class="btn btn-o btn-sm" id="btnRawClose">收起</button></div>
+    <pre id="rawBox" class="jsonbox" style="max-height:420px"></pre>
+  </div>
+</section>

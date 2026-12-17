@@ -1,0 +1,98 @@
+{
+  "id": "seq_extract",
+  "name": "序列截取",
+  "short_name": "序列截取",
+  "version": "1.0.0",
+  "icon": "✂️",
+  "description": "按坐标或 accession 截取序列，支持反向互补区间，导出 FASTA/CSV。",
+  "tags": [
+    "序列截取",
+    "坐标提取",
+    "NCBI",
+    "accession",
+    "FASTA",
+    "历史任务"
+  ],
+  "config_mode": "custom",
+  "entry": "workspace.html",
+  "script": "app.js",
+  "home": "config",
+  "nav": [],
+  "capabilities": [
+    "report",
+    "report_csv"
+  ],
+  "param_schema": [
+    {
+      "key": "source_mode",
+      "type": "select",
+      "label": "序列来源",
+      "default": "accession",
+      "options": [
+        "accession",
+        "paste"
+      ]
+    },
+    {
+      "key": "accessions",
+      "type": "textarea",
+      "label": "NCBI accession"
+    },
+    {
+      "key": "seq_text",
+      "type": "textarea",
+      "label": "序列 / FASTA"
+    },
+    {
+      "key": "regions",
+      "type": "textarea",
+      "label": "坐标区间",
+      "required": true
+    },
+    {
+      "key": "coord_style",
+      "type": "select",
+      "label": "坐标口径",
+      "default": "1closed",
+      "options": [
+        "1closed",
+        "0half"
+      ]
+    },
+    {
+      "key": "unwrap",
+      "type": "select",
+      "label": "换行宽度",
+      "default": "60",
+      "options": [
+        "60",
+        "70",
+        "80",
+        "0"
+      ]
+    },
+    {
+      "key": "case",
+      "type": "select",
+      "label": "大小写",
+      "default": "keep",
+      "options": [
+        "keep",
+        "upper",
+        "lower"
+      ]
+    },
+    {
+      "key": "flank",
+      "type": "number",
+      "label": "两端额外延伸",
+      "default": 0
+    },
+    {
+      "key": "api_key",
+      "type": "text",
+      "label": "NCBI API key"
+    }
+  ],
+  "description_long": "按坐标区间截取序列：支持 NCBI accession（如 NC_076911.1，联网抓取）、直接粘贴序列/FASTA、上传 .fa 文件三种输入；1-based 闭区间，支持反向区间自动取反向互补，一次可截多个区间；结果可导出 FASTA / CSV，支持历史任务。"
+}

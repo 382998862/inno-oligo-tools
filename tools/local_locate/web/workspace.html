@@ -1,0 +1,22 @@
+<!-- 引物探针本地定位：单文件应用**原样内嵌**。<script> 在 innerHTML 注入时不执行，
+     iframe 的 src 由 app.js 在 mount() 时填上（带令牌）。 -->
+<div class="tool-head">
+  <nav id="nav" class="tool-tabs"></nav>
+  <div class="tool-head-right">
+    <span class="chip">内嵌应用 · 浏览器本地计算</span>
+    <a class="btn btn-o btn-sm" id="btnNewTab" target="_blank" rel="noopener">↗ 新窗口打开</a>
+  </div>
+</div>
+
+<div class="note" style="margin-bottom:10px">
+  给一条参考序列 + 一组引物/探针 → 本地即时比对，直接给出 <b>坐标区间 · 链向 · 错配数 · 匹配率</b>，
+  并自动做 <b>F–R 扩增子</b> 与 <b>探针共定位</b>。支持 IUPAC 简并码与允许错配；
+  不联网（与「引物探针定位比对」的 EBI BLAST 版本互补：那个查公共库，这个查你自己的参考序列）。
+</div>
+
+<iframe id="appFrame" title="引物探针本地定位"
+        style="width:100%;height:calc(100vh - 240px);min-height:680px;border:1px solid var(--line);border-radius:9px;background:#fff"></iframe>
+
+<div class="foot" style="margin-top:10px">
+  该应用在浏览器本地完成计算，<b>不产生服务端任务</b>；如需留档请用应用自带的 CSV 导出。
+</div>

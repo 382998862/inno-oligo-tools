@@ -1,0 +1,25 @@
+{
+  "id": "taxon_info",
+  "name": "分类单元速查",
+  "short_name": "TaxID 速查",
+  "version": "1.2.0",
+  "icon": "🧬",
+  "description": "输入 NCBI TaxID，判断它是属还是种，并列出其下所有物种 / 亚种 / 株系。",
+  "tags": [
+    "TaxID",
+    "分类学",
+    "属",
+    "种",
+    "NCBI taxonomy",
+    "物种列表",
+    "即时查询"
+  ],
+  "config_mode": "custom",
+  "entry": "workspace.html",
+  "script": "app.js",
+  "home": "config",
+  "nav": [],
+  "capabilities": [],
+  "param_schema": [],
+  "description_long": "输入一个 NCBI TaxID，立刻回答两件事：**它是哪一级**、**它下面有什么**。等级按 NCBI 官方 rank 判定并给出中文名（属 / 种 / 亚属 / 科 / 目 / 株 / 分离株 / 血清型等），不是属或种时会明确说明它实际是什么、以及它的上级链。下属列表按等级取口径：属（genus）列出属下全部**物种**（species）与**亚种**（subspecies）；种（species）列出种内全部**亚种 / 株 / 分离株 / 血清型 / 基因型 / 变种**；科、目这类更高级单元则列出全部下级分类单元并给出「含 N 个属 / M 个种」的等级分布。每条结果都能点进去继续下钻，谱系面包屑也可逐级回跳。数据全部取自 NCBI Taxonomy 官方接口（efetch 取谱系与父子关系、esubtree 取子树、esummary 批量取等级），结果在同一次会话内缓存 1 小时。列表支持按学名 / 中文名即时筛选，可把整份清单导出为 CSV。物种的中文名来自内置常用名录与 Wikidata（NCBI 分类库本身只有英文俗名），未收录时会退回到英文俗名显示。"
+}

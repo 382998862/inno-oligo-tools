@@ -1,0 +1,22 @@
+<!-- 分类单元速查：单文件应用**原样内嵌**。<script> 在 innerHTML 注入时不执行，
+     iframe 的 src 由 app.js 在 mount() 时填上（带令牌）。 -->
+<div class="tool-head">
+  <nav id="nav" class="tool-tabs"></nav>
+  <div class="tool-head-right">
+    <span class="chip">即时查询 · NCBI Taxonomy</span>
+    <a class="btn btn-o btn-sm" id="btnNewTab" target="_blank" rel="noopener">↗ 新窗口打开</a>
+  </div>
+</div>
+
+<div class="note" style="margin-bottom:10px">
+  输入一个 <b>NCBI TaxID</b>（纯数字，不是物种名）→ 立刻告诉你它是 <b>属</b> 还是 <b>种</b>，
+  并列出下级：属 → 属下全部<b>物种</b>与<b>亚种</b>；种 → 种内<b>亚种 / 株 / 分离株</b>；
+  科、目这类则给出完整的等级分布。结果可直接下钻，清单可导出 CSV。
+</div>
+
+<iframe id="appFrame" title="分类单元速查"
+        style="width:100%;height:calc(100vh - 232px);min-height:680px;border:1px solid var(--line);border-radius:9px;background:#fff"></iframe>
+
+<div class="foot" style="margin-top:10px">
+  查询实时发往 <b>NCBI Taxonomy</b>，不写任务中心、不产生后台任务；同一 TaxID 在 1 小时内走缓存。
+</div>

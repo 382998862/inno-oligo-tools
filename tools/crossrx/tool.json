@@ -1,0 +1,30 @@
+{
+  "id": "crossrx",
+  "name": "物种交叉扩增评估",
+  "short_name": "CrossRx",
+  "version": "2.1.0",
+  "icon": "🧬",
+  "description": "评估引物/探针对近缘种与宿主核酸的交叉扩增风险（in-silico off-target）。",
+  "tags": [
+    "核酸",
+    "引物设计",
+    "交叉反应",
+    "BLAST"
+  ],
+  "config_mode": "custom",
+  "entry": "workspace.html",
+  "script": "app.js",
+  "home": "config",
+  "nav": [],
+  "capabilities": [
+    "pause",
+    "resume",
+    "stop",
+    "retry_failed",
+    "report",
+    "report_csv",
+    "drill"
+  ],
+  "param_schema": [],
+  "description_long": "引物/探针 × 近缘病毒种 + 宿主核酸的 in-silico off-target 评估。按检测组(F/R/P) × 靶标层构建 BLAST 任务矩阵，输出风险矩阵、命中物种汇总与逐位点下钻报告。"
+}

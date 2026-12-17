@@ -1,0 +1,23 @@
+<!-- 代表基因组下载：单文件应用**原样内嵌**。<script> 在 innerHTML 注入时不执行，
+     iframe 的 src 由 app.js 在 mount() 时填上（带令牌）。 -->
+<div class="tool-head">
+  <nav id="nav" class="tool-tabs"></nav>
+  <div class="tool-head-right">
+    <span class="chip">NCBI Datasets · 直链下载</span>
+    <a class="btn btn-o btn-sm" id="btnNewTab" target="_blank" rel="noopener">↗ 新窗口打开</a>
+  </div>
+</div>
+
+<div class="note" style="margin-bottom:10px">
+  输入 <b>NCBI TaxID</b>（可批量，逗号 / 空格 / 换行分隔）→ 列出该物种的<b>参考 / 代表基因组</b>，
+  直接点链接下载 <b>基因组 FASTA</b>、<b>蛋白 FASTA</b>、<b>GFF 注释</b>。
+  文件由浏览器直连 NCBI，平台不中转流量。
+</div>
+
+<iframe id="appFrame" title="代表基因组下载"
+        style="width:100%;height:calc(100vh - 232px);min-height:680px;border:1px solid var(--line);border-radius:9px;background:#fff"></iframe>
+
+<div class="foot" style="margin-top:10px">
+  查询实时发往 <b>NCBI Datasets</b> 与 <b>NCBI Taxonomy</b>，不写任务中心；同一 TaxID 在 6 小时内走缓存。
+  属、科这类等级没有单一代表基因组，请使用物种级 TaxID。
+</div>

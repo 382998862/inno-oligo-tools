@@ -1,0 +1,23 @@
+<!-- k-mer 引物分析：原单文件应用**原样内嵌**（不改一行逻辑），由外壳注入到 #toolHost。
+     注意：本片段里的 <script> 不会被执行（外壳用 innerHTML 注入），
+     所以 iframe 的 src 由 app.js 在 mount() 时填上（需要带令牌）。 -->
+<div class="tool-head">
+  <nav id="nav" class="tool-tabs"></nav>
+  <div class="tool-head-right">
+    <span class="chip">内嵌应用 · 浏览器本地计算</span>
+    <a class="btn btn-o btn-sm" id="btnNewTab" target="_blank" rel="noopener">↗ 新窗口打开</a>
+  </div>
+</div>
+
+<div class="note" style="margin-bottom:10px">
+  这是完整的 <b>k-mer 引物分析工具</b>（与独立打开时的单文件版完全一致）：
+  贴入序列 → 设 k-mer 区间 → 批量算 Tm / GC / ΔG → 评分排序、筛选、画分布图、导出 CSV。
+  发夹 / 二聚体 ΔG 优先用内嵌 <b>primer3 WASM</b> 引擎（离线可用），不可用时才回退本地后端。
+</div>
+
+<iframe id="appFrame" title="k-mer 引物分析工具"
+        style="width:100%;height:calc(100vh - 240px);min-height:680px;border:1px solid var(--line);border-radius:9px;background:#fff"></iframe>
+
+<div class="foot" style="margin-top:10px">
+  该应用在浏览器本地完成计算，<b>不产生服务端任务</b>；如需留档请用应用自带的 CSV 导出。
+</div>

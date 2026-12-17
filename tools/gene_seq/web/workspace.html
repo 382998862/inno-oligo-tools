@@ -1,0 +1,24 @@
+<!-- 基因序列下载：单文件应用**原样内嵌**。<script> 在 innerHTML 注入时不执行，
+     iframe 的 src 由 app.js 在 mount() 时填上（带令牌）。 -->
+<div class="tool-head">
+  <nav id="nav" class="tool-tabs"></nav>
+  <div class="tool-head-right">
+    <span class="chip">NCBI Gene · E-utilities</span>
+    <a class="btn btn-o btn-sm" id="btnNewTab" target="_blank" rel="noopener">↗ 新窗口打开</a>
+  </div>
+</div>
+
+<div class="note" style="margin-bottom:10px">
+  只填 <b>物种 TaxID</b> → 直接下载 <b>整基因组 FASTA</b>（可按组装水平筛选，也能只取某条染色体/质粒）；
+  再填 <b>基因名称</b>（NCBI symbol 或别名）→ 定位该基因的注释，下载 <b>基因组区段</b>（含内含子，可加侧翼）、
+  <b>CDS</b>（已拼接外显子）或 <b>转录本全长</b> FASTA。没有基因注释的物种（含线粒体基因）可切到「按 accession 取序列」。
+</div>
+
+<iframe id="appFrame" title="基因序列下载"
+        style="width:100%;height:calc(100vh - 232px);min-height:680px;border:1px solid var(--line);border-radius:9px;background:#fff"></iframe>
+
+<div class="foot" style="margin-top:10px">
+  基因定位用 <b>NCBI Gene</b>，组装与序列清单用 <b>NCBI Datasets</b>，取序列用 <b>NCBI Nuccore</b>，都不写任务中心；
+  同一基因的序列在服务端缓存 6 小时。负链基因返回反向互补后的 5'→3' 序列；单次区间上限 5 Mb。
+  整基因组直传上限 16 Mb，更大的用官方压缩包（浏览器直连 NCBI 下载，平台不中转）。
+</div>

@@ -1,0 +1,4 @@
+fastapi==0.141.1
+uvicorn[standard]
+pyfamsa>=0.5.3
+zhconv

@@ -1,0 +1,3339 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>引物探针干扰分析工具 · PPI 3'EndBadness</title>
+<style>
+:root{
+  --c-dark:#0d1b2a; --c-mid:#1b4965; --c-blue:#2e75b6;
+  --c-bg:#f4f7fa; --c-card:#ffffff; --c-line:#e3e9f0;
+  --c-text:#243447; --c-dim:#7a8aa0;
+  --c-high:#e74c3c; --c-mid-risk:#f39c12; --c-low:#27ae60;
+  --mono:"Consolas","Courier New",monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:"Microsoft YaHei","PingFang SC","Segoe UI",sans-serif;background:var(--c-bg);color:var(--c-text);font-size:14px;}
+header{background:linear-gradient(135deg,#0d1b2a 0%,#1b4965 55%,#2e75b6 100%);color:#fff;padding:22px 28px;box-shadow:0 2px 8px rgba(13,27,42,.25);}
+header h1{font-size:21px;font-weight:600;letter-spacing:.5px;}
+header .sub{margin-top:5px;font-size:12.5px;opacity:.82;}
+header .sub code{font-family:var(--mono);background:rgba(255,255,255,.14);padding:1px 6px;border-radius:3px;}
+main{max-width:1280px;margin:0 auto;padding:18px 20px 40px;}
+.card{background:var(--c-card);border:1px solid var(--c-line);border-radius:10px;padding:18px 20px;margin-bottom:16px;box-shadow:0 1px 4px rgba(20,40,70,.05);}
+.card h2{font-size:15.5px;color:var(--c-mid);margin-bottom:12px;display:flex;align-items:center;gap:8px;}
+.card h2 .dot{width:8px;height:8px;border-radius:50%;background:var(--c-blue);display:inline-block;}
+textarea{width:100%;min-height:180px;font-family:var(--mono);font-size:12.5px;border:1px solid var(--c-line);border-radius:8px;padding:10px 12px;resize:vertical;background:#fbfdff;color:var(--c-text);}
+textarea:focus{outline:none;border-color:var(--c-blue);box-shadow:0 0 0 2px rgba(46,117,182,.15);}
+.btnrow{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;align-items:center;}
+button,.btn-file{border:none;border-radius:7px;padding:9px 18px;font-size:13.5px;cursor:pointer;font-family:inherit;transition:.15s;}
+.btn-primary{background:linear-gradient(135deg,#1b4965,#2e75b6);color:#fff;font-weight:600;}
+.btn-primary:hover{filter:brightness(1.12);}
+.btn-primary:disabled{background:#9db8cf;cursor:not-allowed;}
+.btn-ghost{background:#eef3f8;color:var(--c-mid);border:1px solid var(--c-line);}
+.btn-ghost:hover{background:#e2ecf5;}
+.params{display:flex;flex-wrap:wrap;gap:22px;margin-top:14px;padding:12px 14px;background:#f6f9fc;border:1px dashed var(--c-line);border-radius:8px;align-items:center;}
+.params label{font-size:13px;color:var(--c-mid);display:flex;align-items:center;gap:8px;}
+.params select,.params input[type=number]{border:1px solid var(--c-line);border-radius:6px;padding:5px 8px;font-size:13px;font-family:inherit;background:#fff;color:var(--c-text);}
+.progress{margin-top:12px;display:none;align-items:center;gap:10px;}
+.progress .bar{flex:1;height:8px;background:#e8eef4;border-radius:4px;overflow:hidden;}
+.progress .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#1b4965,#2e75b6);border-radius:4px;transition:width .1s;}
+.progress span{font-size:12px;color:var(--c-dim);white-space:nowrap;}
+.msg{margin-top:10px;font-size:12.5px;border-radius:6px;padding:8px 12px;display:none;line-height:1.7;}
+.msg.warn{display:block;background:#fff8e8;border:1px solid #f5d98a;color:#8a6d1a;}
+.msg.err{display:block;background:#fdeceb;border:1px solid #f5b7b1;color:#a94442;}
+.msg.ok{display:block;background:#eaf7f0;border:1px solid #b7e1c8;color:#1e7a46;}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px;}
+.kpi{background:#fbfdff;border:1px solid var(--c-line);border-left:4px solid var(--c-blue);border-radius:8px;padding:12px 14px;}
+.kpi .v{font-size:22px;font-weight:700;color:var(--c-mid);font-family:var(--mono);}
+.kpi .t{font-size:12px;color:var(--c-dim);margin-top:3px;}
+.kpi.r-high{border-left-color:var(--c-high);} .kpi.r-high .v{color:var(--c-high);}
+.kpi.r-mid{border-left-color:var(--c-mid-risk);} .kpi.r-mid .v{color:#c87f0a;}
+.kpi.r-low{border-left-color:var(--c-low);} .kpi.r-low .v{color:var(--c-low);}
+.filters{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-bottom:12px;}
+.filters select,.filters input{border:1px solid var(--c-line);border-radius:6px;padding:6px 10px;font-size:13px;font-family:inherit;background:#fff;color:var(--c-text);}
+.filters input[type=text]{width:220px;}
+.filters .cnt{font-size:12px;color:var(--c-dim);}
+.tbl-wrap{overflow:auto;max-height:640px;border:1px solid var(--c-line);border-radius:8px;}
+table{border-collapse:collapse;width:100%;font-size:12.5px;background:#fff;}
+thead th{position:sticky;top:0;background:#eef3f8;color:var(--c-mid);padding:9px 10px;text-align:left;white-space:nowrap;border-bottom:2px solid var(--c-line);cursor:pointer;user-select:none;z-index:2;}
+thead th.no-sort{cursor:default;}
+thead th:hover{background:#e2ecf5;}
+tbody td{padding:7px 10px;border-bottom:1px solid #eef2f6;vertical-align:top;}
+tbody tr.main:hover{background:#f6faff;cursor:pointer;}
+.seq{font-family:var(--mono);font-size:11.5px;color:var(--c-dim);word-break:break-all;max-width:250px;}
+.mono{font-family:var(--mono);}
+.badge{display:inline-block;padding:2px 10px;border-radius:10px;font-size:11.5px;font-weight:600;color:#fff;}
+.badge.high{background:var(--c-high);} .badge.mid{background:var(--c-mid-risk);} .badge.low{background:var(--c-low);}
+.badge.none{background:#95a5a6;}
+tr.detail>td{background:#f8fafc;padding:14px 18px 16px;}
+.dimer{font-family:var(--mono);font-size:12.5px;line-height:1.75;background:#fff;border:1px solid var(--c-line);border-radius:8px;padding:12px 16px;overflow-x:auto;white-space:pre;color:var(--c-text);}
+.dimer .m{color:#c0392b;font-weight:700;}
+.dimer .seg{background:#d9eaf7;border-radius:2px;}
+.dimer .dim{color:#b3bfd0;}
+.dimer .lbl{color:var(--c-mid);font-weight:600;}
+.dimerinfo{margin-top:8px;font-size:12px;color:var(--c-dim);line-height:1.8;}
+.dimerinfo b{color:var(--c-mid);}
+.chartbox{border:1px solid var(--c-line);border-radius:8px;background:#fbfdff;padding:10px 14px 4px;margin-bottom:14px;}
+.chartbox .t{font-size:12.5px;color:var(--c-mid);margin-bottom:2px;}
+.doc{font-size:13px;line-height:2;color:var(--c-text);}
+.doc h3{font-size:13.5px;color:var(--c-mid);margin:10px 0 4px;}
+.doc code{font-family:var(--mono);background:#eef3f8;padding:1px 6px;border-radius:4px;font-size:12px;}
+.doc .formula{font-family:var(--mono);background:#f0f6fb;border-left:3px solid var(--c-blue);padding:8px 14px;border-radius:0 6px 6px 0;margin:6px 0;}
+.tagchip{display:inline-block;font-size:11px;padding:1px 8px;border-radius:8px;background:#eef3f8;color:var(--c-mid);margin-left:6px;}
+.morebox{text-align:center;margin-top:10px;}
+.morebox button{background:#eef3f8;color:var(--c-mid);border:1px solid var(--c-line);}
+.loadmore-note{font-size:12px;color:var(--c-dim);}
+input[type=file]{display:none;}
+.seqmini{max-height:240px;overflow:auto;border:1px solid var(--c-line);border-radius:8px;margin-top:12px;display:none;}
+.seqmini table{font-size:12px;}
+.detailhd{display:flex;align-items:baseline;gap:10px;font-size:13px;color:var(--c-mid);font-weight:600;margin:4px 0 8px;flex-wrap:wrap}
+.detailhd .loadmore-note{font-weight:400}
+.modes{display:flex;flex-wrap:wrap;align-items:center;gap:16px;margin:2px 0 12px}
+.modes label{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--c-mid);cursor:pointer}
+.modes input{accent-color:var(--c-blue)}
+.kits{display:flex;flex-direction:column;gap:14px}
+.kit{border:1px solid #cfdcec;border-radius:11px;background:#f7fafd;padding:10px 12px 12px}
+.kithd{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.poolbox{border:1px solid #bdd2e8;border-radius:13px;background:#fff;padding:11px 13px 13px}
+.poolhd{display:flex;align-items:center;gap:8px;margin-bottom:10px;padding-bottom:9px;border-bottom:1px dashed #cfdcec;flex-wrap:wrap}
+.poolinner{gap:10px}
+.poolinner .kit{background:#f9fbfe;border-color:#dbe6f2}
+.poolgrp{margin-top:20px;padding-top:16px;border-top:1px dashed #d8e2ee}
+.poolgrp:first-of-type{margin-top:8px;padding-top:0;border-top:0}
+.poolgrphd{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:2px 0 8px}
+.poolgrphd b{font-size:14px;color:var(--c-mid)}
+.kithd .kt{font-size:13px;font-weight:700;color:var(--c-mid);background:#e3eef8;border-radius:6px;padding:3px 9px}
+.kithd .kname{flex:1;min-width:0;border:1px solid var(--c-line);border-radius:6px;padding:6px 9px;font-size:12.5px;background:#fff;color:var(--c-text)}
+.kithd .kname:focus{outline:none;border-color:var(--c-blue)}
+.groups{display:flex;flex-direction:column;gap:10px}
+.qgroup{border:1px solid var(--c-line);border-radius:9px;background:#fbfdff;padding:10px 12px 6px}
+.qghd{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.qghd .gb{font-size:12.5px;font-weight:600;color:var(--c-mid);background:#eaf1f8;border-radius:5px;padding:2px 8px}
+.qghd .gname{flex:1;min-width:0;border:1px solid var(--c-line);border-radius:6px;padding:5px 8px;font-size:12.5px;background:#fff;color:var(--c-text)}
+.qghd .gname:focus{outline:none;border-color:var(--c-blue)}
+.qslot{display:flex;align-items:center;gap:8px;margin:6px 0}
+.qslot .lb{flex:none;width:86px;font-size:12px;color:var(--c-dim)}
+.qslot input{border:1px solid var(--c-line);border-radius:6px;padding:6px 9px;background:#fff;color:var(--c-text);min-width:0;font-size:12.5px}
+.qslot input:focus{outline:none;border-color:var(--c-blue);box-shadow:0 0 0 2px rgba(46,117,182,.12)}
+.qslot input.nm{flex:none;width:140px}
+.qslot input.sq{flex:1;font-family:var(--mono)}
+.grpbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:10px}
+.bulkpane{margin-top:8px;border-top:1px dashed var(--c-line);padding-top:8px}
+.bulkpane textarea{min-height:96px}
+.bulkpane .btnrow{margin-top:6px}
+.bulkbox{margin-top:10px;border:1px dashed var(--c-line);border-radius:8px;padding:8px 10px;background:#fbfdff}
+.bulkbox summary{cursor:pointer;font-size:12.5px;color:var(--c-dim)}
+.bulkbox textarea{min-height:110px;margin-top:8px}
+.grpsumm{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 4px}
+.gshead{flex:1 1 100%;font-size:12.5px;color:var(--c-dim)}
+.gsum{border:1px solid var(--c-line);border-radius:9px;background:#fbfdff;padding:9px 12px;min-width:210px;flex:1 1 210px}
+.gsum .gh{display:flex;justify-content:space-between;gap:8px;align-items:baseline;font-size:13px;color:var(--c-mid)}
+.gsum .gh span{font-size:11.5px;color:var(--c-dim)}
+.gsum .gv{display:flex;gap:6px;margin:6px 0 4px}
+.gsum .gm{font-size:11.5px;color:var(--c-dim)}
+.gsum .gm b.high{color:var(--c-high)} .gsum .gm b.mid{color:var(--c-mid-risk)} .gsum .gm b.low{color:var(--c-low)}
+.reportbar{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:12px 0 4px;padding:10px 12px;
+  border:1px solid var(--c-line);border-radius:9px;background:#fbfdff}
+.reportbar .btn-primary{padding:8px 16px;font-size:13px}
+.rpt-title{display:flex;align-items:center;gap:6px;font-size:12.5px;color:#64748b;white-space:nowrap}
+#rptTitle{width:230px;padding:5px 8px;border:1px solid #d6e1ee;border-radius:6px;background:#fff;
+  color:#1b2434;font:12.5px/1.4 inherit;outline:none}
+#rptTitle:focus{border-color:#8fb6dd;box-shadow:0 0 0 3px rgba(143,182,221,.18)}
+.bestpair{border:1px solid var(--c-line);border-radius:9px;background:#fbfdff;padding:10px 12px;margin:6px 0 14px}
+.bestpairhd{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:8px}
+.bestpairhd b{font-size:13px;color:var(--c-mid)}
+.bestpairhd .sp{flex:1 1 140px}
+.bestpair .tbl-wrap{max-height:330px}
+.bestpair table.mini{font-size:11.5px}
+.bestpair table.mini th,.bestpair table.mini td{padding:5px 8px;white-space:nowrap}
+.bestpair .bpgrp td{background:#eef3f8;color:var(--c-mid);font-weight:600;white-space:normal}
+.bestpair td.bpmerge{background:#eef3f8;color:var(--c-mid);font-weight:600;white-space:normal;vertical-align:middle;text-align:center;border-right:1px solid var(--c-line);min-width:130px;max-width:190px;line-height:1.5}
+#poolBody tr.main{cursor:pointer}
+#poolBody tr.main:hover td{background:#eaf1f8}
+#poolBody tr.main .caret{display:inline-block;color:var(--c-blue);font-size:11px}
+#poolBody tr.main td.cmbcell,#poolTable .cmbcell{max-width:360px;min-width:190px;white-space:normal;word-break:break-word;line-height:1.5;vertical-align:middle}
+.cmbcell span.clamp2,td.bpmerge span.clamp2{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+#poolBody tr.pool-detail>td{padding:0;background:#fbfdff}
+#poolBody tr.pool-detail .tbl-wrap{max-height:300px}
+#poolBody tr.pool-detail .detailsub{margin:2px 0 6px 20px;border-left:2px solid #cfdcec;padding:2px 0 4px 12px}
+#poolBody tr.pool-detail .detailsub .detailhd{font-size:12px;color:var(--c-dim)}
+#poolBody tr.pool-detail .detailsub table.mini{font-size:11px}
+
+.seqmini td,.seqmini th{padding:4px 10px;}
+.seqmini thead th{position:sticky;background:#eef3f8;cursor:default;}
+.hidden{display:none!important;}
+footer{text-align:center;font-size:11.5px;color:#9fb0c4;padding:10px 0 26px;}
+@media(max-width:760px){ .params{gap:12px;} .filters input[type=text]{width:150px;} }
+</style>
+</head>
+<body>
+<header>
+  <h1>引物探针干扰分析工具 <span style="font-size:13px;opacity:.75;font-weight:400">PPI · 3' End Badness</span></h1>
+  <div class="sub">按组填 <b>F 上游 / P 探针 / R 下游</b>（也可批量粘贴或上传 FASTA·TSV）；<b>同一组合内部</b>两两计算 3' 端反向互补干扰 badness 与风险等级，组合之间不比较 — 算法与 Linux 版 <code>sub.get_3EndBadness.pl</code> + <code>sub.badness.reverse_complementary.mismatch2.py</code> 结果一致</div>
+</header>
+<main>
+
+<!-- ================= 输入 ================= -->
+<section class="card">
+  <h2><span class="dot"></span>① 输入引物 / 探针序列</h2>
+  <div class="modes">
+    <label><input type="radio" name="ppiMode" value="pool" checked> 单组合评估</label>
+    <label><input type="radio" name="ppiMode" value="kit"> 多组合评估</label>
+    <span class="loadmore-note">单组合评估：一个组合 = 含多个靶标的一套试剂盒，组合内直接做两两干扰评估并列出指标清单；多组合评估：各组合互不比较</span>
+  </div>
+  <div id="kitPane" style="display:none">
+  <div id="kitList" class="kits"></div>
+  <div class="grpbar">
+    <button class="btn-ghost" id="btnAddKit">＋ 添加一个组合</button>
+    <span class="loadmore-note">一个<b>组合</b>（如一套试剂盒）里可放多<b>套</b>引物探针（F 上游 / P 探针 / R 下游，留空自动跳过）；<b>只比较组合内部</b>，组合之间互不比较。</span>
+  </div>
+  </div>
+  <div id="poolPane">
+    <div id="poolList" class="kits"></div>
+    <div class="grpbar">
+      <button class="btn-ghost" id="btnAddPool">＋ 添加组合</button>
+      <span class="loadmore-note">一个<b>组合</b> = 一套含多个<b>靶标</b>的试剂盒；各组合<b>独立评估、互不比较</b>；每个靶标填一组 F / P / R（可留空）。</span>
+    </div>
+  </div>
+  <div class="btnrow">
+    <button class="btn-primary" id="btnCalc">开始计算</button>
+    <button class="btn-ghost" id="btnExample">载入示例数据</button>
+    <button class="btn-ghost" id="btnClear">清空</button>
+    <span class="loadmore-note">文件编码：UTF-8 / GBK 自动尝试</span>
+  </div>
+  <div class="params">
+    <label>最大错配数
+      <select id="optMismatch">
+        <option value="0">0</option>
+        <option value="1">1</option>
+        <option value="2" selected>2（与 py 版一致）</option>
+        <option value="3">3</option>
+      </select>
+    </label>
+    <label>输出阈值 badness &gt;
+      <input type="number" id="optThreshold" value="10" step="1" min="0" style="width:80px">
+    </label>
+    <label style="color:var(--c-dim)">风险等级阈值固定：log10(badness) ≥3.5 高风险 · 3~3.5 中风险 · &lt;3 低风险</label>
+  </div>
+  <div class="reportbar">
+    <label class="rpt-title">报告标题
+      <input type="text" id="rptTitle" placeholder="引物探针干扰分析报告" maxlength="80">
+    </label>
+    <button class="btn-primary" id="btnReport">⬇ 下载报告（HTML）</button>
+    <span class="loadmore-note">报告文件名 = 标题.html；两种评估模式都用这个标题</span>
+  </div>
+  <div class="progress" id="progressBox"><div class="bar"><i id="progressBar"></i></div><span id="progressText"></span></div>
+  <div class="msg" id="parseMsg"></div>
+  <div class="seqmini" id="seqList"></div>
+</section>
+
+<!-- ================= 结果 ================= -->
+<section class="card hidden" id="resultCard">
+  <h2><span class="dot"></span>② 干扰分析结果</h2>
+  <div class="kpis" id="kpis"></div>
+  <div class="grpsumm" id="grpSummary"></div>
+  <div class="chartbox">
+    <div class="t">log10(badness) 风险分布</div>
+    <canvas id="histChart" height="120"></canvas>
+  </div>
+  <div class="filters">
+    <select id="fltRisk">
+      <option value="">全部等级</option>
+      <option value="高风险">高风险</option>
+      <option value="中风险">中风险</option>
+      <option value="低风险">低风险</option>
+    </select>
+    <select id="fltLen">
+      <option value="0">全部匹配长度</option>
+      <option value="5">rev.len ≥ 5</option>
+      <option value="7">rev.len ≥ 7</option>
+      <option value="10">rev.len ≥ 10</option>
+    </select>
+    <input type="text" id="fltSearch" placeholder="搜索引物名 / 序列 / 匹配区">
+    <span class="cnt" id="fltCnt"></span>
+    <span style="flex:1"></span>
+    <button class="btn-ghost" id="btnExport">导出 Excel (.xlsx)</button>
+    <button class="btn-ghost" id="btnCopy">复制结果</button>
+  </div>
+  <div class="tbl-wrap">
+    <table id="resultTable">
+      <thead><tr>
+        <th class="no-sort">#</th>
+        <th data-k="grp">组合</th>
+        <th data-k="id1">Primer_1</th>
+        <th data-k="id2">Primer_2</th>
+        <th data-k="sub" class="no-sort">sub_rev</th>
+        <th data-k="len">rev.len</th>
+        <th data-k="d1">rev.d1</th>
+        <th data-k="d2">rev.d2</th>
+        <th data-k="badness">badness</th>
+        <th data-k="log">log10(badness)</th>
+        <th data-k="tag">风险等级</th>
+      </tr></thead>
+      <tbody id="resultBody"></tbody>
+    </table>
+  </div>
+  <div class="morebox" id="moreBox"></div>
+</section>
+
+<!-- ================= 组合内干扰评估 ================= -->
+<section class="card hidden" id="poolCard">
+  <h2><span class="dot"></span>② 组合内干扰评估</h2>
+  <div id="poolGroups"></div>
+</section>
+
+<!-- ================= 说明 ================= -->
+<section class="card">
+  <h2><span class="dot"></span>③ 算法说明</h2>
+  <div class="doc">
+    <h3>计算流程（与 Linux 版 pl+py 完全一致）</h3>
+    对每对序列 Pa、Pb：取 Pb 的反向互补序列 Rc(Pb)，在 Pa 与 Rc(Pb) 之间用动态规划寻找<strong>允许 ≤N 个错配（默认 2）的最长公共子串</strong>（即 3' 端可能形成的二聚体核心区），得到：
+    <div class="formula">badness(Pa,Pb) = P × 2<sup>len</sup> ÷ ((d1+1) × (d2+1))</div>
+    其中 <b>len</b> = 反向互补匹配长度；<b>d1</b> = 匹配区 3' 端到 Pa 末端的距离；<b>d2</b> = 匹配区 5' 端到 Pb 末端的距离（即到 Rc 方向上 Pb 3' 端的距离）；<b>P</b> 为末端权重：<b>d1=0 且 d2=0 时 P=100</b>（两端都顶到 3' 末端），<b>仅一端为 0 时 P=10</b>，其余 P=1。<br>
+    输出过滤：<code>badness &gt; 10</code>（四舍五入到 2 位小数后比较，与 perl 一致），结果按 badness 降序排列。<br>
+    同一条序列（不同名）自动去重（与 perl 按 sequence 为 key 的行为一致，保留最后一个 id）；自身与自身不比较。
+    <h3>风险等级（源自 MultiPrime 文献阈值）</h3>
+    <code>log10(badness) ≥ 3.5</code> → <span class="badge high">高风险</span>（相当于引物末端形成约 5 bp 以上反向互补）&nbsp;
+    <code>3 ≤ log10(badness) &lt; 3.5</code> → <span class="badge mid">中风险</span>&nbsp;
+    <code>log10(badness) &lt; 3</code> → <span class="badge low">低风险</span>
+    <h3>结果字段</h3>
+    sub_rev：匹配到的反向互补核心序列；rev.len：匹配长度；rev.d1 / rev.d2：两侧到 3' 末端的距离；展开行可查看<strong>二聚体比对图</strong>：下游引物按自身序列 3'→5' <strong>逆序</strong>展示、与上游引物互补配对，红色为错配碱基，标记行 <b style="color:#7fb3d8">|</b> 为完全匹配、<b style="color:#c0392b">|</b> 为 G-T / A-G 摆动配对、空位为其它错配，行首缩进为未配对悬垂区。
+    <h3>提示</h3>
+    · 本工具为纯前端单文件，数据不出本机；引物探针均可作为输入序列参与两两比较。<br>
+    · 序列中若含 N 等非 ACGT 碱基，N 参与比较时按碱基不同处理（perl/py 版遇 N 会报错，本工具做了容错）。<br>
+    · 点击表头可按列排序；导出为真正的 Excel 文件（<b>.xlsx</b>，11 列自动分列、首行冻结），
+    可直接用 Excel / WPS 打开；「复制结果」复制的是制表符分隔文本。
+  </div>
+</section>
+
+</main>
+<footer>PPI 3'EndBadness · 单文件离线版 · 算法对齐 sub.get_3EndBadness.pl / sub.badness.reverse_complementary.mismatch2.py</footer>
+
+<!-- ================= 核心算法（可独立运行，供 Worker 与校验脚本复用） ================= -->
+<script id="algo-src" type="text/plain">
+/*__ALGO_START__*/
+// ---------- 反向互补（容错：非 ACGT 按 N 处理） ----------
+function revcomp(seq){
+  var map = {A:'T', C:'G', G:'C', T:'A'};
+  var out = '';
+  for (var i = seq.length - 1; i >= 0; i--) {
+    var c = map[seq.charAt(i)];
+    out += (c === undefined ? 'N' : c);
+  }
+  return out;
+}
+// 仅互补不反转（用于二聚体展示）
+function compDisplay(seq){
+  var map = {A:'T', C:'G', G:'C', T:'A'};
+  var out = '';
+  for (var i = 0; i < seq.length; i++) {
+    var c = map[seq.charAt(i)];
+    out += (c === undefined ? 'N' : c);
+  }
+  return out;
+}
+
+// ---------- 核心算法：允许错配的最长公共子串 + badness ----------
+// 完整复刻 sub.badness.reverse_complementary.mismatch2.py 的 approximate_LCS_DP
+// s1 = Pa；s2 = revcomp(Pb)；返回 {sub, segR, mismatch, len, d1, d2, P, badness, endI, endJ}
+function lcsBadness(s1, s2, maxMismatch){
+  var len1 = s1.length, len2 = s2.length, K = maxMismatch;
+  if (!len1 || !len2) return null;
+  var W = len2 + 1;
+  // dp[i][j][k]: 以 s1[i-1], s2[j-1] 结尾，使用 k 个错配的最长长度（扁平化存储）
+  var dp = new Int32Array((len1 + 1) * W * (K + 1));
+  function idx(i, j, k){ return (i * W + j) * (K + 1) + k; }
+  var maxLen = 0, endI = 0, endJ = 0, usedK = 0;
+  for (var i = 1; i <= len1; i++) {
+    var c1 = s1.charCodeAt(i - 1);
+    for (var j = 1; j <= len2; j++) {
+      var eq = (c1 === s2.charCodeAt(j - 1));
+      for (var k = 0; k <= K; k++) {
+        var v;
+        if (eq) v = dp[idx(i - 1, j - 1, k)] + 1;
+        else if (k > 0) v = dp[idx(i - 1, j - 1, k - 1)] + 1;
+        else v = 0;
+        dp[idx(i, j, k)] = v;
+        if (v > maxLen) { maxLen = v; endI = i; endJ = j; usedK = k; }
+      }
+    }
+  }
+  if (maxLen === 0) return null;
+  // 回溯得到子串（与 python 版逐步一致，同时记录错配位置）
+  var i2 = endI, j2 = endJ, k2 = usedK, remain = maxLen;
+  var cA = [], cB = [], mm = [];
+  while (i2 > 0 && j2 > 0 && remain > 0) {
+    var ch1 = s1.charAt(i2 - 1), ch2 = s2.charAt(j2 - 1);
+    cA.push(ch1); cB.push(ch2); mm.push(ch1 === ch2);
+    if (ch1 === ch2) { i2--; j2--; }
+    else if (k2 > 0) { i2--; j2--; k2--; }
+    remain--;
+  }
+  cA.reverse(); cB.reverse(); mm.reverse();
+  var sub = cA.join('');
+  var len = sub.length;
+  var d1 = len1 - endI;       // 匹配区 3' 端到 s1 末端距离
+  var d2 = endJ - len;        // 匹配区 5' 端到 s2(Rc) 起点 = 到 Pb 3' 端距离
+  // badness 权重
+  var P = 1;
+  if (d1 === 0 && d2 === 0) P = 100;
+  else if (d1 === 0 || d2 === 0) P = 10;
+  var badness = P * Math.pow(2, len) / ((d1 + 1) * (d2 + 1));
+  return { sub: sub, segR: cB.join(''), mismatch: mm, len: len, d1: d1, d2: d2,
+           P: P, badness: badness, endI: endI, endJ: endJ };
+}
+
+// ---------- 输入解析：FASTA / TSV / CSV / 裸序列 ----------
+// 返回 {seqs:[{id,seq}], warnings:[], dupCount, rawCount}
+function parseInput(text){
+  var lines = text.split(/\r?\n/);
+  var entries = [], warnings = [];
+  var isFasta = false;
+  for (var li = 0; li < lines.length; li++) {
+    if (lines[li].charAt(0) === '>') { isFasta = true; break; }
+  }
+  var autoN = 0;
+  function autoId(){ autoN++; return 'S' + autoN; }
+  if (isFasta) {
+    var curId = null, buf = [];
+    function flush(){
+      if (curId === null) return;
+      var s = buf.join('').replace(/[\d\s>]/g, '');
+      if (s) entries.push({ id: curId, seq: s });
+      buf = [];
+    }
+    for (var i = 0; i < lines.length; i++) {
+      var L = lines[i];
+      if (L.charAt(0) === '>') { flush(); curId = L.substring(1).trim() || autoId(); }
+      else buf.push(L);
+    }
+    flush();
+  } else {
+    for (var j = 0; j < lines.length; j++) {
+      var ln = lines[j].trim();
+      if (!ln) continue;
+      var parts = ln.split(/\t|,/);
+      var id, seq;
+      if (parts.length >= 2) { id = parts[0].trim() || autoId(); seq = parts[1]; }
+      else {
+        seq = ln;
+        if (!/^[ACGTUacgtuNn\s\d>*-]+$/.test(seq)) { warnings.push('无法识别的行已跳过：' + ln.substring(0, 40)); continue; }
+        id = autoId();
+      }
+      seq = seq.replace(/[\d\s>]/g, '');
+      if (seq) entries.push({ id: id, seq: seq });
+    }
+  }
+  // 过滤 + 大写 + 警告
+  var seqs = [], dupCount = 0, map = {};
+  for (var e = 0; e < entries.length; e++) {
+    var it = entries[e];
+    if (!/[ACGTacgt]/.test(it.seq)) { warnings.push('「' + it.id + '」未检出 ACGT 碱基，已跳过'); continue; }
+    var s = it.seq.toUpperCase();
+    var bad = s.replace(/[ACGT]/g, '');
+    if (bad) warnings.push('「' + it.id + '」含非 ACGT 碱基（' + Array.from(new Set(bad.split(''))).join(' ') + '），按 N 处理');
+    // 与 perl 一致：以序列为 key 去重，同名序列保留最后一个 id
+    if (map.hasOwnProperty(s)) {
+      dupCount++;
+      warnings.push('序列重复：' + map[s].id + ' 与 ' + it.id + ' 序列相同，仅保留后者');
+      map[s] = { id: it.id, seq: s };
+    } else {
+      map[s] = { id: it.id, seq: s };
+    }
+  }
+  for (var key in map) seqs.push(map[key]);
+  return { seqs: seqs, warnings: warnings, dupCount: dupCount, rawCount: entries.length };
+}
+
+// ---------- 两两计算全部组合（复刻 perl get_badness 的枚举与过滤逻辑） ----------
+// entries: [{id,seq}]；opts: {maxMismatch(默认2), threshold(默认10), keepAll(默认false)}
+// keepAll=true：不过滤阈值、包含无互补的 0 值对，按 log10 降序（供排名展开的下级明细用）
+// 默认按 badness 降序（稳定排序，同分保持枚举序）
+function computeAll(entries, opts, onProgress){
+  opts = opts || {};
+  var K = (opts.maxMismatch === undefined || opts.maxMismatch === null) ? 2 : parseInt(opts.maxMismatch, 10);
+  var TH = (opts.threshold === undefined || opts.threshold === null || opts.threshold === '') ? 10 : parseFloat(opts.threshold);
+  var keepAll = !!opts.keepAll;
+  var idBySeq = {};
+  for (var q = 0; q < entries.length; q++) idBySeq[entries[q].seq] = entries[q].id;
+  var keys = Object.keys(idBySeq).sort();           // 与 perl sort{$a cmp $b} 一致（ASCII）
+  var rows = [];
+  var n = keys.length;
+  var total = n * (n - 1) / 2;
+  var done = 0;
+  for (var i = 0; i < n; i++) {
+    var rc = revcomp(keys[i]);                      // 预计算反向互补
+    for (var j = 0; j < i; j++) {                   // 枚举顺序与 perl (i<j) 一致
+      done++;
+      var r = lcsBadness(keys[j], rc, K);
+      /* keepAll：展开下级明细时保留全部两两配对（含无互补的 0 值对） */
+      var rounded = r ? Math.round(r.badness * 100) / 100 : 0;
+      if (r || keepAll) {
+        if (keepAll || rounded > TH) {              // 与 perl: if($badness > 10) 一致
+          var lg = rounded > 0 ? Number((Math.log(rounded) / Math.LN10).toFixed(4)) : -Infinity;
+          var tag = (lg < 3) ? '低风险' : (lg < 3.5 ? '中风险' : '高风险');
+          rows.push({
+            p1: keys[j], p2: keys[i],
+            id1: idBySeq[keys[j]], id2: idBySeq[keys[i]],
+            sub: r ? r.sub : '', segR: r ? r.segR : '', mismatch: r ? r.mismatch : [],
+            len: r ? r.len : 0, d1: r ? r.d1 : 0, d2: r ? r.d2 : 0, P: r ? r.P : 1,
+            endI: r ? r.endI : 0, endJ: r ? r.endJ : 0,
+            len1: keys[j].length, len2: keys[i].length,
+            badness: rounded, log: lg, tag: tag
+          });
+        }
+      }
+    }
+    if (onProgress) onProgress(done, total);
+  }
+  if (keepAll) rows.sort(function(a, b){ return b.log - a.log || b.badness - a.badness; }); // log10 从大到小
+  else rows.sort(function(a, b){ return b.badness - a.badness; });  // 稳定排序，同分保持枚举序
+  return rows;
+}
+/*__ALGO_END__*/
+</script>
+
+<script type="text/plain" id="rptTheme">
+/* =====================================================================
+   实验记录纸 · Instrument datasheet
+   纸 = 叙述 / 白 = 数据记录 / 黑 = 序列读数
+   ===================================================================== */
+:root{
+  --paper:#F4F7FB;
+  --sheet:#FFFFFF;
+  --ink:#1B2434;
+  --ink2:#41546B;
+  --ink3:#64748B;
+  --rule:#D6E1EE;
+  --rule2:#E7EEF7;
+  --gel:#0E1B2C;
+  --gel-ink:#E6EDF5;
+
+  --pri:#2563A8;  --pri-d:#1B4E85;  --pri-l:#2F8FD8;  --pri-bg:#EEF4FB;  --pri-bd:#D3E2F4;
+
+  --f:#1F6FAE;   --f-bg:#EAF2FB;  --f-bd:#BFD8F0;
+  --p:#6D28D9;   --p-bg:#F4EEFB;  --p-bd:#D8C8EF;
+  --r:#1B4965;   --r-bg:#E9F0F7;  --r-bd:#C3D6E7;
+  --ok:#12693F;  --ok-bg:#E3F5E9; --ok-bd:#B7DFC6;
+  --warn:#9A6A06;--warn-bg:#FDF3D7;--warn-bd:#EBD8A6;
+  --bad:#B03A26; --bad-bg:#FDECEB; --bad-bd:#EEC3BC;
+
+  --serif:"Songti SC","Noto Serif SC","Source Han Serif SC","SimSun",serif;
+  --sans:"Segoe UI","Microsoft YaHei","PingFang SC","Hiragino Sans GB",sans-serif;
+  --din:"Bahnschrift","DIN Alternate","Franklin Gothic Medium","Segoe UI",sans-serif;
+  --mono:"Cascadia Mono","JetBrains Mono","Consolas","Liberation Mono",monospace;
+  --rail:252px;
+}
+
+*,*::before,*::after{box-sizing:border-box}
+
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+html{
+  scroll-behavior:smooth;
+  scroll-padding-top:58px;
+  -webkit-text-size-adjust:100%;
+}
+body{
+  margin:0;padding-left:0;
+  background:var(--paper);
+  color:var(--ink);
+  font:13.5px/1.68 var(--sans);
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+}
+::selection{background:#CFE0F2;color:#0B1B2E}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+a{color:inherit;text-decoration:none}
+b,strong{font-weight:600}
+p{margin:0}
+
+/* ============================ 目录导轨 ============================ */
+#mrgToc{
+  position:sticky;top:0;z-index:70;
+  background:var(--paper);
+  border-bottom:1px solid var(--rule);
+  padding:7px 14px 0;
+}
+#mrgToc .toc-brand,
+#mrgToc .toc-foot,
+#mrgToc .toc-grp,
+#mrgToc .toc-tt{display:none}
+#mrgToc .toc-body{
+  display:flex;gap:6px;
+  overflow-x:auto;scrollbar-width:none;
+  padding:0 0 7px;
+}
+#mrgToc .toc-body::-webkit-scrollbar{display:none}
+#mrgToc a{
+  flex:0 0 auto;white-space:nowrap;
+  padding:4px 9px;border:1px solid var(--rule);
+  border-radius:2px;font-size:12px;color:var(--ink2);
+  background:var(--sheet);
+}
+#mrgToc a .n{display:none}
+#mrgToc a.on{background:var(--ink);border-color:var(--ink);color:#fff}
+
+@media (min-width:1200px){
+  body{padding-left:var(--rail)}
+  #mrgToc{
+    position:fixed;inset:0 auto 0 0;width:var(--rail);
+    display:flex;flex-direction:column;
+    border-bottom:0;border-right:1px solid var(--rule);
+    padding:30px 0 16px;overflow:hidden;
+  }
+  #mrgToc .toc-brand{
+    display:block;padding:0 22px 20px;margin-bottom:2px;
+    border-bottom:1px solid var(--rule2);
+  }
+  #mrgToc .toc-brand .k{
+    display:block;font:600 9.5px/1.4 var(--mono);
+    letter-spacing:.17em;text-transform:uppercase;color:var(--ink3);
+  }
+  #mrgToc .toc-brand .t{
+    display:block;margin-top:9px;
+    font-family:var(--serif);font-size:18px;line-height:1.45;letter-spacing:.02em;
+  }
+  #mrgToc .toc-tt{
+    display:block;padding:18px 22px 2px;
+    font:600 9.5px/1.4 var(--mono);letter-spacing:.17em;
+    text-transform:uppercase;color:var(--ink3);
+  }
+  #mrgToc .toc-body{display:block;flex:1;overflow-y:auto;padding:0 8px}
+  #mrgToc .toc-grp{
+    display:block;padding:15px 8px 5px;margin-top:8px;
+    border-top:1px solid var(--rule2);
+    font:600 9.5px/1.4 var(--mono);letter-spacing:.14em;
+    text-transform:uppercase;color:var(--ink3);
+  }
+  #mrgToc .toc-grp:first-child{border-top:0;margin-top:0;padding-top:6px}
+  #mrgToc a{
+    display:flex;gap:9px;align-items:baseline;
+    padding:6px 8px;border:0;border-left:2px solid transparent;
+    border-radius:0;background:transparent;font-size:12.5px;
+  }
+  #mrgToc a:hover{background:#E9F0F8;color:var(--ink)}
+  #mrgToc a.on{background:#E9F0F8;color:var(--ink);font-weight:600;border-left-color:var(--ink)}
+  #mrgToc a .n{
+    display:inline-block;width:1.5em;
+    font:600 10px/1 var(--mono);color:var(--ink3);
+  }
+  #mrgToc a.on .n{color:var(--ink)}
+  #mrgToc .toc-foot{
+    display:block;padding:14px 22px 0;border-top:1px solid var(--rule2);
+    font:400 10px/1.7 var(--mono);color:var(--ink3);
+  }
+  #mrgToc .toc-print{
+    display:block;width:100%;margin-bottom:9px;padding:6px 0;
+    border:1px solid var(--rule);border-radius:2px;background:var(--sheet);
+    font:600 10.5px/1 var(--sans);letter-spacing:.06em;color:var(--ink2);cursor:pointer;
+  }
+  #mrgToc .toc-print:hover{border-color:var(--ink);color:var(--ink)}
+}
+
+/* ============================== 报头 ============================== */
+.mrg-hd{
+  max-width:1240px;margin:0 auto;
+  padding:30px 30px 0;
+  border-top:2px solid var(--ink);
+}
+.hd-meta{
+  display:flex;flex-wrap:wrap;gap:8px 22px;
+  font:600 9.5px/1.4 var(--mono);letter-spacing:.17em;
+  text-transform:uppercase;color:var(--ink3);
+}
+.mrg-hd h1{
+  margin:26px 0 0;
+  font-family:var(--serif);font-weight:400;
+  font-size:clamp(26px,3.1vw,38px);
+  line-height:1.3;letter-spacing:.015em;
+}
+.mrg-hd h1 .lat{
+  display:block;margin-bottom:16px;
+  font-family:var(--mono);font-size:10.5px;font-weight:600;
+  letter-spacing:.22em;text-transform:uppercase;color:var(--ink3);
+}
+.hd-lede{
+  max-width:660px;margin:18px 0 0;
+  color:var(--ink2);font-size:13px;line-height:1.8;
+  text-wrap:pretty;
+}
+.spec{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));
+  margin:28px 0 0;
+  border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);
+}
+.spec>div{padding:12px 14px 13px;border-left:1px solid var(--rule2)}
+.spec>div:first-child{border-left:0;padding-left:0}
+.spec span{
+  display:block;font:600 9px/1.3 var(--mono);
+  letter-spacing:.16em;text-transform:uppercase;color:var(--ink3);
+}
+.spec b{
+  display:block;margin-top:8px;
+  font:500 15px/1.25 var(--din);letter-spacing:.01em;
+  font-variant-numeric:tabular-nums;
+}
+
+/* ============================= 分部线 ============================= */
+.mrg-tt{
+  max-width:1240px;margin:64px auto 0;padding:13px 30px 0;
+  display:flex;align-items:baseline;gap:14px;
+  border-top:2px solid var(--ink);
+}
+.mrg-tt .tt-num{
+  flex:0 0 auto;align-self:center;
+  width:9px;height:9px;background:var(--ink);
+}
+.mrg-tt .tt-main{
+  font-family:var(--serif);font-size:19px;font-weight:400;letter-spacing:.03em;
+}
+.mrg-tt .tt-note{
+  margin-left:auto;max-width:44ch;text-align:right;
+  color:var(--ink3);font-size:11.5px;line-height:1.6;
+  text-wrap:balance;
+}
+@media (max-width:820px){
+  .mrg-tt{flex-wrap:wrap;gap:9px 12px}
+  .mrg-tt .tt-note{
+    margin-left:0;max-width:none;text-align:left;
+    flex:1 1 100%;padding-top:2px;
+  }
+}
+
+/* ========================== 正文骨架 ========================== */
+#p1,#p2{background:transparent}
+:is(#p1,#p2) .rpt{
+  max-width:1240px;margin:0 auto;
+  padding:0 30px 90px;
+}
+:is(#p1,#p2) .rpt h1{
+  margin:22px 0 0;
+  font-family:var(--serif);font-weight:400;
+  font-size:clamp(20px,2vw,24px);line-height:1.4;letter-spacing:.02em;
+}
+:is(#p1,#p2) .rpt .rpmeta,
+:is(#p1,#p2) .rpt>.meta{
+  margin:9px 0 0;
+  font:400 11px/1.7 var(--mono);letter-spacing:.03em;color:var(--ink3);
+}
+:is(#p1,#p2) .rpt>div.sub{
+  max-width:80ch;margin:2px 0 16px;
+  color:var(--ink2);font-size:12.5px;line-height:1.75;
+}
+
+/* 章节标题：编号 + 通栏细线 */
+:is(#p1,#p2) .rpt h2{
+  display:flex;align-items:center;gap:4px;
+  margin:52px 0 8px;padding-top:11px;
+  border-top:1px solid var(--ink);
+  font:600 15.5px/1.45 var(--sans);letter-spacing:.01em;color:var(--ink);
+  scroll-margin-top:66px;
+}
+:is(#p1,#p2) .rpt h2 .sn{
+  flex:0 0 auto;
+  font:500 14.5px/1.4 var(--sans);color:var(--ink3);letter-spacing:0;
+}
+:is(#p1,#p2) .rpt h2 .sn::after{content:"\3001"}
+:is(#p1,#p2) .rpt h3.rpt3{
+  margin:20px 0 8px;font:600 12.5px/1.5 var(--sans);color:var(--ink2);
+}
+
+/* ====================== 数据记录面板（白） ====================== */
+:is(#p1,#p2) .card{
+  margin:18px 0 0;padding:0;
+  background:transparent;border:0;border-radius:0;
+  overflow:visible;
+}
+:is(#p1,#p2) .rpt .card>h2{
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  margin:0;padding:0 0 9px;
+  border-top:0;border-bottom:1px solid var(--rule);
+  background:transparent;
+  font:600 12px/1.5 var(--sans);color:var(--ink2);letter-spacing:.02em;
+}
+:is(#p1,#p2) .rpt .card>h2::before{
+  content:"";flex:0 0 auto;width:6px;height:6px;background:var(--ink);
+}
+:is(#p1,#p2) .rpt .card>h2 .row{margin-left:auto;display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+:is(#p1,#p2) .rpt .card>.body{padding:14px 0 0}
+
+/* 表格 */
+:is(#p1,#p2) table.mini{
+  width:100%;border-collapse:collapse;
+  font-size:12.5px;
+}
+:is(#p1,#p2) table.mini th{
+  padding:7px 10px;text-align:left;
+  border-bottom:1px solid var(--ink);
+  background:transparent;
+  font:600 9.5px/1.45 var(--mono);letter-spacing:.11em;
+  text-transform:uppercase;color:var(--ink3);white-space:nowrap;
+}
+:is(#p1,#p2) table.mini td{
+  padding:8px 10px;border-bottom:1px solid var(--rule2);
+  text-align:left;vertical-align:top;
+}
+:is(#p1,#p2) table.mini tbody tr:hover td{background:#EDF2F9}
+:is(#p1,#p2) .num{
+  font-family:var(--din);font-variant-numeric:tabular-nums;
+  text-align:right;white-space:nowrap;letter-spacing:.01em;
+}
+:is(#p1,#p2) table.param{
+  width:100%;border-collapse:collapse;font-size:12.5px;margin:0 0 4px;
+}
+:is(#p1,#p2) table.param td{
+  padding:7px 0;border-bottom:1px solid var(--rule2);vertical-align:top;
+}
+:is(#p1,#p2) table.param td:first-child{
+  width:196px;padding-right:20px;
+  color:var(--ink3);font-size:11.5px;
+}
+:is(#p1,#p2) .tablewrap{overflow-x:auto;margin:0;padding:0}
+:is(#p1,#p2) .scrollbox{
+  max-height:560px;overflow:auto;
+  border:1px solid var(--rule);border-radius:2px;background:var(--sheet);
+}
+
+/* ======================= 指标读数条 ======================= */
+:is(#p1,#p2) .kpis{
+  display:flex;flex-wrap:wrap;gap:0;
+  margin:16px 0 18px;
+  border-top:1px solid var(--ink);border-bottom:1px solid var(--rule);
+}
+:is(#p1,#p2) .kpis .k{
+  flex:1 1 118px;min-width:108px;
+  padding:12px 14px 13px;
+  border:0;border-left:1px solid var(--rule2);border-radius:0;
+  background:transparent;
+}
+:is(#p1,#p2) .kpis .k:first-child{border-left:0;padding-left:0}
+:is(#p1,#p2) .kpis .k .t{
+  font:600 9px/1.3 var(--mono);letter-spacing:.13em;
+  text-transform:uppercase;color:var(--ink3);
+}
+:is(#p1,#p2) .kpis .k .v{
+  margin-top:8px;
+  font:500 22px/1.15 var(--din);letter-spacing:.01em;
+  font-variant-numeric:tabular-nums;
+}
+:is(#p1,#p2) .kpis .k .v .u{
+  margin-left:3px;font:400 10.5px/1 var(--sans);color:var(--ink3);letter-spacing:0;
+}
+
+/* 漏斗 */
+:is(#p1,#p2) .funnel{
+  display:flex;align-items:center;gap:5px;flex-wrap:wrap;
+  margin:0;font-size:11px;
+}
+:is(#p1,#p2) .funnel .st{
+  padding:4px 9px;border:1px solid var(--rule);border-radius:2px;
+  background:transparent;
+  font:400 10.5px/1.6 var(--mono);color:var(--ink2);
+}
+:is(#p1,#p2) .funnel .st b{font-weight:600;color:var(--ink)}
+:is(#p1,#p2) .funnel .st[style]{
+  background:var(--p-bg)!important;border-color:var(--p-bd)!important;color:#5B2FA6!important;
+}
+:is(#p1,#p2) .funnel .ar{color:var(--ink3);font-size:10px}
+:is(#p1,#p2) .funnel .fbrk{flex:0 0 100%;height:2px}
+
+/* ===================== 状态章（替代圆角药丸） ===================== */
+:is(#p1,#p2) .pill,
+:is(#p1,#p2) .tag,
+:is(#p1,#p2) .xpill,
+:is(#p1,#p2) .grpb,
+:is(#p1,#p2) .rb{
+  border-radius:2px;
+}
+:is(#p1,#p2) .pill{
+  display:inline-flex;align-items:center;
+  padding:0 5px;border:1px solid var(--rule);
+  font:600 9.5px/1.75 var(--mono);letter-spacing:.04em;
+  white-space:nowrap;background:transparent;color:var(--ink2);
+}
+:is(#p1,#p2) .pill.ok{color:var(--ok);border-color:var(--ok-bd);background:var(--ok-bg)}
+:is(#p1,#p2) .pill.warn{color:var(--warn);border-color:var(--warn-bd);background:var(--warn-bg)}
+:is(#p1,#p2) .pill.bad{color:var(--bad);border-color:var(--bad-bd);background:var(--bad-bg)}
+:is(#p1,#p2) .pill.f{color:var(--f);border-color:var(--f-bd);background:var(--f-bg)}
+:is(#p1,#p2) .pill.p{color:var(--p);border-color:var(--p-bd);background:var(--p-bg)}
+:is(#p1,#p2) .pill.r{color:var(--r);border-color:var(--r-bd);background:var(--r-bg)}
+:is(#p1,#p2) .tag{
+  display:inline-block;padding:0 5px;
+  border:1px solid var(--rule2);
+  font:400 10px/1.75 var(--mono);color:var(--ink2);
+  background:transparent;white-space:nowrap;
+}
+:is(#p1,#p2) .tag[style]{
+  background:var(--p-bg)!important;border-color:var(--p-bd)!important;color:#5B2FA6!important;
+}
+:is(#p1,#p2) .xpill{
+  display:inline-block;padding:1px 7px;
+  border:1px solid var(--rule);
+  font:600 10px/1.7 var(--mono);letter-spacing:.04em;white-space:nowrap;
+}
+:is(#p1,#p2) .xpill.ok{color:var(--ok);border-color:var(--ok-bd);background:var(--ok-bg)}
+:is(#p1,#p2) .xpill.warn{color:var(--warn);border-color:var(--warn-bd);background:var(--warn-bg)}
+:is(#p1,#p2) .xpill.bad{color:var(--bad);border-color:var(--bad-bd);background:var(--bad-bg)}
+:is(#p1,#p2) .grpb{
+  display:inline-block;padding:0 4px;
+  font:600 9.5px/1.7 var(--mono);letter-spacing:.04em;
+}
+:is(#p1,#p2) .grpb.pos{color:var(--f);background:var(--f-bg);border:1px solid var(--f-bd)}
+:is(#p1,#p2) .grpb.neg{color:var(--bad);background:var(--bad-bg);border:1px solid var(--bad-bd)}
+:is(#p1,#p2) .rb{
+  display:inline-flex;align-items:center;justify-content:center;
+  min-width:38px;padding:0 5px;
+  font:600 9.5px/1.75 var(--mono);white-space:nowrap;
+}
+:is(#p1,#p2) .rb.f{box-shadow:inset 2px 0 0 var(--f)}
+:is(#p1,#p2) .rb.p{box-shadow:inset 2px 0 0 var(--p)}
+:is(#p1,#p2) .rb.r{box-shadow:inset 2px 0 0 var(--r)}
+:is(#p1,#p2) .rb.ok{background:var(--ok-bg);color:var(--ok)}
+:is(#p1,#p2) .rb.warn{background:var(--warn-bg);color:var(--warn)}
+:is(#p1,#p2) .rb.near{background:#EDF3FA;color:var(--ink2);border:1px dashed #C3D0DE}
+:is(#p1,#p2) .rb.bad{background:var(--bad-bg);color:var(--bad)}
+
+/* ========================= 序列读数（黑） ========================= */
+:is(#p1,#p2) .seqbox{
+  margin:0;
+  background:var(--gel);color:var(--gel-ink);
+  padding:12px 14px;border-radius:2px;
+  font-family:var(--mono);font-size:10.8px;line-height:1.9;
+  letter-spacing:0;
+  white-space:pre;overflow:auto;
+  tab-size:4;
+}
+:is(#p1,#p2) .seqbox::-webkit-scrollbar{height:8px;width:8px}
+:is(#p1,#p2) .seqbox::-webkit-scrollbar-thumb{background:#22334A;border-radius:0}
+:is(#p1,#p2) .seqbox .flb{display:inline-block;width:6ch;color:#7286A0;user-select:none}
+:is(#p1,#p2) .seqbox .q{color:#EFC96B}
+:is(#p1,#p2) .seqbox .x{color:#F07A66;background:rgba(240,122,102,.14)}
+:is(#p1,#p2) .seqbox .unk{color:#8294AA}
+:is(#p1,#p2) .seqbox .nv{color:#DCAF3E}
+:is(#p1,#p2) .figc{color:inherit}
+
+:is(#p1,#p2) .refblk{
+  margin:10px 0 0;border:1px solid var(--rule);border-radius:2px;
+  background:var(--sheet);overflow:hidden;
+}
+:is(#p1,#p2) .refhd{
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  padding:8px 12px;border-bottom:1px solid var(--rule2);
+  background:transparent;font-size:11.5px;
+}
+:is(#p1,#p2) .refhd .idx{
+  display:inline-flex;align-items:center;justify-content:center;
+  min-width:18px;height:18px;padding:0 4px;
+  border-right:1px solid var(--rule);margin-right:2px;
+  font:600 10px/1 var(--mono);color:var(--ink3);
+}
+:is(#p1,#p2) .refhd .nm{
+  max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font:400 10.5px/1.5 var(--mono);color:var(--ink);
+}
+:is(#p1,#p2) .refhd .pos{
+  padding:0 5px;border:1px solid var(--rule2);border-radius:2px;
+  font:400 9.5px/1.8 var(--mono);color:var(--ink2);background:transparent;
+}
+:is(#p1,#p2) .refhd .pos[style]{
+  background:var(--p-bg)!important;border-color:var(--p-bd)!important;color:#5B2FA6!important;
+}
+:is(#p1,#p2) .refbd{padding:10px 12px 12px}
+:is(#p1,#p2) .legend{
+  display:flex;gap:16px;flex-wrap:wrap;margin-top:8px;
+  font:400 10px/1.7 var(--mono);color:var(--ink3);
+}
+:is(#p1,#p2) .legend b{color:var(--ink2);font-weight:600}
+
+/* 折叠条目 */
+:is(#p1,#p2) details.acc{
+  margin:0 0 6px;border:1px solid var(--rule);border-radius:2px;
+  background:var(--sheet);overflow:hidden;
+}
+:is(#p1,#p2) details.acc:last-child{margin-bottom:0}
+:is(#p1,#p2) details.acc[open]{border-color:#B4C2D2;box-shadow:inset 2px 0 0 var(--ink)}
+:is(#p1,#p2) .acchd{
+  display:flex;align-items:center;gap:9px;flex-wrap:wrap;
+  padding:8px 12px;cursor:pointer;user-select:none;
+  list-style:none;font-size:12px;
+}
+:is(#p1,#p2) .acchd::-webkit-details-marker{display:none}
+:is(#p1,#p2) .acchd::marker{content:""}
+:is(#p1,#p2) .acchd:hover{background:#F2F6FB}
+:is(#p1,#p2) .acchd .idx{
+  flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;
+  min-width:18px;height:18px;
+  font:600 10px/1 var(--mono);color:var(--ink3);
+}
+:is(#p1,#p2) .acchd .nm{
+  max-width:330px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font:400 10.5px/1.5 var(--mono);color:var(--ink);font-weight:400;
+}
+:is(#p1,#p2) .acchd .badges{display:flex;gap:4px;margin-left:auto;flex-wrap:nowrap}
+:is(#p1,#p2) .acchd .chev{
+  flex:0 0 auto;width:16px;text-align:center;
+  font:600 12px/1 var(--mono);color:var(--ink3);
+}
+:is(#p1,#p2) .acchd .chev::before{content:"+"}
+:is(#p1,#p2) details.acc[open]>.acchd .chev::before{content:"\2212"}
+:is(#p1,#p2) details.acc[open]>.acchd{border-bottom:1px solid var(--rule2);background:#F3F8FC}
+:is(#p1,#p2) .accbd{padding:11px 12px 13px;background:transparent}
+:is(#p1,#p2) .laneTitle{
+  margin:12px 0 6px;font:600 10px/1.5 var(--mono);
+  letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);
+}
+:is(#p1,#p2) .laneTitle:first-child{margin-top:0}
+:is(#p1,#p2) .lanelegend{margin-top:9px;font-size:11.5px;line-height:1.95;color:var(--ink2)}
+:is(#p1,#p2) .lanelegend b{font-family:var(--mono);font-weight:600}
+:is(#p1,#p2) .prodline{
+  margin-top:9px;padding:6px 10px;
+  border-left:2px solid var(--ink);background:#EFF4FA;
+  font:400 11px/1.7 var(--mono);color:var(--ink2);
+}
+:is(#p1,#p2) .prodline b{color:var(--ink);font-weight:600}
+
+/* ===================== 交叉评估结论卡 ===================== */
+:is(#p1,#p2) .xgroup{
+  margin:0 0 12px;border:1px solid var(--rule);border-radius:2px;
+  background:var(--sheet);overflow:hidden;
+}
+:is(#p1,#p2) .xghd{
+  display:flex;align-items:baseline;gap:10px;
+  padding:9px 14px;border-bottom:1px solid var(--rule2);
+}
+:is(#p1,#p2) .xgname{font:600 11.5px/1.5 var(--mono);letter-spacing:.06em}
+:is(#p1,#p2) .xgsub{font:400 10px/1.5 var(--mono);color:var(--ink3)}
+:is(#p1,#p2) .xwrap{
+  display:grid;grid-template-columns:repeat(3,1fr);
+  margin:0;border-bottom:1px solid var(--rule2);
+}
+:is(#p1,#p2) .xcard{
+  padding:11px 14px 12px;
+  border:0;border-left:1px solid var(--rule2);border-radius:0;
+  background:transparent;
+}
+:is(#p1,#p2) .xcard:first-child{border-left:0}
+:is(#p1,#p2) .xcard.pos .xv{color:var(--f)}
+:is(#p1,#p2) .xcard .xt{
+  font:600 9.5px/1.4 var(--mono);letter-spacing:.12em;
+  text-transform:uppercase;color:var(--ink3);
+}
+:is(#p1,#p2) .xcard .xv{
+  margin-top:7px;font:500 19px/1.25 var(--din);
+  font-variant-numeric:tabular-nums;color:var(--ink);
+}
+:is(#p1,#p2) .xcard .xu{margin-left:4px;font:400 10px/1 var(--sans);color:var(--ink3);letter-spacing:0}
+:is(#p1,#p2) .xcard .xs{margin-top:6px;font-size:11px;line-height:1.6;color:var(--ink2)}
+:is(#p1,#p2) .xcard.neg.bad .xv{color:var(--bad)}
+:is(#p1,#p2) .xcard.neg.good .xv{color:var(--ok)}
+@media (max-width:860px){
+  :is(#p1,#p2) .xwrap{grid-template-columns:1fr}
+  :is(#p1,#p2) .xcard{border-left:0;border-top:1px solid var(--rule2)}
+  :is(#p1,#p2) .xcard:first-child{border-top:0}
+}
+:is(#p1,#p2) .xrisk{
+  margin:0;padding:9px 14px;
+  border-bottom:1px solid var(--rule2);
+  background:#FBF4F2;
+  font-size:11px;line-height:1.7;color:#8C2F23;
+}
+:is(#p1,#p2) .xrisk b{color:#77261B}
+:is(#p1,#p2) .xrisk ul{margin:4px 0 0 16px;padding:0}
+:is(#p1,#p2) .xrisk li{margin:2px 0}
+:is(#p1,#p2) .kpi{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(126px,1fr));
+  gap:0;margin:0;border-top:0;
+}
+:is(#p1,#p2) .kpi .k{
+  padding:9px 14px 10px;
+  border:0;border-left:1px solid var(--rule2);border-radius:0;
+  background:transparent;
+}
+:is(#p1,#p2) .kpi .k:first-child{border-left:0}
+:is(#p1,#p2) .kpi .k .t{
+  font:600 8.5px/1.35 var(--mono);letter-spacing:.1em;
+  text-transform:uppercase;color:var(--ink3);
+}
+:is(#p1,#p2) .kpi .k .v{
+  margin-top:6px;font:500 16px/1.2 var(--din);
+  font-variant-numeric:tabular-nums;color:var(--ink);
+}
+:is(#p1,#p2) .kpi .k .v .u{margin-left:3px;font:400 9.5px/1 var(--sans);color:var(--ink3)}
+:is(#p1,#p2) .kpi .k.pos .v{color:var(--f)}
+:is(#p1,#p2) .kpi .k.neg.bad .v{color:var(--bad)}
+:is(#p1,#p2) .kpi .k.neg.ok .v{color:var(--ok)}
+:is(#p1,#p2) .kpi .k.sum .v{color:var(--ink)}
+
+/* ===================== 各组判定矩阵 ===================== */
+:is(#p1,#p2) .pvwrap{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(292px,1fr));
+  gap:0;margin:14px 0 16px;padding:0;
+  border-top:1px solid var(--ink);border-left:1px solid var(--rule2);
+  border-radius:0;background:transparent;
+}
+:is(#p1,#p2) .pvitem{
+  display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;
+  padding:10px 13px 11px;
+  border-bottom:1px solid var(--rule2);border-right:1px solid var(--rule2);
+  font-size:11.5px;break-inside:avoid;
+}
+:is(#p1,#p2) .pvitem>b{
+  font:600 11px/1.6 var(--mono);letter-spacing:.06em;color:var(--ink);
+}
+:is(#p1,#p2) .pvwrap .xpill{font-size:9.5px;padding:0 6px;margin-left:auto}
+:is(#p1,#p2) .pvnum{
+  flex:0 0 100%;margin-top:4px;
+  font:400 10.5px/1.7 var(--mono);color:var(--ink2);
+  font-variant-numeric:tabular-nums;
+}
+:is(#p1,#p2) .pvnote{
+  flex:1 1 100%;
+  font-size:10.5px;line-height:1.55;color:var(--ink3);
+}
+:is(#p1,#p2) .pvitem:has(.xpill.bad){box-shadow:inset 3px 0 0 var(--bad)}
+:is(#p1,#p2) .pvitem:has(.xpill.ok){box-shadow:inset 3px 0 0 var(--f)}
+
+/* ===================== 候选引物（白记录） ===================== */
+:is(#p1,#p2) .candgrp{
+  margin:0 0 12px;padding:12px 14px 13px;
+  border:1px solid var(--rule);border-radius:2px;background:var(--sheet);
+}
+:is(#p1,#p2) .candhd{
+  display:flex;align-items:baseline;gap:9px;flex-wrap:wrap;
+  margin:0 0 8px;font-size:12px;
+}
+:is(#p1,#p2) .candhd>b{font:600 11px/1.5 var(--mono);letter-spacing:.06em}
+:is(#p1,#p2) .candhd .sub{font:400 10px/1.5 var(--mono);color:var(--ink3)}
+:is(#p1,#p2) .candhd .pvnum{margin-left:auto;flex:0 0 auto;font-size:10px;color:var(--ink3)}
+:is(#p1,#p2) table.mini td.seqcell,
+:is(#p1,#p2) .seqcell{
+  font-family:var(--mono);font-size:10.5px;line-height:1.55;
+  word-break:break-all;color:var(--ink);
+}
+:is(#p1,#p2) .copyrow{display:flex;align-items:center;gap:9px;margin:10px 0 6px}
+:is(#p1,#p2) .copytip{font:600 10px/1 var(--mono);color:var(--ok)}
+:is(#p1,#p2) .candtext,
+:is(#p1,#p2) pre.candtext{
+  margin:0;padding:9px 11px;
+  border:1px dashed var(--rule);border-radius:2px;
+  background:#F5F9FD;
+  font-family:var(--mono);font-size:10.5px;line-height:1.75;
+  white-space:pre-wrap;word-break:break-all;color:var(--ink2);
+}
+:is(#p1,#p2) .candfa{margin:4px 0 0}
+:is(#p1,#p2) .candfa>summary{
+  cursor:pointer;padding:3px 0;
+  font:400 10.5px/1.6 var(--mono);color:var(--ink3);
+}
+
+/* ===================== 明细分组（白记录） ===================== */
+:is(#p1,#p2) .grpblk{
+  margin:0 0 14px;border:1px solid var(--rule);border-radius:2px;
+  background:var(--sheet);overflow:hidden;
+}
+:is(#p1,#p2) .grpblkhd{
+  display:flex;align-items:baseline;gap:9px;flex-wrap:wrap;
+  padding:9px 14px;border-bottom:1px solid var(--rule2);
+  background:transparent;font-size:11.5px;
+}
+:is(#p1,#p2) .grpblkhd .sub{margin-left:auto;font:400 10px/1.5 var(--mono);color:var(--ink3)}
+:is(#p1,#p2) .kgname{font:600 11.5px/1.5 var(--mono);letter-spacing:.06em}
+:is(#p1,#p2) .kgsub{font:400 10px/1.5 var(--mono);color:var(--ink3)}
+:is(#p1,#p2) .xsubhd{
+  display:flex;align-items:center;gap:8px;
+  padding:6px 14px;border-bottom:1px solid var(--rule2);
+  font:400 10px/1.6 var(--mono);letter-spacing:.06em;
+  color:var(--ink3);background:#EFF4FA;
+  text-transform:uppercase;
+}
+:is(#p1,#p2) .xsubhd.pos{background:#EAF3FB;color:#1F5F9E}
+:is(#p1,#p2) .xsubhd.neg{background:#F6F9FD;color:#9A4A3B}
+:is(#p1,#p2) .xsubhd .sub{margin-left:auto;font-size:10px}
+:is(#p1,#p2) .grpblk .grpsec{padding:0}
+:is(#p1,#p2) .grpblk details.acc{
+  margin:0;border:0;border-bottom:1px solid var(--rule2);border-radius:0;
+  background:transparent;
+}
+:is(#p1,#p2) .grpblk details.acc:last-child{border-bottom:0}
+:is(#p1,#p2) .grpblk details.acc[open]{box-shadow:inset 2px 0 0 var(--ink)}
+:is(#p1,#p2) .grpblk details.acc>.acchd{padding-left:12px}
+
+/* ===================== 覆盖矩阵 ===================== */
+:is(#p1,#p2) .legendrow{
+  display:flex;gap:16px;flex-wrap:wrap;align-items:center;
+  margin:0 0 10px;font:400 10.5px/1.7 var(--mono);color:var(--ink3);
+}
+:is(#p1,#p2) .legendrow i{
+  display:inline-block;width:11px;height:11px;border-radius:1px;
+  vertical-align:-1px;margin-right:5px;
+}
+:is(#p1,#p2) .blkTitle{
+  display:flex;align-items:baseline;gap:8px;
+  margin:16px 0 7px;
+  font:600 10.5px/1.5 var(--mono);letter-spacing:.08em;color:var(--ink);
+}
+:is(#p1,#p2) .blkTitle:first-child{margin-top:0}
+:is(#p1,#p2) .blkTitle::before{
+  content:"";flex:0 0 auto;width:5px;height:5px;background:var(--ink);
+}
+:is(#p1,#p2) .blkTitle .sub{font:400 10px/1.5 var(--mono);color:var(--ink3);letter-spacing:0}
+:is(#p1,#p2) table.cov{
+  width:auto;min-width:100%;border-collapse:separate;border-spacing:0;
+  font-size:11.5px;
+}
+:is(#p1,#p2) table.cov th,
+:is(#p1,#p2) table.cov td{
+  padding:0;text-align:center;
+  border-bottom:1px solid var(--rule2);border-right:1px solid var(--rule2);
+}
+:is(#p1,#p2) table.cov thead th{
+  position:sticky;top:0;z-index:3;
+  padding:7px 8px;background:var(--sheet);
+  font:600 9.5px/1.5 var(--mono);letter-spacing:.08em;color:var(--ink3);
+  white-space:nowrap;
+}
+:is(#p1,#p2) table.cov thead th.nmhead{left:0;z-index:4;text-align:left}
+:is(#p1,#p2) table.cov tbody th{
+  position:sticky;left:0;z-index:2;
+  padding:6px 10px;background:var(--sheet);
+  border-right:1px solid var(--rule);text-align:left;
+  font-weight:400;max-width:340px;
+}
+:is(#p1,#p2) table.cov tbody th .rn{
+  display:block;max-width:320px;overflow:hidden;text-overflow:ellipsis;
+  white-space:nowrap;font:400 10px/1.6 var(--mono);color:var(--ink2);
+}
+:is(#p1,#p2) table.cov tbody th .rl{
+  font:400 9.5px/1.5 var(--mono);color:var(--ink3);
+}
+:is(#p1,#p2) table.cov td.c{padding:4px 5px;width:56px;min-width:50px}
+:is(#p1,#p2) table.cov td.c span{
+  display:inline-block;min-width:28px;padding:1px 4px;
+  border-radius:2px;font:600 10px/1.7 var(--mono);cursor:pointer;
+}
+:is(#p1,#p2) td.c .m0{background:#DDEBFA;color:#12558C}
+:is(#p1,#p2) td.c .m1{background:#FDF1D6;color:#8A5A12}
+:is(#p1,#p2) td.c .mx{background:#FCE4E0;color:#A8392A}
+:is(#p1,#p2) td.c .near{background:transparent;color:var(--ink3);border:1px dashed var(--rule)}
+:is(#p1,#p2) td.c .none{background:transparent;color:#C4CAC4}
+:is(#p1,#p2) td.c.cellsel span{outline:2px solid var(--ink);outline-offset:1px}
+
+/* 覆盖率条：单色 */
+:is(#p1,#p2) .bar{
+  position:relative;display:inline-block;
+  width:110px;height:11px;vertical-align:-1px;
+  background:#E7EAE4;border-radius:0;overflow:hidden;
+}
+:is(#p1,#p2) .bar i{position:absolute;left:0;top:0;bottom:0;background:var(--ink)}
+:is(#p1,#p2) .bar b{
+  position:absolute;right:4px;top:0;
+  font:600 8.5px/11px var(--mono);color:var(--ink);
+}
+:is(#p1,#p2) .unhits{font:400 9.5px/1.6 var(--mono);white-space:normal;word-break:break-all}
+
+/* ===================== 其它 ===================== */
+:is(#p1,#p2) .hint{font-size:11.5px;line-height:1.7;color:var(--ink3)}
+:is(#p1,#p2) .hint code,
+:is(#p1,#p2) code{
+  padding:0 4px;background:#E8EBE5;border-radius:1px;
+  font-family:var(--mono);font-size:10.5px;color:var(--ink2);
+}
+:is(#p1,#p2) .empty{
+  padding:18px 0;text-align:center;
+  font:400 11px/1.6 var(--mono);color:var(--ink3);
+}
+:is(#p1,#p2) .foot{
+  margin-top:26px;padding-top:10px;
+  border-top:1px solid var(--rule);
+  font:400 10px/1.7 var(--mono);color:var(--ink3);
+}
+:is(#p1,#p2) .btn{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:5px 10px;
+  border:1px solid var(--rule);border-radius:2px;
+  background:var(--sheet);
+  font:600 10.5px/1.6 var(--sans);letter-spacing:.04em;
+  color:var(--ink2);cursor:pointer;
+  transition:border-color .12s,color .12s,background .12s;
+}
+:is(#p1,#p2) .btn:hover{border-color:var(--ink);color:var(--ink);background:#fff}
+:is(#p1,#p2) .btn.primary{background:var(--ink);border-color:var(--ink);color:#fff}
+:is(#p1,#p2) .btn.ghost{background:transparent}
+:is(#p1,#p2) .btn.sm{padding:4px 9px;font-size:10px}
+:is(#p1,#p2) .btn:disabled{opacity:.5;cursor:not-allowed}
+:is(#p1,#p2) .rptools{display:flex;gap:7px;margin:0 0 12px}
+:is(#p1,#p2) .rpdet{
+  margin:0;padding:0;
+  border:0;border-top:1px solid var(--rule2);border-radius:0;background:transparent;
+}
+:is(#p1,#p2) .rpdet:first-of-type{border-top:1px solid var(--ink)}
+:is(#p1,#p2) .rpdet>summary{
+  padding:10px 2px;cursor:pointer;list-style:none;
+  font:600 11.5px/1.6 var(--sans);color:var(--ink);
+}
+:is(#p1,#p2) .rpdet>summary::-webkit-details-marker{display:none}
+:is(#p1,#p2) .rpdet>summary::marker{content:""}
+:is(#p1,#p2) .rpdet>summary::before{
+  content:"+";display:inline-block;width:1.5em;
+  font:600 11px/1 var(--mono);color:var(--ink2);
+}
+:is(#p1,#p2) .rpdet[open]>summary::before{content:"\2212"}
+:is(#p1,#p2) .rpdet[open]>summary{border-bottom:1px solid var(--rule2);background:#F2F7FC}
+:is(#p1,#p2) .rpbd{padding:12px 2px 16px}
+/* 原始输入序列：浅色“存档”，深色只留给比对读数 */
+:is(#p1,#p2) .rpfasta{
+  margin:0;max-height:300px;overflow:auto;
+  padding:11px 13px;
+  background:#EFF4FA;color:var(--ink2);
+  border:1px solid var(--rule2);border-radius:2px;
+  box-shadow:inset 2px 0 0 var(--rule);
+  font-family:var(--mono);font-size:10px;line-height:1.72;
+  white-space:pre-wrap;word-break:break-all;
+}
+:is(#p1,#p2) .detail{margin:0}
+:is(#p1,#p2) .dhd{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 10px}
+:is(#p1,#p2) .degbox{border:1px solid var(--p-bd);background:var(--p-bg);border-radius:2px;padding:10px 12px}
+:is(#p1,#p2) .dgr{font:600 9.5px/1.6 var(--mono);padding:0 4px;background:#E4E9E2;border-radius:1px}
+:is(#p1,#p2) .dgr.r{background:var(--bad-bg);color:var(--bad)}
+:is(#p1,#p2) .dgr.p{background:var(--p-bg);color:var(--p)}
+
+/* 退化碱基高亮 */
+:is(#p1,#p2) .dgch,
+:is(#p1,#p2) td.oli .sq .dgch{
+  background:var(--warn-bg);color:#8A5A12;
+  border-radius:1px;padding:0 1px;font-weight:600;
+  box-shadow:none;
+}
+:is(#p1,#p2) td.oli{min-width:172px;padding-top:9px}
+:is(#p1,#p2) td.oli .sq{
+  font-family:var(--mono);font-size:11px;letter-spacing:.02em;
+  white-space:nowrap;color:var(--ink);
+}
+:is(#p1,#p2) td.oli .meta{
+  margin-top:3px;white-space:nowrap;
+  font:400 9.5px/1.7 var(--mono);color:var(--ink3);
+}
+:is(#p1,#p2) td.oli .meta b{color:var(--ink2);font-weight:600}
+:is(#p1,#p2) td.oli .meta .dg{
+  padding:0 3px;border:1px solid var(--warn-bd);border-radius:1px;
+  background:var(--warn-bg);color:#8A5A12;
+}
+:is(#p1,#p2) .setpos{color:var(--f);font-weight:600;white-space:nowrap}
+:is(#p1,#p2) .setneg{color:var(--bad);font-weight:600;white-space:nowrap}
+
+/* ===================== 结论速览 ===================== */
+.verdict{
+  display:grid;grid-template-columns:128px 176px 1fr;
+  margin:22px 0 0;
+  border-top:1px solid var(--ink);border-bottom:1px solid var(--rule);
+}
+.verdict>div{padding:14px 16px 15px;border-left:1px solid var(--rule2)}
+.verdict>div:first-child{border-left:0;padding-left:0}
+.verdict .vd-hd{
+  font:600 9.5px/1.6 var(--mono);letter-spacing:.16em;
+  text-transform:uppercase;color:var(--ink3);
+}
+.verdict .vd-hd .en{display:block;margin-top:3px;color:#B3B9B3;letter-spacing:.2em}
+.verdict .vd-num b{
+  font:500 40px/1.14 var(--din);letter-spacing:.01em;color:var(--ink);
+  font-variant-numeric:tabular-nums;
+}
+.verdict .vd-num span{margin-left:3px;font:400 13px/1 var(--din);color:var(--ink3)}
+.verdict .vd-num p{margin-top:8px;font-size:11px;line-height:1.6;color:var(--ink2)}
+.verdict .vd-row{display:flex;align-items:baseline;gap:10px;padding:3px 0}
+.verdict .vd-lab{
+  flex:0 0 84px;font:600 9.5px/1.7 var(--mono);letter-spacing:.06em;
+}
+.verdict .vd-lab.ok{color:var(--ok)}
+.verdict .vd-lab.bad{color:var(--bad)}
+.verdict .vd-g{
+  font:400 11px/1.9 var(--mono);color:var(--ink);letter-spacing:.04em;
+  font-variant-numeric:tabular-nums;
+}
+.verdict .vd-note{
+  margin-top:6px;font-size:11px;line-height:1.65;color:var(--ink3);
+}
+@media (max-width:760px){
+  .spec{grid-template-columns:1fr 1fr}
+  .spec>div{border-left:0;padding-left:0;border-top:1px solid var(--rule2)}
+  .spec>div:nth-child(2n){padding-left:14px;border-left:1px solid var(--rule2)}
+  .spec>div:nth-child(-n+2){border-top:0}
+  :is(#p1,#p2) table.param td:first-child{width:118px;padding-right:12px}
+  .mrg-hd{padding:24px 18px 0}
+  .mrg-tt{padding:13px 18px 0;margin-top:46px}
+  :is(#p1,#p2) .rpt{padding:0 18px 60px}
+  .verdict>div{padding:12px 0 13px}
+}
+@media (max-width:900px){
+  .verdict{grid-template-columns:1fr}
+  .verdict>div{border-left:0;border-top:1px solid var(--rule2);padding-left:0}
+  .verdict>div:first-child{border-top:0}
+}
+
+/* ============================= 打印 ============================= */
+@media print{
+  :root{
+    --paper:#fff;--sheet:#fff;--ink:#000;--ink2:#333;--ink3:#666;--rule:#999;--rule2:#ccc;
+    --pri:#1a1a1a;--pri-d:#000;--pri-l:#666;--pri-bg:#f2f2f2;--pri-bd:#bbb;
+  }
+  html{scroll-padding-top:0}
+  body{padding-left:0;background:#fff;font-size:10.5pt}
+  #mrgToc{display:none!important}
+  .mrg-hd,.mrg-tt,:is(#p1,#p2) .rpt{max-width:none;padding-left:0;padding-right:0}
+  .verdict{border-color:#000}
+  :is(#p1,#p2) .seqbox{
+    background:#fff;color:#111;border:1px solid #bbb;
+    font-size:7.4pt;line-height:1.55;white-space:pre-wrap;
+  }
+  :is(#p1,#p2) .seqbox .flb{color:#777}
+  :is(#p1,#p2) .seqbox .x{color:#a32f22;background:transparent;font-weight:700}
+  :is(#p1,#p2) .seqbox .q{color:#9A6A06}
+  :is(#p1,#p2) .seqbox .nv{color:#9A6A06}
+  :is(#p1,#p2) .rpfasta{background:#fff;color:#333;border:1px solid #bbb;max-height:none}
+  :is(#p1,#p2) details.acc>div,
+  :is(#p1,#p2) details.acc>.accbd{display:block!important}
+  :is(#p1,#p2) .grpblk,
+  :is(#p1,#p2) .candgrp,
+  :is(#p1,#p2) .xgroup,
+  :is(#p1,#p2) .refblk,
+  :is(#p1,#p2) .pvitem,
+  :is(#p1,#p2) .kpis .k{break-inside:avoid}
+  :is(#p1,#p2) .scrollbox{max-height:none;overflow:visible;border-color:#bbb}
+  :is(#p1,#p2) .btn,
+  :is(#p1,#p2) .rptools,
+  :is(#p1,#p2) .copyrow{display:none!important}
+  :is(#p1,#p2) td.oli .sq.fw{color:#1a1a1a!important}
+  a{text-decoration:none;color:#000}
+}
+
+/* ======================================================
+   骨架强调：主蓝回到页面上（原稿色系 #2563A8 / #2F8FD8）
+   原则——蓝色只标记"结构与读数"，判定仍用 绿/金/红
+   ====================================================== */
+
+/* 分部线：浅蓝底 + 左蓝条，恢复原稿的标志性分节 */
+.mrg-tt{
+  border-top:0;
+  border-left:4px solid var(--pri-l);
+  background:var(--pri-bg);
+  margin-top:56px;padding:12px 22px 13px 18px;
+}
+.mrg-tt .tt-num{background:var(--pri)}
+.mrg-tt .tt-main{color:var(--ink);font-weight:500}
+.mrg-tt .tt-note{color:#4A6C8F;max-width:46ch}
+
+/* 章节标题：上边线走蓝，编号走蓝 */
+:is(#p1,#p2) .rpt h2{border-top:1px solid var(--pri-bd)}
+:is(#p1,#p2) .rpt h2 .sn{color:var(--pri);font-weight:600}
+
+/* 规格数据条：数字上蓝 */
+.spec{border-top:2px solid var(--pri)}
+.spec b,.spec .sv,.spec strong{color:var(--pri);font-size:17px;font-weight:600}
+.spec>div{padding-top:13px}
+
+/* 漏斗读数与结论速览的大数字 */
+:is(#p1,#p2) .funnel .st b{color:var(--pri-d)}
+.verdict .vd-num b{color:var(--pri)}
+.verdict .vd-num .u,.verdict .vd-num>span{color:var(--pri)}
+.verdict .vd-num p{color:var(--ink2)}
+
+/* 表头：浅蓝底 */
+:is(#p1,#p2) table.param thead th,
+:is(#p1,#p2) table.cov thead th{background:var(--pri-bg);color:var(--pri-d)}
+
+/* 目录：选中态用浅蓝（仅桌面导轨，窄屏横条保持深色高对比） */
+@media (min-width:1200px){
+  #mrgToc a:hover{background:var(--pri-bg)}
+  #mrgToc a.on{background:var(--pri-bg);color:var(--pri-d);border-left-color:var(--pri-l)}
+  #mrgToc a.on .n{color:var(--pri)}
+}
+
+/* 关键判定徽标保持语义色，只补足边线 */
+:is(#p1,#p2) .xpill.ok{background:var(--ok-bg);color:var(--ok);border-color:var(--ok-bd)}
+:is(#p1,#p2) .xpill.bad{background:var(--bad-bg);color:var(--bad);border-color:var(--bad-bd)}
+:is(#p1,#p2) .xpill.warn{background:var(--warn-bg);color:var(--warn);border-color:var(--warn-bd)}
+
+/* 读数与流程用主蓝承担视觉重点 */
+.kpis{border-top:2px solid var(--pri-l)}
+.kpis .k .v{font-size:24px;font-weight:600;color:var(--pri);letter-spacing:.005em}
+.kpis .k .v .u{font-weight:400;color:var(--ink3)}
+
+.funnel .st{
+  background:#F7FAFD;border:1px solid #DCE8F6;
+  color:#3C5A78;
+}
+.funnel .st b{color:var(--pri);font-weight:700}
+.funnel .st[style]{
+  background:var(--p-bg)!important;border-color:var(--p-bd)!important;color:#5B4A75!important;
+}
+.funnel .st[style] b{color:#5B2FA6!important}
+
+:is(#p1,#p2) table.mini thead th{
+  background:#E6F0FB;color:var(--pri-d);
+  border-bottom:1px solid #CDE0F4;
+}
+
+/* 候选表：三列引物分色，便于横向扫读 */
+:is(#p1,#p2) td.oli .sq{font-weight:400}
+:is(#p1,#p2) td.oli .sq.fw{color:#1B4E85!important}
+:is(#p1,#p2) td.oli .sq.rv{color:#1B2434!important}
+:is(#p1,#p2) td.oli .sq.pb{color:#6D28D9!important}
+</script>
+
+<script>
+(function(){
+'use strict';
+var $ = function(id){ return document.getElementById(id); };
+var esc = function(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); };
+
+// ---------- 示例数据（test.PPI.3EndBadness.xls 的 18 条来源序列） ----------
+var EXAMPLE_FA = [
+'>C.var-fp01','GACACCCATTTAGGTGGTGAAG','>RPL8-PR1','TGATGTAGCCATGTCTTTCAGC',
+'>C.ser-pb01','ACCTCATGTGAACGTGCAAAGAGAA','>C.var-pb01','AGACTTGTTGAATTCTGTGTGCAGGA',
+'>RPL8-OL2','CTCTCAGCTTTGCTGCACCCT','>RPL8-PL1','GTCAAAGAAAAGGTGCAGGTTC',
+'>C.var-rp01','GCACGTTCACATTGAGTTCTTAATC','>C.tes-fp01','GCCCTTCCTCATGCTATTATGAG',
+'>icRAG1-rp01','CAATCCATGGTGCTGTTCCT','>C.ser-fp01','CCCGTGCTTTGAGGAGATT',
+'>RPL8-PR2','TGTACCCATGCCTCTCAGC','>C.ser-rp01','CACGGCTTATAGAGACAGAGT',
+'>RPL8-OL1','AGCCCTCAGCTTTGCTGCAC','>icRAG1-pb01','TGGAGCATCATCCACAGAAAGTTCAG',
+'>C.tes-rp01','ACAATTTCCCTTTCTGCAGTTGT','>icRAG1-fp01','CAACTCGGTTTTGTCACAACTG',
+'>RPL8-PL2','AAAGAAAAGGTGCGGGGTC','>C.tes-pb01','ATTTGGCTGGACGTGATTTGACTGA'
+].join('\n');
+
+var state = { rows: [], lastParse: null, sortKey: 'badness', sortDir: -1, shown: 500 };
+
+// ---------- 算法加载：主线程执行一份（解析与降级计算用），Worker 用同一份源码 ----------
+var ALGO = (function(){
+  var src = $('algo-src').textContent;
+  return new Function(src + '\n;return { revcomp: revcomp, compDisplay: compDisplay, lcsBadness: lcsBadness, parseInput: parseInput, computeAll: computeAll };')();
+})();
+
+// ---------- 两层输入：组合（试剂盒）→ 组合内多套 F/P/R；只比较组合内部 ----------
+var kits = [];
+function newSet(){ return { name:'', srcName:'', meta:null, f:{name:'',seq:''}, p:{name:'',seq:''}, r:{name:'',seq:''} }; }
+function newKit(){ return { name:'', sets:[newSet()] }; }
+function escAttr(v){ return String(v==null?'':v).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
+function renderKits(){
+  var wrap = $('kitList');
+  if (!wrap) return;
+  var html = '';
+  kits.forEach(function(k, ki){
+    var sets = '';
+    k.sets.forEach(function(st, si){
+      var slots = ['f','p','r'].map(function(role){
+        var lab = role === 'f' ? 'F 上游引物' : (role === 'p' ? 'P 探针' : 'R 下游引物');
+        var o = st[role];
+        return '<div class="qslot"><span class="lb">' + lab + '</span>'
+          + '<input class="nm" data-kit="' + ki + '" data-set="' + si + '" data-role="' + role + '" data-k="name" placeholder="名称" value="' + escAttr(o.name) + '">'
+          + '<input class="sq" data-kit="' + ki + '" data-set="' + si + '" data-role="' + role + '" data-k="seq" placeholder="序列 5′→3′（可留空）" value="' + escAttr(o.seq) + '"></div>';
+      }).join('');
+      sets += '<div class="qgroup" data-kit="' + ki + '" data-set="' + si + '">'
+        + '<div class="qghd"><span class="gb">套 ' + (si + 1) + '</span>'
+        + '<input class="gname" data-kit="' + ki + '" data-set="' + si + '" data-k="sname" placeholder="套名（可选）" value="' + escAttr(st.name) + '">'
+        + '<button class="btn-ghost" data-delset="' + ki + ',' + si + '" style="padding:4px 10px;font-size:12px">删除这套</button></div>'
+        + slots + '</div>';
+    });
+    html += '<div class="kit" data-kit="' + ki + '">'
+      + '<div class="kithd"><span class="kt">组合 ' + (ki + 1) + '</span>'
+      + '<input class="kname" data-kit="' + ki + '" data-k="kname" placeholder="组合名（如 试剂盒 A，用作序列名前缀）" value="' + escAttr(k.name) + '">'
+      + '<button class="btn-ghost" data-addset="' + ki + '" style="padding:4px 10px;font-size:12px">＋ 加一套</button>'
+      + '<button class="btn-ghost" data-bulk="' + ki + '" style="padding:4px 10px;font-size:12px">批量粘贴 / 上传</button>'
+      + '<button class="btn-ghost" data-delkit="' + ki + '" style="padding:4px 10px;font-size:12px">删除组合</button></div>'
+      + sets
+      + '<div class="bulkpane" data-pane="' + ki + '" style="display:none">'
+      + '<textarea data-ta="' + ki + '" placeholder="自动识别三种格式：①名称 + F_引物 + R_引物 + P_探针（一行一套）②名称 + 类型(F/R/P) + 序列（一行一条，每 3 条成一组）③「名称 + 序列」/FASTA（每 3 条一套）；支持 Tab、逗号、分号，可直接粘贴或上传"></textarea>'
+      + '<div class="btnrow"><button class="btn-ghost" data-import="' + ki + '">导入到本组合</button>'
+      + '<label class="btn-file btn-ghost">选择文件<input type="file" data-file="' + ki + '" accept=".fa,.fasta,.fna,.ffa,.txt,.tsv,.csv,.xls,.seq" hidden></label></div>'
+      + '</div></div>';
+  });
+  wrap.innerHTML = html || '<div class="loadmore-note">还没有组合，点下面「添加一个组合」。</div>';
+}
+$('kitList').addEventListener('input', function(e){
+  var t = e.target;
+  if (!t || !t.dataset) return;
+  var ki = parseInt(t.getAttribute('data-kit'), 10);
+  if (!(ki >= 0) || !kits[ki]) return;
+  var key = t.getAttribute('data-k');
+  if (key === 'kname') { kits[ki].name = t.value; return; }
+  var si = parseInt(t.getAttribute('data-set'), 10);
+  if (!(si >= 0) || !kits[ki].sets[si]) return;
+  if (key === 'sname') { kits[ki].sets[si].name = t.value; return; }
+  var role = t.getAttribute('data-role');
+  if (role) kits[ki].sets[si][role][key] = t.value;
+});
+$('kitList').addEventListener('click', function(e){
+  var t = e.target;
+  if (!t || !t.closest) return;
+  var bulk = t.closest('[data-bulk]');
+  if (bulk) {
+    var ki0 = parseInt(bulk.getAttribute('data-bulk'), 10);
+    var pane = $('kitList').querySelector('[data-pane="' + ki0 + '"]');
+    if (pane) pane.style.display = pane.style.display === 'none' ? '' : 'none';
+    return;
+  }
+  var imp = t.closest('[data-import]');
+  if (imp) {
+    var ki1 = parseInt(imp.getAttribute('data-import'), 10);
+    var ta = $('kitList').querySelector('[data-ta="' + ki1 + '"]');
+    var res = importText('kit', ki1, ta ? ta.value : '');
+    if (!res.n) { flash('没有解析到序列（支持「名称/F_引物/R_引物/P_探针」或「名称/类型/序列」表格，以及每行「名称 + Tab + 序列」/FASTA）', 'err'); return; }
+    flash('已把 ' + res.n + (res.kind === 'sets' ? ' 套（F/R/P 一行一套）' : ' 条序列（每 3 条一套）')
+      + '追加到「' + (kits[ki1].name || ('组合' + (ki1 + 1))) + '」', 'ok');
+    return;
+  }
+  var add = t.closest('[data-addset]'), delk = t.closest('[data-delkit]'), dels = t.closest('[data-delset]');
+  if (add) { kits[parseInt(add.getAttribute('data-addset'), 10)].sets.push(newSet()); renderKits(); return; }
+  if (delk) { kits.splice(parseInt(delk.getAttribute('data-delkit'), 10), 1); if (!kits.length) kits.push(newKit()); renderKits(); return; }
+  if (dels) {
+    var p = dels.getAttribute('data-delset').split(','), ki = parseInt(p[0], 10), si = parseInt(p[1], 10);
+    kits[ki].sets.splice(si, 1);
+    if (!kits[ki].sets.length) kits[ki].sets.push(newSet());
+    renderKits();
+  }
+});
+$('btnAddKit').addEventListener('click', function(){ kits.push(newKit()); renderKits(); });
+$('kitList').addEventListener('change', function(e){
+  var f = e.target;
+  if (!f || !f.getAttribute || !f.hasAttribute('data-file')) return;
+  var ki = parseInt(f.getAttribute('data-file'), 10);
+  var file = f.files && f.files[0];
+  if (!file) return;
+  readTextSmart(file, function(txt){
+    var res = importText('kit', ki, txt);
+    if (!res.n) { flash('文件里没有解析到序列', 'err'); return; }
+    flash('已从 ' + file.name + ' 导入 ' + res.n + (res.kind === 'sets' ? ' 套（一行一套）' : ' 条序列'), 'ok');
+  });
+  f.value = '';
+});
+
+function setEmpty(st){ return !['f','p','r'].some(function(r){ return String(st[r].seq || '').trim(); }); }
+/* 把记录追加到某个组合/靶标：每 3 条一套；若原来只有一个空套就先替换掉 */
+function poolTargetNode(idx){
+  /* idx 可以是数字（旧调用）或 [组合序号, 靶标序号] */
+  var pi = Array.isArray(idx) ? idx[0] : 0;
+  var ti = Array.isArray(idx) ? idx[1] : idx;
+  return (pools[pi] && pools[pi].targets[ti]) || null;
+}
+function appendRecords(kind, idx, recs){
+  /* 单组合评估没有「套」：每 3 条记录 → 一个靶标 */
+  if (kind === 'pool') {
+    var k = Array.isArray(idx) ? idx : [0, idx];
+    var P = pools[k[0]]; if (!P || !recs.length) return 0;
+    var base = P.targets[k[1]];
+    var reuse = !!(base && base.sets && base.sets.length === 1 && setEmpty(base.sets[0]));
+    var n = 0;
+    for (var i = 0; i < recs.length; i += 3) {
+      var st = newSet();
+      ['f','p','r'].forEach(function(role, kk){ var r = recs[i + kk]; if (r) { st[role].name = r.id; st[role].seq = r.seq; } });
+      if (n === 0 && reuse) base.sets = [st];
+      else { var t = newTarget(); t.sets = [st]; P.targets.push(t); }
+      n++;
+    }
+    renderPool();
+    return recs.length;
+  }
+  var node = kits[idx];
+  if (!node || !recs.length) return 0;
+  if (node.sets.length === 1 && setEmpty(node.sets[0])) node.sets = [];
+  for (var i2 = 0; i2 < recs.length; i2 += 3) {
+    var st2 = newSet();
+    ['f','p','r'].forEach(function(role, kk){
+      var r = recs[i2 + kk];
+      if (r) { st2[role].name = r.id; st2[role].seq = r.seq; }
+    });
+    node.sets.push(st2);
+  }
+  if (!node.sets.length) node.sets.push(newSet());
+  renderKits();
+  return recs.length;
+}
+
+function collectKits(){
+  return kits.map(function(k, ki){
+    var ents = [], setList = [];
+    k.sets.forEach(function(st, si){
+      var sents = [];
+      ['f','p','r'].forEach(function(role){
+        var slot = st[role], seq = String(slot.seq || '').replace(/[^A-Za-z]/g, '').toUpperCase();
+        if (!seq) return;
+        var nm = String(slot.name || '').trim();
+        if (!nm) nm = (String(k.name || '').trim() || ('组合' + (ki + 1))) + ' · 套' + (si + 1) + ' · ' + (role === 'f' ? 'F' : role === 'p' ? 'P' : 'R');
+        var e = { id: nm, seq: seq, role: role };
+        ents.push(e); sents.push(e);
+      });
+      if (sents.length) setList.push({ name: (String(st.name || '').trim() || ('套' + (si + 1))),
+        entries: sents, meta: st.meta || null, srcName: String(st.srcName || '').trim() });
+    });
+    return { name: (String(k.name || '').trim() || ('组合' + (ki + 1))), entries: ents, sets: k.sets.length, setList: setList };
+  });
+}
+function parseRecords(text){
+  text = String(text || '').replace(/\r/g, '');
+  var recs = [];
+  if (text.indexOf('>') >= 0) {
+    text.split('>').forEach(function(chunk){
+      if (!chunk.trim()) return;
+      var lines = chunk.split('\n');
+      var head = (lines[0] || '').trim();
+      var seq = lines.slice(1).join('').replace(/[^A-Za-z]/g, '').toUpperCase();
+      if (seq) recs.push({ id: (head.split(/[\s|]+/)[0] || ('seq' + (recs.length + 1))), seq: seq });
+    });
+  } else {
+    text.split('\n').forEach(function(line){
+      line = line.trim(); if (!line) return;
+      var parts = line.split(/[\t,;]+/);
+      if (parts.length < 2) return;
+      var from = 1;
+      if (parts.length >= 3 && /^[fpr]$/i.test(String(parts[1] || '').trim())) from = 2;  /* 名称/类型/序列：跳过类型列 */
+      var seq = parts.slice(from).join('').replace(/[^A-Za-z]/g, '').toUpperCase();
+      if (from === 2) {
+        var s0 = String(parts[2] || '').trim();
+        var mm = s0.match(/^([FRP])[\s:：\-_.]*(?:引物|探针|PRIMER|PROBE)?[\s:：\-_.]*([A-Za-z][A-Za-z0-9]*)$/i);
+        if (mm && mm[1].toUpperCase() === parts[1].toUpperCase() && mm[2].length >= 4)
+          seq = mm[2].toUpperCase().replace(/[^A-Z]/g, '');
+      }
+      if (seq) recs.push({ id: (parts[0].trim() || ('seq' + (recs.length + 1))), seq: seq });
+    });
+  }
+  return recs;
+}
+/* 读文件：UTF-8 有乱码自动回退 GBK */
+function readTextSmart(file, cb){
+  var rd = new FileReader();
+  rd.onload = function(){
+    var txt = String(rd.result || '');
+    if (/\uFFFD/.test(txt)) {
+      var r2 = new FileReader();
+      r2.onload = function(){ cb(String(r2.result || '')); };
+      r2.readAsText(file, 'GBK');
+    } else cb(txt);
+  };
+  rd.readAsText(file, 'UTF-8');
+}
+
+/* 「名称 / F_引物 / R_引物 / P_探针」表格 → 一行一套；识别不到返回 null */
+function parseSetsTable(text){
+  text = String(text || '').replace(/\r/g, '').replace(/^\ufeff/, '');
+  var lines = text.split('\n').filter(function(l){ return l.trim(); });
+  if (lines.length < 2) return null;
+  var sep = null, best = 0;
+  ['\t', ',', ';'].forEach(function(d){
+    var n = lines[0].split(d).length - 1;
+    if (n > best) { best = n; sep = d; }
+  });
+  if (!sep) sep = '\t';
+  function cells(line){
+    if (sep === '\t') return line.split('\t').map(function(x){ return String(x).trim(); });
+    var out = [], cur = '', q = false;                       /* 支持 "a,b" 这种带引号的字段 */
+    for (var i = 0; i < line.length; i++) {
+      var ch = line.charAt(i);
+      if (ch === '"') {
+        if (q && line.charAt(i + 1) === '"') { cur += '"'; i++; }
+        else q = !q;
+      } else if (ch === sep && !q) { out.push(cur); cur = ''; }
+      else cur += ch;
+    }
+    out.push(cur);
+    return out.map(function(x){ return String(x).trim(); });
+  }
+  var rawHead = cells(lines[0]);                       /* 保留原始表头，后面报告要原样展示 CSV 的所有列 */
+  var head = rawHead.map(function(h){ return h.replace(/[\s_]/g, '').toUpperCase(); });
+  function find(re){ for (var i = 0; i < head.length; i++) if (re.test(head[i])) return i; return -1; }
+  var iF = find(/^F(引物|PRIMER)?$/), iR = find(/^R(引物|PRIMER)?$/), iP = find(/^(P|探针|PROBE)(探针|PROBE)?$/);
+  var iN = find(/^(名称|序号|NAME|ID|#)$/);
+  if (iF < 0 || iR < 0) return null;
+  var out = [];
+  for (var r = 1; r < lines.length; r++) {
+    var c = cells(lines[r]);
+    var f = (c[iF] || '').toUpperCase().replace(/[^A-Z]/g, '');
+    var rr = (c[iR] || '').toUpperCase().replace(/[^A-Z]/g, '');
+    var pp = iP >= 0 ? (c[iP] || '').toUpperCase().replace(/[^A-Z]/g, '') : '';
+    if (!f || !rr) return null;                 /* 有一行不像表格就整体不认 */
+    out.push({ name: (iN >= 0 ? (c[iN] || '').trim() : '') || ('套' + (out.length + 1)), f: f, r: rr, p: pp,
+      cols: rawHead.map(function(h, ii){ return { h: h, v: String(c[ii] || '').trim() }; }) });
+  }
+  return out.length ? out : null;
+}
+/* 「名称 / 类型 / 序列」三列表格：一行一条 F/R/P，连续 3 行成一组靶标。
+   名称如 ACTG1-PL5 / ACTG1-PR5 / ACTG1-OL5，靶标名取三者的共同前缀 ACTG1。 */
+function parseRoleTable(text){
+  text = String(text || '').replace(/\r/g, '').replace(/^\ufeff/, '');
+  var lines = text.split('\n').filter(function(l){ return l.trim(); });
+  if (lines.length < 2) return null;
+  var sep = null, best = 0;
+  ['\t', ',', ';'].forEach(function(d){
+    var n = lines[0].split(d).length - 1;
+    if (n > best) { best = n; sep = d; }
+  });
+  if (!sep) sep = '\t';
+  function cells(line){
+    if (sep === '\t') return line.split('\t').map(function(s){ return String(s).trim(); });
+    var out = [], cur = '', q = false;
+    for (var i = 0; i < line.length; i++) {
+      var ch = line.charAt(i);
+      if (ch === '"') { if (q && line.charAt(i + 1) === '"') { cur += '"'; i++; } else q = !q; }
+      else if (ch === sep && !q) { out.push(cur); cur = ''; }
+      else cur += ch;
+    }
+    out.push(cur);
+    return out.map(function(s){ return String(s).trim(); });
+  }
+  var rawHead = cells(lines[0]);
+  var head = rawHead.map(function(h){ return h.replace(/[\s_\-]/g, '').toUpperCase(); });
+  function col(re){ for (var i = 0; i < head.length; i++) if (re.test(head[i])) return i; return -1; }
+  var iN = col(/^(名称|NAME|ID|序号|#)$/);
+  var iT = col(/^(类型|TYPE|ROLE|角色|类别)$/);
+  var iS = col(/^(序列|SEQ|SEQUENCE|引物序列|OLIGO)$/);
+  /* 序列单元格常带角色前缀：F TGA… / P:AGG… / R-ACG… / F引物:… / FTGA…。
+     只在首字母与「类型」列角色一致时剥掉，避免误删以简并码 R 开头的真实序列。 */
+  function cleanSeq(v, role){
+    var s = String(v == null ? '' : v).trim();
+    var m = s.match(/^([FRP])[\s:：\-_.]*(?:引物|探针|PRIMER|PROBE)?[\s:：\-_.]*([A-Za-z][A-Za-z0-9]*)$/i);
+    if (m && m[1].toUpperCase() === String(role || '').toUpperCase() && m[2].length >= 4) s = m[2];
+    return s.toUpperCase().replace(/[^A-Z]/g, '');
+  }
+  var start = 1;
+  if (iT < 0 || iS < 0) {
+    /* 无表头：第一行就是数据（名称 + 类型 + 序列），按列位识别 */
+    var c0 = cells(lines[0]);
+    if (c0.length >= 3 && /^[fpr]$/i.test(String(c0[1] || '').trim())
+        && /^[ACGTURYKMSWBDHVN]{4,}$/.test(cleanSeq(c0[2], c0[1]))) {
+      iN = 0; iT = 1; iS = 2; start = 0; rawHead = ['名称', '类型', '序列'];
+    } else return null;
+  }
+  function roleOf(v){
+    var s = String(v || '').trim();
+    if (/上游|正向|引物F|F引物/i.test(s)) return 'f';
+    if (/下游|反向|引物R|R引物/i.test(s)) return 'r';
+    if (/探针|引物P|P引物/i.test(s)) return 'p';
+    var t = s.toUpperCase().replace(/[^A-Z]/g, '');
+    if (t === 'F' || /^FORWARD$/.test(t)) return 'f';
+    if (t === 'R' || /^REVERSE$/.test(t)) return 'r';
+    if (t === 'P' || /^PROBE$/.test(t)) return 'p';
+    return '';
+  }
+  var rows = [];
+  for (var r = start; r < lines.length; r++) {
+    var c = cells(lines[r]);
+    var role = roleOf(c[iT]);
+    var seq = cleanSeq(c[iS], role);
+    if (!role || !seq) return null;              /* 有一行不像「名称/类型/序列」就整体不认 */
+    rows.push({ role: role, id: iN >= 0 ? String(c[iN] || '').trim() : '', seq: seq,
+      raw: rawHead.map(function(h, ii){ return { h: h, v: String(c[ii] || '').trim() }; }) });
+  }
+  function prefixOf(names){
+    if (!names.length) return '';
+    var p = names[0];
+    names.slice(1).forEach(function(n){
+      var i = 0;
+      while (i < p.length && i < n.length && p.charAt(i) === n.charAt(i)) i++;
+      p = p.slice(0, i);
+    });
+    p = p.replace(/[\-_\s.]+$/, '');
+    return p.length >= 2 ? p : (names[0] || '');
+  }
+  var out = [];
+  for (var i = 0; i < rows.length; i += 3) {
+    var grp = rows.slice(i, i + 3), o = { name:'', f:'', r:'', p:'', names:{}, cols:grp[0].raw };
+    grp.forEach(function(x){ o[x.role] = x.seq; o.names[x.role] = x.id; });
+    o.name = prefixOf(grp.map(function(x){ return x.id; }).filter(Boolean));
+    out.push(o);
+  }
+  return out.length ? out : null;
+}
+/* 一行一套（F/R/P），套名 + 角色作为序列名 */
+function appendSets(kind, idx, sets){
+  /* 单组合评估：一行一套 → 拆成一个靶标（每套一组 F/R/P） */
+  if (kind === 'pool') {
+    var k = Array.isArray(idx) ? idx : [0, idx];
+    var P = pools[k[0]]; if (!P || !sets.length) return 0;
+    var base = P.targets[k[1]];
+    var reuse = !!(base && base.sets && base.sets.length === 1 && setEmpty(base.sets[0]));
+    sets.forEach(function(x, i){
+      var st = newSet();
+      st.meta = x.cols || null;
+      st.srcName = x.name || '';
+      ['f','p','r'].forEach(function(role){
+        var seq = x[role]; if (!seq) return;
+        st[role].seq = seq;
+        st[role].name = (x.names && x.names[role]) || ((x.name || '') + (role === 'f' ? '-F' : role === 'p' ? '-P' : '-R'));
+      });
+      if (i === 0 && reuse) {
+        base.sets = [st];
+        if (!base.name && x.name) base.name = x.name;
+      } else {
+        var t = newTarget();
+        t.name = x.name || ('靶标' + (P.targets.length + 1));
+        t.sets = [st];
+        P.targets.push(t);
+      }
+    });
+    renderPool();
+    return sets.length;
+  }
+  var node = kits[idx];
+  if (!node || !sets.length) return 0;
+  if (node.sets.length === 1 && setEmpty(node.sets[0])) node.sets = [];
+  sets.forEach(function(x){
+    var st = newSet();
+    st.meta = x.cols || null;
+    st.srcName = x.name || '';
+    ['f','p','r'].forEach(function(role){
+      var seq = x[role]; if (!seq) return;
+      st[role].seq = seq;
+      st[role].name = (x.names && x.names[role]) || ((x.name || '') + (role === 'f' ? '-F' : role === 'p' ? '-P' : '-R'));
+    });
+    node.sets.push(st);
+  });
+  renderKits();
+  return sets.length;
+}
+/* 统一入口：先试「一行一套」表格，再试「名称/类型/序列」逐行表，最后退回「名称 + 序列」/FASTA */
+function importText(kind, idx, text){
+  var tbl = parseSetsTable(text);
+  if (tbl) return { n: appendSets(kind, idx, tbl), kind: 'sets' };
+  var byRole = parseRoleTable(text);
+  if (byRole) return { n: appendSets(kind, idx, byRole), kind: 'sets' };
+  var recs = parseRecords(text);
+  if (!recs.length) return { n: 0, kind: 'none' };
+  return { n: appendRecords(kind, idx, recs), kind: 'records' };
+}
+
+/* 批量导入 = 新建一个组合，每 3 条成一套（保证导入的数据只在同一组合内比较） */
+function fillKitsFromRecords(recs, kitName){
+  var k = newKit();
+  k.name = kitName || '';
+  k.sets = [];
+  for (var i = 0; i < recs.length; i += 3) {
+    var st = newSet();
+    ['f','p','r'].forEach(function(role, kk){
+      var r = recs[i + kk];
+      if (r) { st[role].name = r.id; st[role].seq = r.seq; }
+    });
+    k.sets.push(st);
+  }
+  if (!k.sets.length) k.sets.push(newSet());
+  kits.push(k);
+  renderKits();
+}
+
+// ---------- 单组合评估：组合 → 靶标（每组 F/R/P），组内两两干扰 ----------
+/* 每个「组合」= 一套试剂盒，组合下挂多个靶标，每个靶标一组 F/R/P。
+   多个组合之间各自独立评估、互不比较。 */
+var pools = [{ name: '', targets: [newTarget()] }];
+var POOL = { groups: [], combos: [], best: null };
+function newTarget(){ return { name:'', sets:[newSet()] }; }
+function newPool(){ return { name:'', targets:[newTarget()] }; }
+function poolKey(el, attr){ return String(el.getAttribute(attr) || '').split(':').map(function(x){ return parseInt(x, 10); }); }
+
+function renderPool(){
+  var wrap = $('poolList');
+  if (!wrap) return;
+  var html = '';
+  pools.forEach(function(p, pi){
+    var inner = '';
+    p.targets.forEach(function(t, ti){
+      if (!t.sets || !t.sets.length) t.sets = [newSet()];
+      var st = t.sets[0];
+      var slots = ['f','p','r'].map(function(role){
+        var lab = role === 'f' ? 'F 上游引物' : (role === 'p' ? 'P 探针' : 'R 下游引物');
+        var o = st[role];
+        return '<div class="qslot"><span class="lb">' + lab + '</span>'
+          + '<input class="nm" data-pool="' + pi + '" data-tgt="' + ti + '" data-set="0" data-role="' + role + '" data-k="name" placeholder="名称" value="' + escAttr(o.name) + '">'
+          + '<input class="sq" data-pool="' + pi + '" data-tgt="' + ti + '" data-set="0" data-role="' + role + '" data-k="seq" placeholder="序列 5′→3′（可留空）" value="' + escAttr(o.seq) + '"></div>';
+      }).join('');
+      inner += '<div class="kit" data-pool="' + pi + '" data-tgt="' + ti + '">'
+        + '<div class="kithd"><span class="kt">靶标 ' + (ti + 1) + '</span>'
+        + '<input class="kname" data-pool="' + pi + '" data-tgt="' + ti + '" data-k="tname" placeholder="靶标名（如 靶标 1 / 基因名）" value="' + escAttr(t.name) + '">'
+        + '<button class="btn-ghost" data-pbulk="' + pi + ':' + ti + '" style="padding:4px 10px;font-size:12px">批量粘贴 / 上传</button>'
+        + '<button class="btn-ghost" data-deltgt="' + pi + ':' + ti + '" style="padding:4px 10px;font-size:12px">删除靶标</button></div>'
+        + slots
+        + '<div class="bulkpane" data-ppane="' + pi + ':' + ti + '" style="display:none">'
+        + '<textarea data-pta="' + pi + ':' + ti + '" placeholder="自动识别三种格式：①名称 + F_引物 + R_引物 + P_探针（一行一个靶标）②名称 + 类型(F/R/P) + 序列（一行一条，每 3 条成一个靶标，如 ACTG1-PL5/PR5/OL5）③「名称 + 序列」/FASTA（每 3 条一个靶标）"></textarea>'
+        + '<div class="btnrow"><button class="btn-ghost" data-pimport="' + pi + ':' + ti + '">导入到本组合</button>'
+        + '<label class="btn-file btn-ghost">选择文件<input type="file" data-pfile="' + pi + ':' + ti + '" accept=".fa,.fasta,.fna,.ffa,.txt,.tsv,.csv,.xls,.seq" hidden></label></div>'
+        + '</div></div>';
+    });
+    html += '<div class="poolbox" data-pool="' + pi + '">'
+      + '<div class="poolhd"><span class="kt">组合 ' + (pi + 1) + '</span>'
+      + '<input class="kname" data-pool="' + pi + '" data-k="pname" placeholder="组合名 / 试剂盒名（如 试剂盒 A，用于报告与导出）" value="' + escAttr(p.name) + '">'
+      + '<button class="btn-ghost" data-addtarget="' + pi + '" style="padding:4px 10px;font-size:12px">＋ 添加靶标</button>'
+      + (pools.length > 1 ? '<button class="btn-ghost" data-delpool="' + pi + '" style="padding:4px 10px;font-size:12px">删除组合</button>' : '')
+      + '</div><div class="kits poolinner">' + (inner || '<div class="loadmore-note">该组合还没有靶标，点上面「＋ 添加靶标」。</div>') + '</div></div>';
+  });
+  wrap.innerHTML = html || '<div class="loadmore-note">还没有组合，点下面「＋ 添加组合」。</div>';
+}
+$('poolList').addEventListener('input', function(e){
+  var t = e.target;
+  if (!t || !t.dataset) return;
+  var pi = parseInt(t.getAttribute('data-pool'), 10);
+  var P = pools[pi]; if (!P) return;
+  var key = t.getAttribute('data-k');
+  if (key === 'pname') { P.name = t.value; return; }
+  var ti = parseInt(t.getAttribute('data-tgt'), 10);
+  if (!(ti >= 0) || !P.targets[ti]) return;
+  if (key === 'tname') { P.targets[ti].name = t.value; return; }
+  var si = parseInt(t.getAttribute('data-set'), 10);
+  if (!(si >= 0) || !P.targets[ti].sets[si]) return;
+  if (key === 'sname') { P.targets[ti].sets[si].name = t.value; return; }
+  var role = t.getAttribute('data-role');
+  if (role) P.targets[ti].sets[si][role][key] = t.value;
+});
+$('poolList').addEventListener('click', function(e){
+  var t = e.target;
+  if (!t || !t.closest) return;
+  var bulk = t.closest('[data-pbulk]');
+  if (bulk) {
+    var kb = poolKey(bulk, 'data-pbulk');
+    var pane = $('poolList').querySelector('[data-ppane="' + kb[0] + ':' + kb[1] + '"]');
+    if (pane) pane.style.display = pane.style.display === 'none' ? '' : 'none';
+    return;
+  }
+  var imp = t.closest('[data-pimport]');
+  if (imp) {
+    var k1 = poolKey(imp, 'data-pimport');
+    var ta = $('poolList').querySelector('[data-pta="' + k1[0] + ':' + k1[1] + '"]');
+    var res = importText('pool', k1, ta ? ta.value : '');
+    if (!res.n) { flash('没有解析到序列（支持「名称/F_引物/R_引物/P_探针」或「名称/类型/序列」表格，以及每行「名称 + Tab + 序列」/FASTA）', 'err'); return; }
+    var tg = pools[k1[0]] && pools[k1[0]].targets[k1[1]];
+    flash('已把 ' + res.n + (res.kind === 'sets' ? ' 个靶标（每行一组 F/R/P）' : ' 条序列（每 3 条一个靶标）')
+      + '追加到「组合 ' + (k1[0] + 1) + ' · ' + ((tg && tg.name) || ('靶标' + (k1[1] + 1))) + '」', 'ok');
+    return;
+  }
+  var add = t.closest('[data-addset]');
+  if (add) { var k2 = poolKey(add, 'data-addset'); pools[k2[0]].targets[k2[1]].sets.push(newSet()); renderPool(); return; }
+  var delt = t.closest('[data-deltgt]');
+  if (delt) {
+    var k3 = poolKey(delt, 'data-deltgt'), P3 = pools[k3[0]];
+    P3.targets.splice(k3[1], 1);
+    if (!P3.targets.length) P3.targets.push(newTarget());
+    renderPool(); return;
+  }
+  var dels = t.closest('[data-delset]');
+  if (dels) {
+    var k4 = poolKey(dels, 'data-delset'), T4 = pools[k4[0]].targets[k4[1]];
+    T4.sets.splice(k4[2], 1);
+    if (!T4.sets.length) T4.sets.push(newSet());
+    renderPool(); return;
+  }
+  var adt = t.closest('[data-addtarget]');
+  if (adt) { pools[parseInt(adt.getAttribute('data-addtarget'), 10)].targets.push(newTarget()); renderPool(); return; }
+  var dp = t.closest('[data-delpool]');
+  if (dp) {
+    pools.splice(parseInt(dp.getAttribute('data-delpool'), 10), 1);
+    if (!pools.length) pools.push(newPool());
+    renderPool(); return;
+  }
+});
+$('btnAddPool').addEventListener('click', function(){ pools.push(newPool()); renderPool(); });
+$('poolList').addEventListener('change', function(e){
+  var f = e.target;
+  if (!f || !f.getAttribute || !f.hasAttribute('data-pfile')) return;
+  var k = poolKey(f, 'data-pfile');
+  var file = f.files && f.files[0];
+  if (!file) return;
+  readTextSmart(file, function(txt){
+    var res = importText('pool', k, txt);
+    if (!res.n) { flash('文件里没有解析到序列', 'err'); return; }
+    flash('已从 ' + file.name + ' 导入 ' + res.n + (res.kind === 'sets' ? ' 个靶标（每行一组 F/R/P）' : ' 条序列')
+      + ' 到 组合 ' + (k[0] + 1) + ' · 靶标 ' + (k[1] + 1), 'ok');
+  });
+  f.value = '';
+});
+
+function collectTargets(list){
+  return list.map(function(t, ti){
+    var sets = [];
+    t.sets.forEach(function(st, si){
+      var ents = [];
+      ['f','p','r'].forEach(function(role){
+        var slot = st[role], seq = String(slot.seq || '').replace(/[^A-Za-z]/g, '').toUpperCase();
+        if (!seq) return;
+        var nm = String(slot.name || '').trim();
+        if (!nm) nm = (String(t.name || '').trim() || ('靶标' + (ti + 1))) + ' · ' + (role === 'f' ? 'F' : role === 'p' ? 'P' : 'R');
+        ents.push({ id: nm, seq: seq, role: role });
+      });
+      if (ents.length) sets.push({ name: (String(st.name || '').trim() || ('靶标 ' + (ti + 1))), entries: ents,
+        meta: st.meta || null, srcName: String(st.srcName || '').trim() });
+    });
+    return { name: (String(t.name || '').trim() || ('靶标' + (ti + 1))), sets: sets };
+  });
+}
+function collectPools(){
+  return pools.map(function(p, pi){
+    return { name: (String(p.name || '').trim() || ('组合' + (pi + 1))), targets: collectTargets(p.targets) };
+  });
+}
+/* 池内所有序列的 badness 矩阵（一次算完，枚举搭配时只做加法） */
+function poolMatrix(pool, opts){
+  var bySeq = {}, list = [];
+  pool.forEach(function(t){ t.sets.forEach(function(st){ st.entries.forEach(function(e){
+    if (!bySeq[e.seq]) { bySeq[e.seq] = e.id; list.push(e.seq); }
+  }); }); });
+  var m = {}, K = parseInt(opts.maxMismatch, 10);
+  for (var i = 0; i < list.length; i++) {
+    var rc = ALGO.revcomp(list[i]);
+    for (var j = 0; j < i; j++) {
+      var r = ALGO.lcsBadness(list[j], rc, K);
+      var b = r ? Math.round(r.badness * 100) / 100 : 0;
+      m[list[j] + '\u0000' + list[i]] = b;
+      m[list[i] + '\u0000' + list[j]] = b;
+    }
+  }
+  return { bad: m, list: list };
+}
+function badOf(M, a, b){
+  if (a === b) return 0;
+  return M.bad[a + '\u0000' + b] || 0;
+}
+
+// ---------- 文件读取（GBK 兜底） ----------
+$('btnExample').addEventListener('click', function(){
+  var recs = parseRecords(EXAMPLE_FA);
+  function chunkInto(node){
+    node.sets = [];
+    for (var i = 0; i < recs.length; i += 3) {
+      var st = newSet();
+      ['f','p','r'].forEach(function(role, kk){ var r = recs[i + kk]; if (r) { st[role].name = r.id; st[role].seq = r.seq; } });
+      node.sets.push(st);
+    }
+  }
+  if (state.mode === 'pool') {
+    pools = [{ name: '试剂盒 A', targets: [] }];
+    var p0 = pools[0];
+    for (var ri = 0; ri < recs.length; ri += 3) {
+      var t = newTarget();
+      t.name = '靶标' + (p0.targets.length + 1);
+      ['f','p','r'].forEach(function(role, kk){
+        var r = recs[ri + kk];
+        if (r) { t.sets[0][role].name = r.id; t.sets[0][role].seq = r.seq; }
+      });
+      p0.targets.push(t);
+    }
+    if (!p0.targets.length) p0.targets.push(newTarget());
+    renderPool();
+    flash('已载入示例数据：组合 1（试剂盒 A）下 ' + p0.targets.length + ' 个靶标（每 3 条一组）', 'ok');
+    return;
+  }
+  kits = [newKit(), newKit()];
+  kits[0].name = '组合一'; kits[1].name = '组合二';
+  kits.forEach(chunkInto);
+  renderKits();
+  flash('已载入示例数据（18 条序列，分成组合一 / 组合二，每 3 条一个靶标）', 'ok');
+});
+$('btnClear').addEventListener('click', function(){
+  kits = [newKit()]; pools = [{ name: '', targets: [newTarget()] }];
+  POOL = { groups: [], combos: [], best: null };
+  renderKits(); renderPool();
+  $('parseMsg').className = 'msg'; $('seqList').style.display = 'none';
+  $('resultCard').classList.add('hidden'); $('poolCard').classList.add('hidden');
+  var h = $('poolGroups'); if (h) h.innerHTML = '';
+});
+function flash(msg, cls){ var el = $('parseMsg'); el.textContent = msg; el.className = 'msg ' + cls; }
+
+// ---------- Worker ----------
+var worker = null;
+  /* 积分：开始计算前扣一次，扣不动就不算（与平台 10 分/次的规则一致） */
+  /* 载入示例会顺带自动算一次，那一下不计费（用户还没点「开始」） */
+  document.addEventListener("click",function(e){
+    var t=e.target&&e.target.closest?e.target.closest("button,label"):null;
+    if(!t) return;
+    var s=(t.id||"")+" "+(t.textContent||"");
+    if(/示例|demo|example/i.test(s)){
+      window.__innoDemo=1;                      /* 只在这次点击的同步调用里有效 */
+      setTimeout(function(){ window.__innoDemo=0; },0);
+    }
+  },true);
+
+  function spendCredit(label){
+    if(window.__innoDemo){ window.__innoDemo=0; return Promise.resolve(true); }
+    var tid=(location.pathname.split("/")[3]||"");
+    var tok=new URLSearchParams(location.search).get("xauth")||"";
+    var hdr={"Content-Type":"application/json"};
+    if(tok) hdr["X-Auth-Token"]=tok;
+    return fetch("/api/tools/"+encodeURIComponent(tid)+"/charge",{method:"POST",headers:hdr,body:JSON.stringify({action:label||""})})
+      .then(function(r){return r.json().catch(function(){return null;});})
+      .then(function(d){
+        if(d&&d.ok){
+          try{parent.postMessage({innoPoints:1,balance:d.balance,cost:d.cost},"*");}catch(e){}
+          return true;
+        }
+        try{parent.postMessage({innoPoints:1,error:(d&&d.error)||"积分扣减失败"},"*");}catch(e){}
+        return false;
+      })
+      .catch(function(){return false;});
+  }
+
+async function runCalc(){
+  if (state.mode === 'pool') { return runPoolFlow(); }
+  var all = collectKits();
+  var gs = all.filter(function(g){ return g.entries.length >= 2; });
+  var skipped = all.filter(function(g){ return g.entries.length < 2 && g.entries.length > 0; }).length;
+  if (!gs.length) {
+    flash('每个组合至少要有 2 条序列才能评估（F/P/R 里留空的格子会跳过）', 'err');
+    return;
+  }
+  var opts = { maxMismatch: $('optMismatch').value, threshold: $('optThreshold').value };
+  if (!(await spendCredit("开始计算"))) return;
+  $('btnCalc').disabled = true;
+  $('progressBox').style.display = 'flex';
+  var totalPairs = gs.reduce(function(a, g){ return a + g.entries.length * (g.entries.length - 1) / 2; }, 0);
+  setProgress(0, totalPairs);
+
+  var rowsAll = [], meta = [], flat = [], done = 0;
+  try {
+    gs.forEach(function(g, gi){
+      var rows = ALGO.computeAll(g.entries, opts);
+      rows.forEach(function(r){ r.gi = gi; r.grp = g.name; });
+      done += g.entries.length * (g.entries.length - 1) / 2;
+      setProgress(done, totalPairs);
+      rowsAll = rowsAll.concat(rows);
+      flat = flat.concat(g.entries);
+      meta.push({ name: g.name, sets: g.sets, n: g.entries.length,
+        pairs: g.entries.length * (g.entries.length - 1) / 2, rows: rows,
+        entries: g.entries, setList: g.setList || [] });
+    });
+  } catch (e) {
+    $('btnCalc').disabled = false;
+    $('progressBox').style.display = 'none';
+    flash('计算出错：' + e.message, 'err');
+    return;
+  }
+  state.groupsMeta = meta;
+  state.lastParse = { seqs: flat, rawCount: flat.length, dupCount: 0, warnings: [] };
+  finishCalc(rowsAll);
+  flash('多组合评估完成：' + gs.length + ' 个组合' + (skipped ? ('（' + skipped + ' 个组合不足 2 条，已跳过）') : ''), 'ok');
+  renderSeqList(flat);
+}
+
+// ---------- 试剂盒组合：计算与排名 ----------
+/* 单个组合内部：跨靶标枚举所有搭配，并按干扰排序 */
+function computePoolCombos(pool, opts){
+  var M = poolMatrix(pool, opts);
+  var counts = pool.map(function(t){ return t.sets.length; });
+  var total = counts.reduce(function(a, b){ return a * b; }, 1);
+  var CAP = 20000, limited = total > CAP, limit = Math.min(total, CAP);
+  var combos = [];
+  for (var c = 0; c < limit; c++) {
+    var rem = c, pick = [];
+    for (var k = 0; k < counts.length; k++) { var n = counts[k]; pick.push(rem % n); rem = Math.floor(rem / n); }
+    var seqs = [], parts = [], ents = [];
+    pick.forEach(function(pi, k){
+      var st = pool[k].sets[pi];
+      parts.push(pool[k].name + '：' + st.name);
+      st.entries.forEach(function(e){ seqs.push(e.seq); ents.push(e); });
+    });
+    var uniq = Object.keys(seqs.reduce(function(o, q){ o[q] = 1; return o; }, {}));
+    var high = 0, mid = 0, maxLog = 0, sum = 0, over = 0, pairs = 0;
+    for (var i = 0; i < uniq.length; i++) {
+      for (var j = 0; j < i; j++) {
+        pairs++;
+        var b = badOf(M, uniq[j], uniq[i]);
+        if (!b) continue;
+        var lg = Math.log(b) / Math.LN10;
+        sum += b;
+        if (b > parseFloat(opts.threshold || 10)) over++;
+        if (lg >= 3.5) high++; else if (lg >= 3) mid++;
+        if (lg > maxLog) maxLog = lg;
+      }
+    }
+    combos.push({ pick: pick, label: parts.join('，'), high: high, mid: mid, maxLog: maxLog,
+                  sum: sum, over: over, pairs: pairs, entries: ents,
+                  sets: pick.map(function(pi, kk){ return pool[kk].sets[pi]; }) });
+  }
+  combos.sort(function(a, b){
+    return (a.high - b.high) || (a.maxLog - b.maxLog) || (a.mid - b.mid) || (a.sum - b.sum);
+  });
+  return { combos: combos, total: total, limited: limited, cap: CAP };
+}
+
+async function runPoolFlow(){
+  /* 单组合评估：组合 → 靶标（每个靶标一组 F/R/P），直接算组内两两干扰，不再枚举搭配 */
+  var all = collectPools();
+  var valid = all.map(function(g){
+    return { name: g.name, targets: g.targets.filter(function(t){ return t.sets.length; }) };
+  }).filter(function(g){ return g.targets.length; });
+  if (!valid.length) { flash('请至少在一个组合里填一个靶标的引物探针', 'err'); return; }
+  var skipped = all.length - valid.length;
+  var opts = { maxMismatch: $('optMismatch').value, threshold: $('optThreshold').value };
+  if (!(await spendCredit("开始计算"))) return;
+  $('btnCalc').disabled = true;
+  $('progressBox').style.display = 'flex';
+  state.mode = 'pool';
+
+  var groups = [], nTotal = 0;
+  valid.forEach(function(g, gi){
+    var entries = [];
+    g.targets.forEach(function(t){
+      var st = t.sets[0];
+      (st.entries || []).forEach(function(e){ entries.push(e); });
+    });
+    var rows = ALGO.computeAll(entries, opts);          // 已按 badness 降序、阈值过滤
+    groups.push({ name: g.name, targets: g.targets, entries: entries, rows: rows,
+                  nHigh: rows.filter(function(r){ return r.tag === '高风险'; }).length,
+                  nMid: rows.filter(function(r){ return r.tag === '中风险'; }).length });
+    nTotal += entries.length;
+    setProgress(gi + 1, valid.length);
+  });
+
+  POOL.groups = groups;
+  POOL.opts = opts;
+  POOL.combos = [];                                     // 不再有搭配概念
+  $('btnCalc').disabled = false;
+  $('progressBox').style.display = 'none';
+  renderPoolResults();
+  flash('评估完成：' + groups.length + ' 个组合 · ' + nTotal + ' 条引探 · 共 '
+    + groups.reduce(function(a, g){ return a + g.rows.length; }, 0) + ' 对超阈值干扰'
+    + (skipped ? ('（' + skipped + ' 个空组合已跳过）') : ''), 'ok');
+}
+function verdictOf(c){
+  if (c.high) return ['存在高风险', 'bad'];
+  if (c.mid) return ['需关注', 'warn'];
+  return ['可用', 'ok'];
+}
+/* 单组合评估的引物探针清单：逐组合、逐靶标列出 F/R/P 与计算得到的 Tm/GC% */
+/* 去掉 *_位置(1-based) 与 *_覆盖 两类列（F/R/P 均含）；覆盖比例(%) 不以此结尾，保留 */
+function dropComboCol(h){
+  var s = String(h || '');
+  return /_位置\(1-based\)$/i.test(s) || /_覆盖$/.test(s);
+}
+/* ---- 简并感知 Tm / GC（与 cons_primer 同一套最近邻热力学；简并取实现值均值） ---- */
+var PPI_NN_H = {AA:-7.9,AT:-7.2,AC:-8.4,AG:-7.8,TA:-7.2,TT:-7.9,TC:-8.2,TG:-8.5,CA:-8.5,CT:-7.8,CC:-8.0,CG:-10.6,GT:-8.4,GA:-8.2,GC:-9.8,GG:-8.0};
+var PPI_NN_S = {AA:-22.2,AT:-20.4,AC:-22.4,AG:-21.0,TA:-21.3,TT:-22.2,TC:-22.2,TG:-22.7,CA:-22.7,CT:-21.0,CC:-19.9,CG:-27.2,GT:-22.4,GA:-22.2,GC:-24.4,GG:-19.9};
+var PPI_IN_H = {A:2.3,T:2.3,G:0.1,C:0.1}, PPI_IN_S = {A:4.1,T:4.1,G:-2.8,C:-2.8};
+var PPI_BASES = {A:['A'],C:['C'],G:['G'],T:['T'],R:['A','G'],Y:['C','T'],S:['G','C'],W:['A','T'],K:['G','T'],M:['A','C'],B:['C','G','T'],D:['A','G','T'],H:['A','C','T'],V:['A','C','G'],N:['A','C','G','T']};
+function ppiTmPlain(seq){
+  var n = seq.length; if (n < 2) return NaN;
+  var dh = PPI_IN_H[seq.charAt(0)] + PPI_IN_H[seq.charAt(n-1)];
+  var ds = PPI_IN_S[seq.charAt(0)] + PPI_IN_S[seq.charAt(n-1)];
+  for (var j = 0; j < n - 1; j++) { var nn = seq.substr(j,2); if (PPI_NN_H[nn] === undefined) return NaN; dh += PPI_NN_H[nn]; ds += PPI_NN_S[nn]; }
+  if (n >= 2) { var mm = {A:'T',T:'A',G:'C',C:'G'}, rc = ''; for (var i=n-1;i>=0;i--) rc += mm[seq.charAt(i)]; if (seq === rc) ds += -1.4; }
+  var dv = Math.max(1.5, 0.25);  /* Na50 / Mg1.5 / dNTP0.25，与 cons_primer 默认一致 */
+  var mono = (50 + 120*Math.sqrt(dv - 0.25)) / 1000;
+  ds += 1.009465 * 0.368 * (n-1) * Math.log(mono);
+  var ct = 50e-9/4;  /* 寡核苷酸 50 nM */
+  return (dh*1000) / (ds + 1.987*Math.log(ct)) - 273.15;
+}
+function ppiTmOf(pat){
+  var seq = String(pat||'').toUpperCase(); if (!seq) return null;
+  var sets = [], total = 1;
+  for (var i=0;i<seq.length;i++){ var b=PPI_BASES[seq.charAt(i)]; if(!b) return null; sets.push(b); total*=b.length; if(total>4096) break; }
+  if (total>4096){ var s=seq.replace(/[^ACGT]/g,''); return isFinite(ppiTmPlain(s))?ppiTmPlain(s):null; }
+  var sum=0, c=0;
+  function walk(k, cur){ if(k>=sets.length){ var t=ppiTmPlain(cur); if(isFinite(t)){sum+=t;c++;} return; }
+    for(var q=0;q<sets[k].length;q++) walk(k+1, cur+sets[k][q]); }
+  walk(0,'');
+  return c ? sum/c : null;
+}
+function ppiGcOf(pat){
+  var s=String(pat||'').toUpperCase().replace(/[^ACGT]/g,''); if(!s) return null;
+  var gc=0; for(var i=0;i<s.length;i++) if(s.charAt(i)==='G'||s.charAt(i)==='C') gc++;
+  return gc/s.length*100;
+}
+/* 合成列也要有 Tm：网页/报告统一按 F_引物/R_引物/P_探针 序列补 F/R/P_Tm */
+var PPI_SYNTH_COLS = ['F_引物','R_引物','P_探针','F_长度','R_长度','P_长度','F_Tm','R_Tm','P_Tm','F_GC%','R_GC%','P_GC%'];
+function fillSynthStats(mp, st, cols){
+  var byRole = { f:'', p:'', r:'' };
+  (st.entries || []).forEach(function(e){ if (e.role) byRole[e.role] = e.seq; });
+  function has(k){ return mp[k] != null && String(mp[k]).trim() !== '' && String(mp[k]).trim() !== '-' && String(mp[k]).trim() !== '—'; }
+  /* 序列：CSV 原值优先，缺失时从 entries 兜底（手工录入走这里） */
+  if (!has('F_引物')) mp['F_引物'] = byRole.f;
+  if (!has('R_引物')) mp['R_引物'] = byRole.r;
+  if (!has('P_探针')) mp['P_探针'] = byRole.p;
+  [['F','f','F_引物'],['R','r','R_引物'],['P','p','P_探针']].forEach(function(q){
+    var s = byRole[q[1]] || String(mp[q[2]] || '').replace(/[^ACGTacgtRYKMSWBDHVNrykmswbdhvn]/g, '');
+    var kLen = q[0]+'_长度', kTm = q[0]+'_Tm', kGc = q[0]+'_GC%';
+    if (cols.indexOf(kLen) >= 0 && !has(kLen)) mp[kLen] = s.length || '-';
+    if (cols.indexOf(kGc) >= 0 && !has(kGc)) { var g = ppiGcOf(s); mp[kGc] = g == null ? '-' : g.toFixed(2); }
+    if (cols.indexOf(kTm) >= 0 && !has(kTm)) { var t = ppiTmOf(s); mp[kTm] = t == null ? '-' : t.toFixed(2); }
+  });
+}
+/* 空单元格统一显示 -（去掉位置/覆盖后仍缺信息的列） */
+function dashEmpty(mp, head){ head.forEach(function(h){ if (mp[h] == null || String(mp[h]).trim() === '') mp[h] = '-'; }); }
+function poolPrimerTables(){
+  /* 单组合评估：一行一个靶标，列出 F/R/P 序列与算出来的 Tm / GC% */
+  var head = ['组合','靶标','F_引物','F_Tm','F_GC%','R_引物','R_Tm','R_GC%','P_探针','P_Tm','P_GC%'];
+  var rows = [], fasta = [];
+  function stats(seq){
+    if (!seq) return ['-', '-'];
+    var t = ppiTmOf(seq), g = ppiGcOf(seq);
+    return [t == null ? '-' : t.toFixed(2), g == null ? '-' : g.toFixed(2)];
+  }
+  ((POOL && POOL.groups) || []).forEach(function(g){
+    g.targets.forEach(function(t, ti){
+      var st = (t.sets && t.sets[0]) || {}, byRole = {};
+      (st.entries || []).forEach(function(e){ byRole[e.role] = e; });
+      var f = byRole.f, r = byRole.r, p = byRole.p;
+      var fs = f ? f.seq : '', rs = r ? r.seq : '', ps = p ? p.seq : '';
+      var ft = stats(fs), rt = stats(rs), pt = stats(ps);
+      rows.push({ '组合': g.name, '靶标': t.name || ('靶标' + (ti + 1)),
+        'F_引物': fs || '-', 'F_Tm': ft[0], 'F_GC%': ft[1],
+        'R_引物': rs || '-', 'R_Tm': rt[0], 'R_GC%': rt[1],
+        'P_探针': ps || '-', 'P_Tm': pt[0], 'P_GC%': pt[1] });
+      (st.entries || []).forEach(function(e){
+        fasta.push('>' + g.name + '|' + (t.name || ('靶标' + (ti + 1))) + '|' + (e.role || '').toUpperCase() + '|' + e.id + '\n' + e.seq);
+      });
+    });
+  });
+  function tsvOf(list){
+    return [head.join('\t')].concat(list.map(function(mp){
+      return head.map(function(h){ return String(mp[h] == null ? '' : mp[h]); }).join('\t');
+    })).join('\n');
+  }
+  return { head: head, rows: rows, tsv: tsvOf(rows),
+           rowTsv: rows.map(function(mp){ return tsvOf([mp]); }),
+           fasta: fasta.join('\n') };
+}
+function kitPrimerTables(limit){
+  var metas = (state.groupsMeta || []).slice();
+  if (limit) metas = metas.slice(0, limit);
+  var out = { cols: [], head: [], rows: [], tsv: '', fasta: '', rowTsv: [], groups: [] };
+  if (!metas.length) return out;
+  /* 核心列固定在 base，CSV 其余列追加在后；手工录入也能拿到引探/Tm/GC */
+  var base = PPI_SYNTH_COLS.slice();
+  metas.forEach(function(m){ (m.setList || []).forEach(function(st){ (st.meta || []).forEach(function(col){
+    if (col.h && !dropComboCol(col.h) && out.cols.indexOf(col.h) < 0 && base.indexOf(col.h) < 0) out.cols.push(col.h);
+  }); }); });
+  var cols = base.concat(out.cols);
+  var maps = [], fasta = [];
+  metas.forEach(function(m, gi){
+    var sets = m.setList || [];
+    out.groups.push({ rank: gi + 1, label: m.name, start: maps.length, n: sets.length });
+    sets.forEach(function(st, si){
+      var mp = {};
+      (st.meta || []).forEach(function(col){ mp[col.h] = col.v; });
+      mp['序号'] = gi + 1;
+      mp['组合'] = m.name;
+      mp['套名'] = st.name || ('套' + (si + 1));
+      /* CSV 已有值保留；缺失的从 entries 兜底并算 Tm/GC */
+      fillSynthStats(mp, st, cols);
+      dashEmpty(mp, cols);
+      maps.push(mp);
+      (st.entries || []).forEach(function(e){
+        fasta.push('>' + m.name + '|' + mp['套名'] + '|' + (e.role || '').toUpperCase() + '|' + e.id + '\n' + e.seq);
+      });
+    });
+  });
+  out.rows = maps;
+  out.head = ['序号','组合','套名'].concat(cols);
+  function tsvOf(list){
+    return [out.head.join('\t')].concat(list.map(function(mp){
+      return out.head.map(function(h){ return String(mp[h] == null ? '' : mp[h]); }).join('\t');
+    })).join('\n');
+  }
+  out.tsv = tsvOf(maps);
+  out.rowTsv = maps.map(function(mp){ return tsvOf([mp]); });
+  out.fasta = fasta.join('\n');
+  return out;
+}
+function copyText(text, okMsg){
+  function done(){ flash(okMsg || '已复制到剪贴板', 'ok'); }
+  function fallback(){
+    var ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); done(); }
+    catch (e) { flash('复制失败，请改用导出功能', 'err'); }
+    document.body.removeChild(ta);
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(done, fallback);
+  } else fallback();
+}
+function renderBestPair(){
+  var host = $('poolBestHost'); if (!host) return;
+  var t = poolPrimerTables();
+  if (!t.rows.length) { host.innerHTML = ''; host._best = null; return; }
+  var head = t.head.map(function(h){ return '<th>' + escR(h) + '</th>'; }).join('') + '<th>操作</th>';
+  var body = t.rows.map(function(mp, i){
+    return '<tr>' + t.head.map(function(h){ return '<td class="mono">' + escR(mp[h]) + '</td>'; }).join('')
+      + '<td><button class="btn-ghost" data-bestrow="' + i + '" style="padding:3px 8px;font-size:11px">复制本靶标</button></td></tr>';
+  }).join('');
+  host.innerHTML = '<div class="bestpair"><div class="bestpairhd">'
+    + '<b>各组合 · 引物探针清单</b><span class="loadmore-note">组合 → 靶标，每个靶标一组 F/R/P；Tm / GC% 由序列计算，缺失显示 -</span>'
+    + '<span class="sp"></span>'
+    + '<button class="btn-ghost" data-bestcopy="tsv" style="padding:4px 10px;font-size:12px">复制整表（TSV）</button>'
+    + '<button class="btn-ghost" data-bestcopy="fa" style="padding:4px 10px;font-size:12px">复制 FASTA</button></div>'
+    + '<div class="tbl-wrap"><table class="mini"><thead><tr>' + head + '</tr></thead><tbody>' + body + '</tbody></table></div></div>';
+  host._best = t;
+}
+$('poolGroups').addEventListener('click', function(e){
+  var t = e.target && e.target.closest ? e.target.closest('[data-bestcopy],[data-bestrow]') : null;
+  if (!t) return;
+  var host = $('poolBestHost');
+  if (!host || !host._best) return;
+  var b = t.getAttribute('data-bestcopy'), r = t.getAttribute('data-bestrow');
+  if (b === 'tsv') copyText(host._best.tsv, '已复制组合引物探针整表（TSV）');
+  else if (b === 'fa') copyText(host._best.fasta, '已复制组合引物探针 FASTA');
+  else if (r != null) copyText(host._best.rowTsv[parseInt(r, 10)], '已复制该靶标引物探针（TSV）');
+});
+function renderPoolResults(){
+  $('poolCard').classList.remove('hidden');
+  $('resultCard').classList.add('hidden');
+  var host = $('poolGroups'); if (!host) return;
+  var html = '<div id="poolBestHost"></div>';
+  POOL.groups.forEach(function(g, gi){
+    var kpis = '<div class="kpi"><div class="v">' + g.targets.length + '</div><div class="t">靶标数</div></div>'
+      + '<div class="kpi"><div class="v">' + g.entries.length + '</div><div class="t">引探条数</div></div>'
+      + '<div class="kpi"><div class="v">' + g.rows.length + '</div><div class="t">超阈值配对</div></div>'
+      + '<div class="kpi r-high"><div class="v">' + g.nHigh + '</div><div class="t">高风险配对</div></div>'
+      + '<div class="kpi"><div class="v">' + (g.rows.length ? g.rows[0].log.toFixed(2) : '—') + '</div><div class="t">最高 log10</div></div>';
+    var body = g.rows.slice(0, 500).map(function(r, i){
+      return '<tr><td class="mono">' + (i + 1) + '</td><td>' + esc(r.id1) + '</td><td>' + esc(r.id2) + '</td>'
+        + '<td class="mono">' + esc(r.sub || '—') + '</td><td class="mono">' + r.len + '</td>'
+        + '<td class="mono">' + r.badness.toFixed(2) + '</td><td class="mono">' + pairLogText(r) + '</td>'
+        + '<td><span class="badge ' + (TAGCLS[r.tag] || 'none') + '">' + r.tag + '</span></td></tr>';
+    }).join('');
+    html += '<div class="poolgrp" data-gi="' + gi + '">'
+      + '<div class="poolgrphd"><b>组合 ' + (gi + 1) + ' · ' + esc(g.name) + '</b>'
+      + '<span class="loadmore-note">' + g.targets.length + ' 个靶标 · ' + g.entries.length + ' 条引探 · ' + g.rows.length + ' 对超阈值</span></div>'
+      + '<div class="kpis">' + kpis + '</div>'
+      + (g.rows.length
+        ? '<div class="tbl-wrap"><table class="mini"><thead><tr><th class="no-sort">#</th><th>Primer_1</th><th>Primer_2</th>'
+          + '<th>sub_rev</th><th>len</th><th>badness</th><th>log10</th><th>风险</th></tr></thead><tbody>' + body + '</tbody></table></div>'
+          + (g.rows.length > 500 ? '<div class="loadmore-note">仅列出前 500 条（共 ' + g.rows.length + ' 条）。</div>' : '')
+        : '<div class="loadmore-note">该组合没有超过阈值的干扰对 🎉</div>')
+      + '</div>';
+  });
+  host.innerHTML = html;
+  renderBestPair();
+}
+/* 组合内全部两两配对（不过滤阈值，含 0 值），按 log10 从大到小 */
+function allPairsOf(c){
+  var o = {};
+  for (var k in POOL.opts) if (Object.prototype.hasOwnProperty.call(POOL.opts, k)) o[k] = POOL.opts[k];
+  o.keepAll = true;
+  return ALGO.computeAll(c.entries, o);
+}
+function pairLogText(r){ return r.log === -Infinity || !isFinite(r.log) ? '—' : r.log.toFixed(4); }
+function poolDetailHtml(gi, i){
+  var g = POOL.groups[gi], c = g && g.combos[i]; if (!c) return '';
+  var rows = allPairsOf(c);
+  var total = c.entries.length * (c.entries.length - 1) / 2;
+  var head = '<div class="detailhd">第 ' + (i + 1) + ' 名组合 · 全部两两干扰值（' + esc(c.label) + '）'
+    + '<span class="loadmore-note">共 ' + rows.length + ' / ' + total + ' 对 · 含未超阈值（无互补显示 —） · 按 log10 从大到小</span></div>';
+  if (!rows.length) return '<div class="detailsub">' + head + '<div class="loadmore-note">无配对</div></div>';
+  var body = rows.map(function(r, k){
+    return '<tr><td class="mono">' + (k + 1) + '</td><td>' + esc(r.id1) + '</td><td>' + esc(r.id2) + '</td>'
+      + '<td class="mono">' + esc(r.sub || '—') + '</td>'
+      + '<td class="mono">' + r.len + '</td><td class="mono">' + r.badness.toFixed(2) + '</td>'
+      + '<td class="mono">' + pairLogText(r) + '</td>'
+      + '<td><span class="badge ' + (TAGCLS[r.tag] || 'none') + '">' + r.tag + '</span></td></tr>';
+  }).join('');
+  return '<div class="detailsub">' + head + '<div class="tbl-wrap"><table class="mini"><thead><tr>'
+    + '<th>#</th><th>Primer_1</th><th>Primer_2</th><th>sub_rev</th><th>len</th><th>badness</th><th>log10</th><th>风险</th>'
+    + '</tr></thead><tbody>' + body + '</tbody></table></div></div>';
+}
+
+// ---------- 计算：优先 Web Worker，失败（如 file:// 下被拦截）自动降级主线程 ----------
+var __worker = null, __doneFlag = false, __finishing = false;
+function finishCalc(rows){
+  if (__finishing) return;
+  __finishing = true;
+  if (__worker) { __worker.terminate(); __worker = null; }
+  $('btnCalc').disabled = false;
+  $('progressBox').style.display = 'none';
+  state.rows = rows;
+  state.sortKey = 'badness'; state.sortDir = -1; state.shown = 500;
+  renderResults();
+  setTimeout(function(){ __finishing = false; }, 0);
+}
+function mainCompute(entries, opts){
+  setTimeout(function(){
+    try {
+      var rows = ALGO.computeAll(entries, opts, setProgress);
+      finishCalc(rows);
+    } catch(e) {
+      $('btnCalc').disabled = false;
+      $('progressBox').style.display = 'none';
+      flash('计算出错：' + e.message, 'err');
+    }
+  }, 30);
+}
+function startCompute(entries, opts){
+  __doneFlag = false;
+  if (__worker) { __worker.terminate(); __worker = null; }
+  try {
+    var algoSrc = $('algo-src').textContent;
+    var glue = '\nself.onmessage=function(e){var d=e.data;' +
+      'var rows=computeAll(d.entries,d.opts,function(done,total){self.postMessage({type:"progress",done:done,total:total});});' +
+      'self.postMessage({type:"done",rows:rows});};';
+    var blob = new Blob([algoSrc + glue], { type: 'application/javascript' });
+    var w = new Worker(URL.createObjectURL(blob));
+    w.onmessage = function(ev){
+      var d = ev.data;
+      if (d.type === 'progress') setProgress(d.done, d.total);
+      else if (d.type === 'done') { __doneFlag = true; finishCalc(d.rows); }
+    };
+    w.onerror = function(){
+      if (!__doneFlag) { __worker = null; mainCompute(entries, opts); }  // Worker 不可用时降级
+    };
+    __worker = w;
+    w.postMessage({ entries: entries, opts: opts });
+  } catch(e) {
+    __worker = null;
+    mainCompute(entries, opts);
+  }
+}
+$('btnCalc').addEventListener('click', runCalc);
+$('kitList').addEventListener('keydown', function(e){ if (e.ctrlKey && e.key === 'Enter') runCalc(); });
+if (!kits.length) kits.push(newKit());
+if (!pools.length) pools.push(newPool());
+renderKits();
+renderPool();
+state.mode = 'pool';   /* 默认：单组合评估 */
+[].forEach.call(document.querySelectorAll('input[name="ppiMode"]'), function(r){
+  r.addEventListener('change', function(){
+    state.mode = this.value;
+    $('kitPane').style.display = state.mode === 'kit' ? '' : 'none';
+    $('poolPane').style.display = state.mode === 'pool' ? '' : 'none';
+    $('resultCard').classList.add('hidden');
+    $('poolCard').classList.add('hidden');
+    $('bestPairCard').innerHTML = ''; $('bestPairCard')._best = null;
+  });
+});
+
+function setProgress(done, total){
+  $('progressBar').style.width = total ? Math.min(100, done / total * 100).toFixed(1) + '%' : '0%';
+  $('progressText').textContent = done + ' / ' + total + ' 对';
+}
+
+// ---------- 序列清单 ----------
+function renderSeqList(seqs){
+  var html = '<table><thead><tr><th>#</th><th>序列名</th><th>序列 (5\'→3\')</th><th>长度</th><th>GC%</th></tr></thead><tbody>';
+  for (var i = 0; i < seqs.length; i++) {
+    var s = seqs[i].seq;
+    var gc = 0; for (var c = 0; c < s.length; c++) if (s[c]==='G'||s[c]==='C') gc++;
+    html += '<tr><td>' + (i+1) + '</td><td>' + esc(seqs[i].id) + '</td><td class="mono">' + esc(s) + '</td><td>' + s.length + '</td><td>' + (s.length?(gc/s.length*100).toFixed(1):'0.0') + '</td></tr>';
+  }
+  html += '</tbody></table>';
+  $('seqList').innerHTML = html;
+  $('seqList').style.display = 'block';
+}
+
+// ---------- 结果渲染 ----------
+var TAGCLS = { '高风险':'high', '中风险':'mid', '低风险':'low' };
+function currentFiltered(){
+  var risk = $('fltRisk').value, minLen = parseInt($('fltLen').value, 10) || 0;
+  var kw = $('fltSearch').value.trim().toUpperCase();
+  var rows = state.rows.filter(function(r){
+    if (risk && r.tag !== risk) return false;
+    if (r.len < minLen) return false;
+    if (kw && r.id1.toUpperCase().indexOf(kw) < 0 && r.id2.toUpperCase().indexOf(kw) < 0 &&
+             r.p1.indexOf(kw) < 0 && r.p2.indexOf(kw) < 0 && r.sub.indexOf(kw) < 0) return false;
+    return true;
+  });
+  var k = state.sortKey, dir = state.sortDir;
+  if (k) rows = rows.slice().sort(function(a,b){
+    var va = a[k], vb = b[k];
+    if (typeof va === 'string') { va = va.toUpperCase(); vb = String(vb).toUpperCase(); }
+    return (va < vb ? -1 : va > vb ? 1 : 0) * dir;
+  });
+  return rows;
+}
+function renderResults(){
+  var rows = state.rows;
+  $('resultCard').classList.remove('hidden');
+  var nH=0,nM=0,nL=0,maxLog=0,maxLen=0;
+  for (var i=0;i<rows.length;i++){
+    if (rows[i].tag==='高风险') nH++; else if (rows[i].tag==='中风险') nM++; else nL++;
+    if (rows[i].log > maxLog) maxLog = rows[i].log;
+    if (rows[i].len > maxLen) maxLen = rows[i].len;
+  }
+  var np = state.lastParse ? state.lastParse.seqs.length : 0;
+  var meta = state.groupsMeta || [];
+  var pairs = meta.length ? meta.reduce(function(a, m){ return a + m.pairs; }, 0) : np*(np-1)/2;
+  $('kpis').innerHTML =
+    '<div class="kpi"><div class="v">'+np+'</div><div class="t">输入序列数</div></div>'+
+    '<div class="kpi"><div class="v">'+pairs+'</div><div class="t">两两组合对数</div></div>'+
+    '<div class="kpi"><div class="v">'+rows.length+'</div><div class="t">输出干扰对（badness&gt;阈值）</div></div>'+
+    '<div class="kpi r-high"><div class="v">'+nH+'</div><div class="t">高风险对</div></div>'+
+    '<div class="kpi r-mid"><div class="v">'+nM+'</div><div class="t">中风险对</div></div>'+
+    '<div class="kpi r-low"><div class="v">'+nL+'</div><div class="t">低风险对</div></div>'+
+    '<div class="kpi"><div class="v">'+maxLog.toFixed(4)+'</div><div class="t">最高 log10(badness)</div></div>'+
+    '<div class="kpi"><div class="v">'+maxLen+' bp</div><div class="t">最长反向互补匹配</div></div>';
+  var gsHtml = '';
+  if (meta.length) {
+    gsHtml = '<div class="gshead">按组合汇总（每套组合分别比较，不跨组合）</div>' + meta.map(function(m){
+      var h = 0, md = 0, lw = 0, mx = 0;
+      m.rows.forEach(function(r){
+        if (r.tag === '高风险') h++; else if (r.tag === '中风险') md++; else lw++;
+        if (r.log > mx) mx = r.log;
+      });
+      var vd = h ? ['存在高风险', 'high'] : (md ? ['需关注', 'mid'] : ['可用', 'low']);
+      return '<div class="gsum"><div class="gh"><b>' + esc(m.name) + '</b>'
+        + '<span>' + (m.sets ? (m.sets + ' 套 · ') : '') + m.n + ' 条 · ' + m.pairs + ' 对</span></div>'
+        + '<div class="gv"><span class="badge high">高 ' + h + '</span>'
+        + '<span class="badge mid">中 ' + md + '</span>'
+        + '<span class="badge low">低 ' + lw + '</span></div>'
+        + '<div class="gm">最高 log10 ' + (m.rows.length ? mx.toFixed(2) : '—')
+        + ' · <b class="' + vd[1] + '">' + vd[0] + '</b></div></div>';
+    }).join('');
+  }
+  $('grpSummary').innerHTML = gsHtml;
+  drawHist(rows);
+  renderTable();
+}
+function renderTable(){
+  var rows = currentFiltered();
+  $('fltCnt').textContent = '显示 ' + Math.min(rows.length, state.shown) + ' / ' + rows.length + ' 条（共 ' + state.rows.length + ' 条结果）';
+  var body = $('resultBody');
+  var html = '';
+  var lim = Math.min(rows.length, state.shown);
+  for (var i = 0; i < lim; i++) {
+    var r = rows[i];
+    html += '<tr class="main" data-idx="' + i + '">' +
+      '<td>' + (i+1) + '</td>' +
+      '<td class="mono">' + esc(r.grp || '') + '</td>' +
+      '<td><b>' + esc(r.id1) + '</b><div class="seq">' + esc(r.p1) + '</div></td>' +
+      '<td><b>' + esc(r.id2) + '</b><div class="seq">' + esc(r.p2) + '</div></td>' +
+      '<td class="mono">' + esc(r.sub) + '</td>' +
+      '<td class="mono">' + r.len + '</td>' +
+      '<td class="mono">' + r.d1 + '</td>' +
+      '<td class="mono">' + r.d2 + '</td>' +
+      '<td class="mono"><b>' + r.badness.toFixed(2) + '</b></td>' +
+      '<td class="mono">' + r.log.toFixed(4) + '</td>' +
+      '<td><span class="badge ' + (TAGCLS[r.tag]||'none') + '">' + r.tag + '</span></td>' +
+      '</tr>';
+  }
+  body.innerHTML = html;
+  var more = $('moreBox');
+  if (rows.length > state.shown) more.innerHTML = '<button id="btnMore">加载更多（已显示 ' + state.shown + ' / ' + rows.length + '）</button>';
+  else more.innerHTML = '';
+  var bm = $('btnMore');
+  if (bm) bm.addEventListener('click', function(){ state.shown += 1000; renderTable(); });
+}
+$('resultBody').addEventListener('click', function(ev){
+  var tr = ev.target.closest('tr.main');
+  if (!tr) return;
+  var next = tr.nextElementSibling;
+  if (next && next.classList.contains('detail')) { next.remove(); return; }
+  var rows = currentFiltered();
+  var r = rows[parseInt(tr.getAttribute('data-idx'), 10)];
+  if (!r) return;
+  var det = document.createElement('tr');
+  det.className = 'detail';
+  det.innerHTML = '<td colspan="10">' + renderDimer(r) + '</td>';
+  tr.after(det);
+});
+
+// ---------- 二聚体比对图 ----------
+// 下游引物按"自身序列逆序"（3' 端在左）展示，碱基为引物2真实碱基，与引物1互补配对；
+// 5'/3' 标签紧贴各自序列，行首缩进仅为对齐退火区（缩进部分 = 未配对悬垂）。
+function renderDimer(r){
+  var F = r.p1, P2 = r.p2;
+  var RC = ALGO.revcomp(P2);             // 反向互补链：与 F 做 LCS 的基准（错配判定）
+  var revP2 = ALGO.compDisplay(RC);      // 引物2 自身碱基逆序（comp(RC) = 逆序的原引物）
+  var segStartF = r.endI - r.len;        // 匹配区在 F 中的 0-based 起点
+  var segStartR = r.d2;                  // 匹配区在逆序展示链中的 0-based 起点（到引物2 3' 端距离）
+  var S = Math.max(segStartF, segStartR);
+  var padF = S - segStartF, padR = S - segStartR;
+  function pad(n){ var s=''; for(var i=0;i<n;i++) s+=' '; return s; }
+  // line1: 引物1（5'→3'），标签紧贴序列（mismatch 数组语义：true=匹配，false=错配）
+  var l1 = pad(padF) + '<span class="lbl">5\'-</span>' + '<span class="dim">' + esc(F.substring(0, segStartF)) + '</span><span class="seg">';
+  for (var t = 0; t < r.len; t++) {
+    l1 += (r.mismatch[t] ? esc(r.sub[t]) : '<span class="m">' + esc(r.sub[t]) + '</span>');
+  }
+  l1 += '</span><span class="dim">' + esc(F.substring(r.endI)) + '</span><span class="lbl">-3\'</span>';
+  // line2: 配对标记 —— 完全匹配 = 蓝 |；G-T / A-G 摆动配对 = 红 |；其它错配 = 空格（占位对齐）
+  var l2 = pad(S + 3);
+  for (var t2 = 0; t2 < r.len; t2++) {
+    if (r.mismatch[t2]) { l2 += '<span style="color:#7fb3d8">|</span>'; continue; }
+    var tb = r.sub.charAt(t2), bb = revP2.charAt(segStartR + t2);
+    if ((tb === 'G' && bb === 'T') || (tb === 'T' && bb === 'G') ||
+        (tb === 'A' && bb === 'G') || (tb === 'G' && bb === 'A')) {
+      l2 += '<span class="gt" style="color:#c0392b;font-weight:bold">|</span>';
+    } else {
+      l2 += ' ';
+    }
+  }
+  // line3: 引物2 逆序（3'→5'，自身碱基），标签紧贴序列
+  var l3 = pad(padR) + '<span class="lbl">3\'-</span>' + '<span class="dim">' + esc(revP2.substring(0, segStartR)) + '</span><span class="seg">';
+  for (var t3 = 0; t3 < r.len; t3++) {
+    var b = revP2.charAt(segStartR + t3);
+    l3 += (r.mismatch[t3] ? esc(b) : '<span class="m">' + esc(b) + '</span>');
+  }
+  l3 += '</span><span class="dim">' + esc(revP2.substring(segStartR + r.len)) + '</span><span class="lbl">-5\'</span>';
+  var mmN = 0; for (var m = 0; m < r.mismatch.length; m++) if (!r.mismatch[m]) mmN++;
+  var info = '<div class="dimerinfo">' +
+    '<b>' + esc(r.id1) + '</b>（5\'→3\'）与 <b>' + esc(r.id2) + '</b>（下方为其自身序列按 3\'→5\' <b>逆序</b>展示，碱基与引物1互补配对）形成 ' + r.len + ' bp 反向互补区' +
+    (mmN ? '，含 <b style="color:#c0392b">' + mmN + ' 个错配</b>' : '，完全匹配') +
+    '；d1=' + r.d1 + '（匹配区到引物1 3\'端距离），d2=' + r.d2 + '（匹配区到引物2 3\'端距离），末端权重 P=' + r.P +
+    '；badness = ' + r.P + ' × 2<sup>' + r.len + '</sup> ÷ (' + (r.d1+1) + ' × ' + (r.d2+1) + ') = <b>' + r.badness.toFixed(2) + '</b>' +
+    '</div>';
+  return '<div class="dimer">' + l1 + '\n' + l2 + '\n' + l3 + '</div>' + info;
+}
+
+// ---------- 分布直方图 ----------
+function drawHist(rows){
+  var cv = $('histChart');
+  var w = cv.clientWidth || cv.parentNode.clientWidth - 28;
+  cv.width = w * (window.devicePixelRatio || 1);
+  cv.style.width = w + 'px';
+  var ctx = cv.getContext('2d');
+  var dpr = window.devicePixelRatio || 1;
+  ctx.scale(dpr, dpr);
+  var H = 120; cv.height = H * dpr; cv.style.height = H + 'px';
+  ctx.clearRect(0, 0, w, H);
+  var buckets = [
+    { label: '< 2', min: -Infinity, max: 2, color: '#95c9a8' },
+    { label: '2 ~ 3', min: 2, max: 3, color: '#27ae60' },
+    { label: '3 ~ 3.5', min: 3, max: 3.5, color: '#f39c12' },
+    { label: '≥ 3.5（高风险）', min: 3.5, max: Infinity, color: '#e74c3c' }
+  ];
+  var cnt = buckets.map(function(){ return 0; });
+  for (var i = 0; i < rows.length; i++) {
+    var v = rows[i].log;
+    for (var b = 0; b < buckets.length; b++) {
+      if (v >= buckets[b].min && v < buckets[b].max) { cnt[b]++; break; }
+    }
+  }
+  var maxC = Math.max.apply(null, cnt.concat([1]));
+  var padL = 34, padB = 26, padT = 10;
+  var bw = (w - padL - 10) / buckets.length;
+  ctx.font = '11px "Microsoft YaHei"';
+  for (var g = 0; g <= 4; g++) {
+    var gy = padT + (H - padT - padB) * (1 - g / 4);
+    ctx.strokeStyle = '#e8eef4'; ctx.beginPath();
+    ctx.moveTo(padL, gy); ctx.lineTo(w - 6, gy); ctx.stroke();
+    ctx.fillStyle = '#9fb0c4'; ctx.textAlign = 'right';
+    ctx.fillText(String(Math.round(maxC * g / 4)), padL - 5, gy + 4);
+  }
+  for (var k = 0; k < buckets.length; k++) {
+    var h = (H - padT - padB) * cnt[k] / maxC;
+    var x = padL + bw * k + bw * 0.18;
+    ctx.fillStyle = buckets[k].color;
+    var y = H - padB - h;
+    ctx.beginPath();
+    var rw = bw * 0.64, rr = 4;
+    if (h > rr) { ctx.moveTo(x, y + h); ctx.lineTo(x, y + rr); ctx.quadraticCurveTo(x, y, x + rr, y); ctx.lineTo(x + rw - rr, y); ctx.quadraticCurveTo(x + rw, y, x + rw, y + rr); ctx.lineTo(x + rw, y + h); ctx.closePath(); ctx.fill(); }
+    else if (h > 0) { ctx.fillRect(x, y, rw, h); }
+    ctx.fillStyle = '#243447'; ctx.textAlign = 'center';
+    ctx.fillText(String(cnt[k]), x + rw / 2, y - 4);
+    ctx.fillStyle = '#7a8aa0';
+    ctx.fillText(buckets[k].label, x + rw / 2, H - 8);
+  }
+}
+
+// ---------- 排序 / 筛选 ----------
+document.querySelectorAll('#resultTable thead th[data-k]').forEach(function(th){
+  th.addEventListener('click', function(){
+    var k = th.getAttribute('data-k');
+    if (state.sortKey === k) state.sortDir *= -1;
+    else { state.sortKey = k; state.sortDir = (k === 'id1' || k === 'id2' || k === 'tag') ? 1 : -1; }
+    renderTable();
+  });
+});
+['fltRisk','fltLen'].forEach(function(id){ $(id).addEventListener('change', function(){ state.shown = 500; renderTable(); }); });
+$('fltSearch').addEventListener('input', function(){ state.shown = 500; renderTable(); });
+
+// ---------- 导出 ----------
+function buildTSV(){
+  var head = 'Primer_1\tPrimer_2\tsub_rev\trev.len\trev.d1\trev.d2\tbadness\tPrimer_1.id\tPrimer_2.id\tlog10(badness)\t风险等级\n';
+  var lines = state.rows.map(function(r){
+    return [r.p1, r.p2, r.sub, r.len, r.d1, r.d2, r.badness.toFixed(2), r.id1, r.id2, r.log.toFixed(4), r.tag].join('\t');
+  });
+  return head + lines.join('\n') + (lines.length ? '\n' : '');
+}
+
+/* ---- 导出真正的 .xlsx ----
+   旧版导出的是「制表符分隔文本、扩展名却写 .xls」：Excel 按 xls(BIFF) 解析会失败，
+   整行挤在一格 —— 就是「打开没有分列」。这里改成生成标准 OOXML：
+   ZIP(store 模式) 打包 5 个部件，单元格分 inlineStr / 数值两种类型，
+   中文、长序列、数值都能正常分列，双击无「格式与扩展名不符」警告。 */
+var XLSX_COL_HEAD = ['Primer_1', 'Primer_2', 'sub_rev', 'rev.len', 'rev.d1', 'rev.d2',
+                     'badness', 'Primer_1.id', 'Primer_2.id', 'log10(badness)', '风险等级'];
+var XLSX_COL_WIDTH = [34, 34, 34, 9, 9, 9, 11, 13, 13, 15, 10];
+
+var _CRC_TABLE = (function(){
+  var t = new Uint32Array(256), c, n, k;
+  for (n = 0; n < 256; n++) {
+    c = n;
+    for (k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+    t[n] = c >>> 0;
+  }
+  return t;
+})();
+function crc32(bytes){
+  var crc = 0xFFFFFFFF;
+  for (var i = 0; i < bytes.length; i++) crc = (crc >>> 8) ^ _CRC_TABLE[(crc ^ bytes[i]) & 0xFF];
+  return (crc ^ 0xFFFFFFFF) >>> 0;
+}
+/* 手写 UTF-8 编码：不依赖 TextEncoder，jsdom / 老环境里也能跑 */
+function utf8Bytes(str){
+  var s = String(str), out = [], i, c, c2, cp;
+  for (i = 0; i < s.length; i++) {
+    c = s.charCodeAt(i);
+    if (c < 0x80) out.push(c);
+    else if (c < 0x800) out.push(0xC0 | (c >> 6), 0x80 | (c & 63));
+    else if (c >= 0xD800 && c <= 0xDBFF) {
+      c2 = s.charCodeAt(++i);
+      cp = 0x10000 + ((c - 0xD800) << 10) + (c2 - 0xDC00);
+      out.push(0xF0 | (cp >> 18), 0x80 | ((cp >> 12) & 63), 0x80 | ((cp >> 6) & 63), 0x80 | (cp & 63));
+    } else out.push(0xE0 | (c >> 12), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63));
+  }
+  return new Uint8Array(out);
+}
+/* ZIP（store 模式，不压缩）—— xlsx 允许未压缩条目，省掉引入压缩库 */
+function zipStore(files){
+  var parts = [], central = [], offset = 0, i, cdSize = 0;
+  for (i = 0; i < files.length; i++) {
+    var name = utf8Bytes(files[i].name), data = files[i].data, crc = crc32(data);
+    var lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true);
+    lh.setUint16(4, 20, true);        // version needed
+    lh.setUint16(6, 0x0800, true);    // flags: 文件名为 UTF-8
+    lh.setUint16(8, 0, true);         // method: store
+    lh.setUint16(10, 0, true);        // mod time
+    lh.setUint16(12, 0x2821, true);   // mod date = 2000-01-01（固定值，保证可重现）
+    lh.setUint32(14, crc, true);
+    lh.setUint32(18, data.length, true);
+    lh.setUint32(22, data.length, true);
+    lh.setUint16(26, name.length, true);
+    lh.setUint16(28, 0, true);
+    parts.push(new Uint8Array(lh.buffer), name, data);
+
+    var ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true);
+    ch.setUint16(4, 20, true); ch.setUint16(6, 20, true);
+    ch.setUint16(8, 0x0800, true); ch.setUint16(10, 0, true);
+    ch.setUint16(12, 0, true); ch.setUint16(14, 0x2821, true);
+    ch.setUint32(16, crc, true);
+    ch.setUint32(20, data.length, true); ch.setUint32(24, data.length, true);
+    ch.setUint16(28, name.length, true);
+    ch.setUint32(42, offset, true);   // 本地文件头偏移（30..41 其余字段保持 0）
+    central.push(new Uint8Array(ch.buffer), name);
+    offset += 30 + name.length + data.length;
+  }
+  for (i = 0; i < central.length; i++) cdSize += central[i].length;
+  var eocd = new DataView(new ArrayBuffer(22));
+  eocd.setUint32(0, 0x06054b50, true);
+  eocd.setUint16(8, files.length, true);
+  eocd.setUint16(10, files.length, true);
+  eocd.setUint32(12, cdSize, true);
+  eocd.setUint32(16, offset, true);
+  return new Blob(parts.concat(central, [new Uint8Array(eocd.buffer)]),
+    { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+function xlsxEsc(s){
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&apos;')
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
+}
+function xlsxColName(n){
+  var s = '';
+  while (n > 0) { var m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); }
+  return s;
+}
+function xlsxSheetXml(rows){
+  var cols = XLSX_COL_WIDTH.map(function(w, i){
+    return '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>';
+  }).join('');
+  var out = ['<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
+    '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">',
+    '<sheetViews><sheetView workbookViewId="0">',
+    '<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>',
+    '</sheetView></sheetViews>',
+    '<sheetFormatPr defaultRowHeight="15"/>',
+    '<cols>' + cols + '</cols>',
+    '<sheetData>'];
+  for (var ri = 0; ri < rows.length; ri++) {
+    var cells = [], row = rows[ri] || [];
+    for (var ci = 0; ci < row.length; ci++) {
+      var v = row[ci], ref = xlsxColName(ci + 1) + (ri + 1);
+      if (typeof v === 'number' && isFinite(v)) cells.push('<c r="' + ref + '"><v>' + v + '</v></c>');
+      else if (v !== null && v !== undefined && String(v) !== '')
+        cells.push('<c r="' + ref + '" t="inlineStr"><is><t xml:space="preserve">' + xlsxEsc(v) + '</t></is></c>');
+    }
+    out.push('<row r="' + (ri + 1) + '">' + cells.join('') + '</row>');
+  }
+  out.push('</sheetData></worksheet>');
+  return out.join('');
+}
+function buildXlsxBlob(rows, sheetName){
+  var ct = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+    + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+    + '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+    + '<Default Extension="xml" ContentType="application/xml"/>'
+    + '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
+    + '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
+    + '</Types>';
+  var rels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+    + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+    + '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>'
+    + '</Relationships>';
+  var wb = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+    + '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"'
+    + ' xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+    + '<sheets><sheet name="' + xlsxEsc(sheetName || 'PPI') + '" sheetId="1" r:id="rId1"/></sheets></workbook>';
+  var wbRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+    + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+    + '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'
+    + '</Relationships>';
+  return zipStore([
+    { name: '[Content_Types].xml', data: utf8Bytes(ct) },
+    { name: '_rels/.rels', data: utf8Bytes(rels) },
+    { name: 'xl/workbook.xml', data: utf8Bytes(wb) },
+    { name: 'xl/_rels/workbook.xml.rels', data: utf8Bytes(wbRels) },
+    { name: 'xl/worksheets/sheet1.xml', data: utf8Bytes(xlsxSheetXml(rows)) }
+  ]);
+}
+/* 单元格类型判定：数字照写；「纯数字的字符串」（如 Primer_1.id）也写成数值，
+   否则 Excel 会在这些格左上角挂绿色三角「以文本形式存储的数字」。
+   长度 > 15 的不转，避免大整数被浮点截断。 */
+function xlsxNumOrStr(v){
+  if (typeof v === 'number') return v;
+  if (v === null || v === undefined) return '';
+  var s = String(v).trim();
+  if (/^-?\d+(\.\d+)?$/.test(s) && s.length <= 15) return Number(s);
+  return v;
+}
+function buildExportRows(){
+  var rows = [XLSX_COL_HEAD.slice()];
+  state.rows.forEach(function(r){
+    rows.push([r.p1, r.p2, r.sub, r.len, r.d1, r.d2, r.badness, r.id1, r.id2, r.log, r.tag]
+      .map(xlsxNumOrStr));
+  });
+  return rows;
+}
+$('btnExport').addEventListener('click', function(){
+  if (!state.rows.length) return;
+  var blob = buildXlsxBlob(buildExportRows(), 'PPI');
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'PPI.3EndBadness.' + new Date().toISOString().slice(0, 10) + '.xlsx';
+  a.click();
+  URL.revokeObjectURL(a.href);
+  flash('已导出 ' + state.rows.length + ' 行结果（.xlsx）', 'ok');
+});
+/* ---------- 导出 HTML 报告（主题：实验记录纸，与「多序列引物设计与交叉评估」一致） ---------- */
+function rptTitleText(){
+  var el = $('rptTitle');
+  var t = (el && el.value || '').replace(/\s+/g, ' ').trim();
+  return t || '引物探针干扰分析报告';
+}
+function safeFileName(t){
+  var s = String(t || '报告').replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ').trim();
+  return s.slice(0, 80) || '报告';
+}
+function escR(v){
+  return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+/* 两份报告共用的补充样式：保证单组合 / 多组合报告主题完全一致 */
+var RPT_EXTRA_CSS = '.rp-foot{max-width:1240px;margin:36px auto 0;padding:16px 30px 44px;border-top:1px solid var(--rule);'
+  + 'display:flex;flex-wrap:wrap;gap:6px 22px;color:var(--ink3);font:11.5px/1.7 var(--mono);letter-spacing:.02em}'
+  + '.rp-foot a{color:var(--ink2);text-decoration:underline;text-underline-offset:2px}'
+  + '.rpt-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 6px}'
+  + '.rankrow{cursor:pointer}.rankrow:hover td{background:#EDF2F9}'
+  + '.rankrow .caret{color:var(--ink3);font-size:10px}'
+  + '.rankdetail>td{padding:0!important}.rankdetail .tablewrap{margin:6px 0 14px}'
+  + '.detailsubr{margin-left:22px;border-left:2px solid var(--rule);padding:2px 0 6px 12px}'
+  + '.detailsubr .rphd{font-size:11px;color:var(--ink3)}'
+  + '.rphd{display:flex;flex-wrap:wrap;gap:12px;align-items:baseline;font:600 11px/1.6 var(--sans);color:var(--ink2);margin:8px 0 2px}'
+  + '.rphd span{font:400 10px/1.5 var(--mono);color:var(--ink3)}'
+  + '.bpgrp td{background:#EDF2F9;color:var(--ink2);font-weight:600;white-space:normal!important}'
+  + '.bplist td.bpmerge{background:#EDF2F9;color:var(--ink2);font-weight:600;white-space:normal!important;vertical-align:middle;text-align:center;border-right:1px solid var(--rule);min-width:150px;max-width:210px;line-height:1.5;word-break:break-word}'
+  + '.bplist table.mini{table-width:max-content;min-width:100%}'
+  + '.bplist table.mini th,.bplist table.mini td{white-space:nowrap}'
+  + '.cmbcell{max-width:360px;min-width:190px;white-space:normal!important;word-break:break-word;line-height:1.5;vertical-align:middle}'
+  + '.cmbcell span.clamp2,td.bpmerge span.clamp2{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}'
+  /* 27 寸等宽屏：报告正文与表格占满可用宽度，不再固定 1240px 居中留白 */
+  + '.mrg-hd,.mrg-tt,:is(#p1,#p2) .rpt,.rp-foot{max-width:none}'
+  + ':is(#p1,#p2) .rpt{padding-left:30px;padding-right:30px}'
+  + ':is(#p1,#p2) .tablewrap{max-width:100%}'
+  /* PPI 报告没有侧边目录，取消主题为大屏预留的 252px 导轨留白 */
+  + '@media (min-width:1200px){body{padding-left:0}}';
+/* 下载报告里的复制按钮：file:// 下 navigator.clipboard 不可用时用 textarea 兜底 */
+var RPT_COPY_JS = '<' + 'script>(function(){var d=document;d.addEventListener("click",function(e){'
+  + 'var b=e.target&&e.target.closest?e.target.closest("[data-copy]"):null;if(!b)return;'
+  + 'var el=d.getElementById(b.getAttribute("data-copy"));if(!el)return;var txt=el.textContent;'
+  + 'function ok(){var old=b.textContent;b.textContent="已复制 ✓";setTimeout(function(){b.textContent=old;},1600);}'
+  + 'function fb(){var ta=d.createElement("textarea");ta.value=txt;ta.style.position="fixed";ta.style.opacity="0";'
+  + 'd.body.appendChild(ta);ta.select();try{d.execCommand("copy");ok();}catch(x){}d.body.removeChild(ta);}'
+  + 'if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(ok,fb);}else fb();'
+  + '});'
+  + 'd.addEventListener("click",function(e){var r=e.target&&e.target.closest?e.target.closest("[data-rank]"):null;if(!r)return;'
+  + 'var x=d.querySelector(\'[data-rank-detail="\'+r.getAttribute("data-rank")+\'"]\');if(!x)return;'
+  + 'var open=x.style.display!=="none";x.style.display=open?"none":"";'
+  + 'var c=r.querySelector(".caret");if(c)c.textContent=open?"▸":"▾";});'
+  + '})();<' + '\/script>';
+function buildPoolReportHtml(){
+  var theme = document.getElementById('rptTheme') ? document.getElementById('rptTheme').textContent : '';
+  var groups = POOL.groups || [];
+  var title = rptTitleText();
+  var ts = new Date();
+  function p2(n){ return (n < 10 ? '0' : '') + n; }
+  var stamp = ts.getFullYear() + '-' + p2(ts.getMonth() + 1) + '-' + p2(ts.getDate()) + ' ' + p2(ts.getHours()) + ':' + p2(ts.getMinutes());
+
+  var nTargets = groups.reduce(function(a, g){ return a + g.targets.length; }, 0);
+  var nSeq = groups.reduce(function(a, g){ return a + g.entries.length; }, 0);
+  var nRows = groups.reduce(function(a, g){ return a + g.rows.length; }, 0);
+  var nHigh = groups.reduce(function(a, g){ return a + g.nHigh; }, 0);
+  var maxLog = 0;
+  groups.forEach(function(g){ if (g.rows.length && g.rows[0].log > maxLog) maxLog = g.rows[0].log; });
+
+  /* 一、引物探针清单：一行一个靶标 */
+  var bt = poolPrimerTables();
+  var btHead = bt.head.map(function(h){ return '<th>' + escR(h) + '</th>'; }).join('') + '<th>复制</th>';
+  var btBody = bt.rows.map(function(mp, i){
+    return '<tr>' + bt.head.map(function(h){ return '<td class="mono">' + escR(mp[h]) + '</td>'; }).join('')
+      + '<td><button class="btn sm" data-copy="cpSet' + i + '">复制本靶标</button></td></tr>';
+  }).join('');
+  var btHidden = bt.rows.length
+    ? '<pre id="cpBestTsv" style="display:none">' + escR(bt.tsv) + '</pre>'
+      + '<pre id="cpBestFa" style="display:none">' + escR(bt.fasta) + '</pre>'
+      + bt.rowTsv.map(function(x, i){ return '<pre id="cpSet' + i + '" style="display:none">' + escR(x) + '</pre>'; }).join('')
+    : '';
+
+  /* 二、各组合的干扰明细（组内两两，按 badness 降序） */
+  var detail = groups.map(function(g, gi){
+    var rows = g.rows.slice(0, 200).map(function(r, k){
+      var cls = r.tag === '高风险' ? 'bad' : (r.tag === '中风险' ? 'warn' : 'ok');
+      return '<tr><td class="num">' + (k + 1) + '</td><td>' + escR(r.id1) + '</td><td>' + escR(r.id2) + '</td>'
+        + '<td style="font-family:var(--mono);font-size:11px">' + escR(r.sub || '—') + '</td>'
+        + '<td class="num">' + r.len + '</td><td class="num">' + r.badness.toFixed(2) + '</td>'
+        + '<td class="num">' + pairLogText(r) + '</td>'
+        + '<td><span class="pill ' + cls + '">' + escR(r.tag) + '</span></td></tr>';
+    }).join('');
+    return '<h3 class="rpt3">组合 ' + (gi + 1) + ' · ' + escR(g.name)
+      + '（' + g.targets.length + ' 个靶标 · ' + g.entries.length + ' 条引探 · ' + g.rows.length + ' 对超阈值）</h3>'
+      + (g.rows.length
+        ? '<table class="mini"><thead><tr><th class="num">#</th><th>Primer_1</th><th>Primer_2</th><th>sub_rev</th>'
+          + '<th class="num">len</th><th class="num">badness</th><th class="num">log10</th><th>风险</th></tr></thead><tbody>'
+          + rows + '</tbody></table>'
+          + (g.rows.length > 200 ? '<p class="sub">仅列出前 200 条（共 ' + g.rows.length + ' 条）。</p>' : '')
+        : '<p class="sub">该组合没有超过阈值的干扰对。</p>');
+  }).join('');
+
+  return '<!DOCTYPE html>\n<html lang="zh-CN"><head><meta charset="utf-8">\n'
+    + '<meta name="viewport" content="width=device-width,initial-scale=1">\n'
+    + '<title>' + escR(title) + ' · ' + stamp + '</title>\n'
+    + '<meta name="author" content="许德德"><meta name="contact" content="382998862@qq.com">\n'
+    + '<meta name="generator" content="引物探针干扰分析 · InnovaMDx">\n'
+    + '<style>\n' + theme + '\n' + RPT_EXTRA_CSS
+    + '</style></head><body>\n'
+    + '<header class="mrg-hd"><div class="hd-meta"><span>PPI · 组合内干扰</span><span>引物探针干扰分析</span><span>' + stamp + '</span></div>'
+    + '<h1><span class="lat">Intra-panel interference</span>' + escR(title) + '</h1>'
+    + '<p class="hd-lede">共 ' + groups.length + ' 个组合、' + nTargets + ' 个靶标、' + nSeq + ' 条引物探针；'
+    + '每个组合内部做两两 3′ 端反向互补匹配，按 badness 从高到低列出所有超过阈值的干扰对，组合之间互不比较。</p>'
+    + '<div class="spec">'
+    + '<div><span>组合数</span><b>' + groups.length + '</b></div>'
+    + '<div><span>靶标数</span><b>' + nTargets + '</b></div>'
+    + '<div><span>引探条数</span><b>' + nSeq + '</b></div>'
+    + '<div><span>超阈值配对</span><b>' + nRows + '</b></div>'
+    + '<div><span>高风险配对</span><b>' + nHigh + '</b></div>'
+    + '</div></header>\n'
+    + '<div class="mrg-tt"><span class="tt-num"></span><span class="tt-main">组合内干扰评估</span>'
+    + '<span class="tt-note">阈值：log10(badness) ≥ 3.5 高风险 · 3–3.5 中风险 · &lt; 3 低风险。</span></div>\n'
+    + '<section id="p1"><div class="rpt">'
+    + '<h2 id="s1-1"><span class="sn">一</span>各组合引物探针清单</h2>'
+    + '<p class="sub">组合 → 靶标逐行列出，每个靶标一组 F/R/P；Tm 与 GC% 由序列计算（最近邻热力学），缺失显示 -。</p>'
+    + '<div class="rpt-tools">'
+    + '<button class="btn sm" data-copy="cpBestTsv">复制整表（TSV）</button>'
+    + '<button class="btn sm" data-copy="cpBestFa">复制 FASTA</button></div>'
+    + '<div class="tablewrap bplist"><table class="mini"><thead><tr>' + btHead + '</tr></thead><tbody>'
+    + (btBody || '<tr><td colspan="' + (bt.head.length + 1) + '" class="empty">—</td></tr>') + '</tbody></table></div>'
+    + btHidden
+    + '<h2 id="s1-2"><span class="sn">二</span>各组合干扰明细</h2>'
+    + '<p class="sub">每个组合内部两两比较（含 F/P/R 全部序列），按 badness 从高到低排列；组合之间不做比较。</p>'
+    + detail
+    + '</div></section>\n'
+    + '<footer class="rp-foot"><span>开发者：许德德</span>'
+    + '<span>联系邮箱：<a href="mailto:382998862@qq.com">382998862@qq.com</a></span>'
+    + '<span>本报告由「引物探针干扰分析」在浏览器本地生成</span></footer>\n'
+    + RPT_COPY_JS + '\n</body></html>';
+}
+function buildKitReportHtml(){
+  var themeEl = document.getElementById('rptTheme');
+  var theme = themeEl ? themeEl.textContent : '';
+  var rows = state.rows.slice().sort(function(a, b){ return b.badness - a.badness; });
+  var nSeq = state.lastParse ? state.lastParse.seqs.length : 0;
+  var meta = state.groupsMeta || [];
+  var pairs = meta.length ? meta.reduce(function(a, m){ return a + m.pairs; }, 0) : nSeq * (nSeq - 1) / 2;
+  var high = 0, mid = 0, low = 0;
+  rows.forEach(function(r){
+    if (r.tag === '高风险') high++; else if (r.tag === '中风险') mid++; else low++;
+  });
+  var maxLog = rows.length ? rows[0].log : 0;
+  var thr = $('optThreshold') ? $('optThreshold').value : '10';
+  var mm = $('optMismatch') ? $('optMismatch').value : '2';
+  var title = rptTitleText();
+  var ts = new Date();
+  function p2(n){ return (n < 10 ? '0' : '') + n; }
+  var stamp = ts.getFullYear() + '-' + p2(ts.getMonth() + 1) + '-' + p2(ts.getDate())
+    + ' ' + p2(ts.getHours()) + ':' + p2(ts.getMinutes());
+  var CAP = 2000;
+  var shown = rows.slice(0, CAP);
+  var bodyRows = shown.map(function(r, i){
+    var cls = r.tag === '高风险' ? 'bad' : (r.tag === '中风险' ? 'warn' : 'ok');
+    return '<tr><td class="num">' + (i + 1) + '</td>'
+      + '<td>' + escR(r.grp || '') + '</td>'
+      + '<td>' + escR(r.id1) + '</td><td>' + escR(r.id2) + '</td>'
+      + '<td style="font-family:var(--mono);font-size:11px">' + escR(r.sub) + '</td>'
+      + '<td class="num">' + r.len + '</td><td class="num">' + r.d1 + '</td><td class="num">' + r.d2 + '</td>'
+      + '<td class="num">' + r.badness.toFixed(2) + '</td><td class="num">' + r.log.toFixed(4) + '</td>'
+      + '<td><span class="pill ' + cls + '">' + escR(r.tag) + '</span></td></tr>';
+  }).join('');
+  var more = rows.length > CAP
+    ? '<p class="sub" style="margin-top:8px">仅列出 badness 最高的 ' + CAP + ' 条（共 ' + rows.length + ' 条）。</p>'
+    : '';
+  var lede = '按 ' + (meta.length || 1) + ' 套组合分别做组内两两 3′ 端反向互补匹配（允许 ≤' + mm + ' 个错配，共 '
+    + nSeq + ' 条序列 / ' + pairs + ' 对比较），'
+    + 'badness > ' + thr + ' 的组合列入明细，按 badness 从高到低排列：共 ' + rows.length + ' 对，其中高风险 '
+    + high + ' 对。badness = P × 2^len ÷ ((d1+1)(d2+1))，两端都顶到 3′ 末端时 P = 100。';
+
+  /* 各组合的引物探针逐条清单：CSV 原列、前两列（组合/套名）同组连续相同用 rowspan 合并 */
+  var kt = kitPrimerTables(20);
+  var ktHead = kt.head.map(function(h){ return '<th>' + escR(h) + '</th>'; }).join('') + '<th>复制</th>';
+  var ktBody = '';
+  kt.groups.forEach(function(g){
+    for (var i = g.start; i < g.start + g.n; i++) {
+      var mp = kt.rows[i];
+      var merge = (i === g.start)
+        ? '<td class="bpmerge" rowspan="' + g.n + '"><b>' + escR(g.rank) + '</b></td>'
+          + '<td class="bpmerge" rowspan="' + g.n + '" title="' + escR(g.label) + '"><span class="clamp2">' + escR(g.label) + '</span></td>'
+        : '';
+      ktBody += '<tr>' + merge + kt.head.slice(2).map(function(h){ return '<td class="mono">' + escR(mp[h]) + '</td>'; }).join('')
+        + '<td><button class="btn sm" data-copy="cpKitSet' + i + '">复制本套</button></td></tr>';
+    }
+  });
+  var ktHidden = kt.rows.length
+    ? '<pre id="cpKitTsv" style="display:none">' + escR(kt.tsv) + '</pre>'
+      + '<pre id="cpKitFa" style="display:none">' + escR(kt.fasta) + '</pre>'
+      + kt.rowTsv.map(function(s, i){ return '<pre id="cpKitSet' + i + '" style="display:none">' + escR(s) + '</pre>'; }).join('')
+    : '';
+
+  /* 每个组合可就地展开全部两两干扰值（含未超阈值，按 log10 从大到小） */
+  function rptDetailHtml(m, i){
+    var all = ALGO.computeAll(m.entries || [], { maxMismatch: $('optMismatch').value, threshold: $('optThreshold').value, keepAll: true });
+    var total = m.n * (m.n - 1) / 2;
+    var head = '<div class="rphd">第 ' + (i + 1) + ' 组 · ' + escR(m.name) + ' · 全部两两干扰值'
+      + '<span>共 ' + all.length + ' / ' + total + ' 对 · 含未超阈值 · 按 log10 从大到小</span></div>';
+    if (!all.length) return '<div class="detailsubr">' + head + '<p class="sub">无配对</p></div>';
+    var body = all.map(function(r, k){
+      var cls = r.tag === '高风险' ? 'bad' : (r.tag === '中风险' ? 'warn' : 'ok');
+      return '<tr><td class="num">' + (k + 1) + '</td><td>' + escR(r.id1) + '</td><td>' + escR(r.id2) + '</td>'
+        + '<td style="font-family:var(--mono);font-size:11px">' + escR(r.sub || '—') + '</td>'
+        + '<td class="num">' + r.len + '</td><td class="num">' + r.badness.toFixed(2) + '</td>'
+        + '<td class="num">' + pairLogText(r) + '</td>'
+        + '<td><span class="pill ' + cls + '">' + escR(r.tag) + '</span></td></tr>';
+    }).join('');
+    return '<div class="detailsubr">' + head + '<div class="tablewrap"><table class="mini"><thead><tr><th class="num">#</th><th>Primer_1</th>'
+      + '<th>Primer_2</th><th>sub_rev</th><th class="num">len</th><th class="num">badness</th>'
+      + '<th class="num">log10</th><th>风险</th></tr></thead><tbody>' + body + '</tbody></table></div></div>';
+  }
+  var summary = meta.map(function(m, i){
+    var h = 0, md = 0, lw = 0, mx = 0;
+    m.rows.forEach(function(r){
+      if (r.tag === '高风险') h++; else if (r.tag === '中风险') md++; else lw++;
+      if (r.log > mx) mx = r.log;
+    });
+    var cls = h ? 'bad' : (md ? 'warn' : 'ok');
+    var txt = h ? '存在高风险' : (md ? '需关注' : '可用');
+    return '<tr class="rankrow" data-rank="' + i + '"><td class="num"><span class="caret">▸</span> ' + (i + 1) + '</td>'
+      + '<td><b>' + escR(m.name) + '</b></td><td class="num">' + (m.sets || '—') + '</td><td class="num">' + m.n + '</td>'
+      + '<td class="num">' + m.pairs + '</td><td class="num">' + h + '</td>'
+      + '<td class="num">' + md + '</td><td class="num">' + lw + '</td>'
+      + '<td class="num">' + (m.rows.length ? mx.toFixed(2) : '—') + '</td>'
+      + '<td><span class="pill ' + cls + '">' + txt + '</span></td></tr>'
+      + '<tr class="rankdetail" data-rank-detail="' + i + '" style="display:none"><td colspan="10">'
+      + rptDetailHtml(m, i) + '</td></tr>';
+  }).join('');
+
+  return '<!DOCTYPE html>\n<html lang="zh-CN"><head><meta charset="utf-8">\n'
+    + '<meta name="viewport" content="width=device-width,initial-scale=1">\n'
+    + '<title>' + escR(title) + ' · ' + stamp + '</title>\n'
+    + '<meta name="author" content="许德德"><meta name="contact" content="382998862@qq.com">\n'
+    + '<meta name="generator" content="引物探针干扰分析 · InnovaMDx">\n'
+    + '<style>\n' + theme + '\n' + RPT_EXTRA_CSS
+    + '.rpt-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 6px}'
+    + '.rankrow{cursor:pointer}.rankrow:hover td{background:#EDF2F9}'
+    + '</style></head><body>\n'
+    + '<header class="mrg-hd"><div class="hd-meta"><span>PPI · 多组合评估</span>'
+    + '<span>引物探针干扰分析</span><span>' + stamp + '</span></div>'
+    + '<h1><span class="lat">Multi-group primer / probe interference</span>' + escR(title) + '</h1>'
+    + '<p class="hd-lede">' + escR(lede) + '</p>'
+    + '<div class="spec">'
+    + '<div><span>组合数</span><b>' + meta.length + '</b></div>'
+    + '<div><span>输入序列</span><b>' + nSeq + ' 条</b></div>'
+    + '<div><span>两两比较</span><b>' + pairs + ' 对</b></div>'
+    + '<div><span>超阈值组合</span><b>' + rows.length + ' 对</b></div>'
+    + '<div><span>高风险</span><b>' + high + ' 对</b></div>'
+    + '<div><span>最高 log10(badness)</span><b>' + (rows.length ? maxLog.toFixed(2) : '—') + '</b></div>'
+    + '</div></header>\n'
+    + '<div class="mrg-tt"><span class="tt-num"></span><span class="tt-main">多组合评估结果</span>'
+    + '<span class="tt-note">点组合任一行可就地展开该组合全部两两干扰值（按 log10 从大到小）；判定阈值：log10(badness) ≥ 3.5 高风险 · 3–3.5 中风险 · &lt; 3 低风险。</span></div>\n'
+    + '<section id="p1"><div class="rpt">'
+    + '<h2 id="s1-1"><span class="sn">一</span>各组合引物探针逐条清单</h2>'
+    + '<p class="sub">按组合顺序列出每套引探；前两列相同项已合并；导入设计报告 CSV 时已去掉位置(1-based)/覆盖列，'
+    + '保留引探序列、Tm、GC%、简并位点、产物长度等，每行可单独复制。</p>'
+    + '<div class="rpt-tools">'
+    + '<button class="btn sm" data-copy="cpKitTsv">复制整表（TSV）</button>'
+    + '<button class="btn sm" data-copy="cpKitFa">复制 FASTA</button></div>'
+    + '<div class="tablewrap bplist"><table class="mini"><thead><tr>' + ktHead + '</tr></thead><tbody>'
+    + (ktBody || '<tr><td colspan="' + (kt.head.length + 1) + '" class="empty">—</td></tr>') + '</tbody></table></div>'
+    + ktHidden
+    + '<h2 id="s1-2"><span class="sn">二</span>各组合评估结果与明细</h2>'
+    + '<table class="param"><tbody>'
+    + '<tr><td>最大错配数</td><td>' + mm + '</td></tr>'
+    + '<tr><td>输出阈值 badness</td><td>&gt; ' + escR(thr) + '</td></tr>'
+    + '<tr><td>输入序列 / 两两比较</td><td>' + nSeq + ' 条 / ' + pairs + ' 对（各组合内部独立比较，不跨组合）</td></tr>'
+    + '<tr><td>超阈值组合</td><td>' + rows.length + ' 对（高 ' + high + ' · 中 ' + mid + ' · 低 ' + low + '）</td></tr>'
+    + '</tbody></table>'
+    + '<table class="mini"><thead><tr><th class="num">#</th><th>组合</th><th class="num">套数</th><th class="num">序列</th>'
+    + '<th class="num">对数</th><th class="num">高</th><th class="num">中</th><th class="num">低</th>'
+    + '<th class="num">最高 log10</th><th>结论</th></tr></thead><tbody>'
+    + (summary || '<tr><td colspan="10">—</td></tr>') + '</tbody></table>'
+    + '<h3 class="rpt3">干扰明细（按 badness 从高到低）</h3>'
+    + '<table class="mini"><thead><tr><th class="num">#</th><th>组合</th><th>Primer_1</th><th>Primer_2</th>'
+    + '<th>sub_rev</th><th class="num">rev.len</th><th class="num">d1</th><th class="num">d2</th>'
+    + '<th class="num">badness</th><th class="num">log10</th><th>风险</th></tr></thead><tbody>'
+    + (bodyRows || '<tr><td colspan="11" class="empty">没有超过阈值的组合 🎉</td></tr>')
+    + '</tbody></table>' + more
+    + '</div></section>\n'
+    + '<footer class="rp-foot"><span>开发者：许德德</span>'
+    + '<span>联系邮箱：<a href="mailto:382998862@qq.com">382998862@qq.com</a></span>'
+    + '<span>本报告由「引物探针干扰分析」在浏览器本地生成</span></footer>\n'
+    + RPT_COPY_JS + '\n</body></html>';
+}
+function buildReportHtml(){
+  if (state.mode === 'pool' && POOL.groups && POOL.groups.length) return buildPoolReportHtml();
+  return buildKitReportHtml();
+}
+function downloadReportHtml(){
+  var html = buildReportHtml();
+  var name = safeFileName(rptTitleText()) + '.html';
+  var blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); document.body.removeChild(a); }, 0);
+  flash('已导出报告：' + name, 'ok');
+}
+window.__ppiReport = function(){
+  return { html: buildReportHtml(), name: safeFileName(rptTitleText()) + '.html' };
+};
+$('btnReport').addEventListener('click', function(){
+  if (state.mode === 'pool' ? !(POOL.groups && POOL.groups.length) : !state.rows.length) {
+    flash('先跑一次计算再导出报告', 'err'); return;
+  }
+  downloadReportHtml();
+});
+if ($('rptTitle')) {
+  try { $('rptTitle').value = localStorage.getItem('ppi.rptTitle') || ''; } catch (e) {}
+  $('rptTitle').addEventListener('input', function(){
+    try { localStorage.setItem('ppi.rptTitle', this.value); } catch (e) {}
+  });
+}
+
+$('btnCopy').addEventListener('click', function(){
+  if (!state.rows.length) return;
+  navigator.clipboard.writeText(buildTSV()).then(function(){ flash('已复制 ' + state.rows.length + ' 行结果到剪贴板', 'ok'); },
+    function(){ flash('复制失败，请改用导出功能', 'err'); });
+});
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>分类单元速查 · TaxID</title>
+<style>
+:root{
+  --ink:#0F172A; --ink2:#334155; --mut:#64748B; --mut2:#8A97A8;
+  --line:#E6EAF2; --line2:#D8DEE9; --bg:#F5F7FA; --card:#fff;
+  --brand:#2563EB; --brand-d:#1D4ED8; --brand-l:#EFF4FF;
+  --ok:#047857; --warn:#B45309; --bad:#BE123C; --violet:#6D28D9;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Courier New",monospace;
+  --r:14px;
+}
+*,*::before,*::after{box-sizing:border-box}
+/* 必须显式声明：.loading/.errbox 用了 display:flex，会盖掉 hidden 属性自带的 display:none */
+[hidden]{display:none !important}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--ink); font-size:14px; line-height:1.6;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+button{font:inherit}
+
+/* ---------------- 头部 ---------------- */
+header{
+  position:relative; overflow:hidden;
+  background:linear-gradient(135deg,#080E18 0%,#0F1B2E 52%,#152845 100%);
+  color:#fff; padding:22px 24px 20px;
+}
+header::after{
+  content:''; position:absolute; inset:0; pointer-events:none;
+  background-image:linear-gradient(rgba(120,160,220,.07) 1px,transparent 1px),
+                   linear-gradient(90deg,rgba(120,160,220,.07) 1px,transparent 1px);
+  background-size:34px 34px;
+  -webkit-mask-image:radial-gradient(ellipse 70% 130% at 78% 0%,#000 10%,transparent 72%);
+          mask-image:radial-gradient(ellipse 70% 130% at 78% 0%,#000 10%,transparent 72%);
+}
+.brand{position:relative; z-index:1; display:flex; align-items:center; gap:13px}
+.mark{
+  width:42px; height:42px; flex:0 0 auto; border-radius:12px;
+  background:linear-gradient(160deg,#2E6BF0,#0E7490);
+  display:grid; place-items:center; box-shadow:0 8px 20px -6px rgba(46,107,240,.65);
+}
+.mark svg{width:23px;height:23px;display:block}
+.brand h1{margin:0;font-size:17px;font-weight:650;letter-spacing:-.01em;display:flex;align-items:center;gap:8px}
+.brand .ver{font-size:10.5px;font-weight:600;color:#9FB6D4;background:rgba(148,180,224,.14);
+  border:1px solid rgba(148,180,224,.24);padding:1px 7px;border-radius:6px;letter-spacing:.03em}
+.brand p{margin:3px 0 0;font-size:12px;color:#93A6BF}
+
+/* ---------------- 查询区 ---------------- */
+main{max-width:1180px;margin:0 auto;padding:0 22px 40px}
+.search{margin-top:-14px;position:relative;z-index:2}
+.qbox{
+  display:flex; align-items:center; gap:10px;
+  background:var(--card); border:1px solid var(--line);
+  border-radius:16px; padding:10px 10px 10px 16px;
+  box-shadow:0 12px 30px -18px rgba(15,23,42,.28), 0 1px 0 rgba(255,255,255,.9) inset;
+}
+.qbox .qi{width:18px;height:18px;flex:0 0 auto;color:var(--mut2)}
+.qbox input{
+  flex:1 1 auto; min-width:0; border:0; outline:none; background:transparent;
+  font-size:15px; color:var(--ink); padding:8px 0;
+}
+.qbox input::placeholder{color:#A9B4C4}
+.qbox input.bad{color:var(--bad)}
+.qbox .go{
+  flex:0 0 auto; height:40px; padding:0 20px; border:0; border-radius:11px;
+  background:linear-gradient(180deg,var(--brand),var(--brand-d)); color:#fff;
+  font-size:14px; font-weight:600; letter-spacing:.02em; cursor:pointer;
+  box-shadow:0 8px 18px -8px rgba(37,99,235,.75);
+  transition:transform .16s ease, filter .16s ease, box-shadow .16s ease;
+}
+.qbox .go:hover{transform:translateY(-1px);filter:brightness(1.05)}
+.qbox .go:active{transform:translateY(0)}
+.qbox .go:disabled{opacity:.6;cursor:progress;transform:none;filter:none}
+.samples{margin:11px 2px 0;display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:12px;color:var(--mut)}
+.samples .lb{color:var(--mut2)}
+.samples button{
+  border:1px solid var(--line); background:#fff; color:var(--ink2);
+  border-radius:999px; padding:4px 11px; font-size:12px; cursor:pointer;
+  transition:.16s ease;
+}
+.samples button:hover{border-color:#B9CDF5;background:var(--brand-l);color:var(--brand-d)}
+.samples button b{font-family:var(--mono);font-weight:600;color:var(--brand);margin-right:5px}
+
+/* ---------------- 通用块 ---------------- */
+.panel{margin-top:18px}
+.empty{
+  border:1px dashed var(--line2); border-radius:var(--r); background:#FBFCFE;
+  padding:44px 24px; text-align:center; color:var(--mut);
+}
+.empty h2{margin:0 0 8px;font-size:15px;color:var(--ink2);font-weight:600}
+.empty p{margin:0 auto;max-width:560px;font-size:13px;line-height:1.75}
+.empty .kbd{font-family:var(--mono);background:#EEF2F8;border:1px solid var(--line);
+  border-radius:5px;padding:1px 6px;font-size:12px;color:var(--ink2)}
+
+.loading{display:flex;align-items:center;gap:12px;padding:28px 22px;border:1px solid var(--line);
+  border-radius:var(--r);background:#fff;color:var(--mut);font-size:13px}
+.spin{width:18px;height:18px;border:2px solid #DCE4F0;border-top-color:var(--brand);
+  border-radius:50%;animation:sp .7s linear infinite;flex:0 0 auto}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+.errbox{
+  border:1px solid #F5D0D8; background:#FFF6F8; color:#9F1239;
+  border-radius:var(--r); padding:14px 16px; display:flex; gap:10px; align-items:flex-start;
+  font-size:13px; line-height:1.7;
+}
+.errbox svg{width:17px;height:17px;flex:0 0 auto;margin-top:2px;color:#E11D48}
+.errbox b{display:block;margin-bottom:2px}
+
+/* ---------------- 身份卡 ---------------- */
+.idcard{
+  border:1px solid var(--line); background:#fff; border-radius:var(--r);
+  padding:20px 22px; display:flex; gap:18px; align-items:flex-start;
+  box-shadow:0 1px 2px rgba(16,24,40,.04);
+}
+.rk{
+  flex:0 0 auto; width:62px; height:62px; border-radius:16px;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  font-weight:700; line-height:1.1; letter-spacing:.02em;
+}
+.rk .zh{font-size:19px}
+.rk .en{font-size:9.5px;font-weight:600;opacity:.72;margin-top:3px;letter-spacing:.04em;
+  text-transform:uppercase;max-width:56px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rk.genus{background:#EFF4FF;color:#1D4ED8;border:1px solid #DBE6FE}
+.rk.species{background:#ECFDF5;color:var(--ok);border:1px solid #CFEFE0}
+.rk.infra{background:#FFF7ED;color:var(--warn);border:1px solid #FBE3C8}
+.rk.other{background:#F5F3FF;color:var(--violet);border:1px solid #E4DCFB}
+
+.idmain{flex:1 1 auto; min-width:0}
+.scin{
+  margin:0; font-size:25px; line-height:1.25; font-weight:650; letter-spacing:-.015em;
+  color:var(--ink); font-style:italic; word-break:break-word;
+}
+.scin .cn{font-style:normal;font-size:14.5px;font-weight:500;color:var(--mut);
+  margin-left:12px;padding-left:12px;border-left:1px solid var(--line2);letter-spacing:0}
+.idmeta{margin-top:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--mut)}
+.tagm{font-family:var(--mono);background:#F2F5FA;border:1px solid var(--line);border-radius:6px;
+  padding:1px 7px;color:var(--ink2)}
+.crumb{margin-top:10px;display:flex;align-items:center;gap:4px;flex-wrap:wrap;font-size:12px}
+.crumb .sep{color:#C3CAD6}
+.crumb a{color:var(--brand);cursor:pointer;border-radius:5px;padding:1px 4px;text-decoration:none}
+.crumb a:hover{background:var(--brand-l);text-decoration:underline}
+.crumb .cur{color:var(--ink);font-weight:600}
+.crumb .ell{color:#B6C0CE;padding:0 2px}
+
+/* ---------------- 提示 + KPI ---------------- */
+.hint{
+  margin:14px 0 0; padding:12px 16px; border-radius:12px;
+  background:linear-gradient(90deg,#F3F7FF,#FAFCFF);
+  border:1px solid #E3ECFB; color:#1E3A5F; font-size:13px; line-height:1.7;
+}
+.hint b{color:var(--brand-d)}
+.hint.warn{background:#FFFBF2;border-color:#F6E3C4;color:#7A4A12}
+.hint.warn b{color:#B45309}
+
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:12px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:12px;padding:13px 15px}
+.kpi b{display:block;font-size:21px;font-weight:650;letter-spacing:-.02em;color:var(--ink);font-variant-numeric:tabular-nums}
+.kpi span{display:block;font-size:11.5px;color:var(--mut);margin-top:2px}
+
+/* ---------------- 列表 ---------------- */
+.lcard{margin-top:14px;border:1px solid var(--line);background:#fff;border-radius:var(--r);overflow:hidden}
+.lhead{
+  display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line);
+  background:linear-gradient(180deg,#FCFDFF,#F8FAFD);
+}
+.lhead h3{margin:0;font-size:13.5px;font-weight:650;color:var(--ink)}
+.lhead .cnt{font-size:11.5px;color:var(--mut);font-family:var(--mono)}
+.lhead .grow{flex:1 1 auto}
+.lhead input{
+  width:230px;max-width:44vw;height:32px;border:1px solid var(--line2);border-radius:8px;
+  padding:0 10px;font-size:12.5px;color:var(--ink);outline:none;background:#fff;
+}
+.lhead input:focus{border-color:#93B4F5;box-shadow:0 0 0 3px rgba(37,99,235,.10)}
+.lhead .csv{
+  height:32px;padding:0 12px;border:1px solid var(--line2);border-radius:8px;background:#fff;
+  color:var(--ink2);font-size:12.5px;cursor:pointer;
+}
+.lhead .csv:hover{border-color:#B9CDF5;background:var(--brand-l);color:var(--brand-d)}
+
+table{width:100%;border-collapse:collapse;table-layout:fixed}
+thead th{
+  text-align:left;font-size:11.5px;font-weight:600;color:var(--mut);letter-spacing:.02em;
+  padding:9px 16px;background:#FAFBFD;border-bottom:1px solid var(--line);white-space:nowrap;
+}
+tbody td{padding:10px 16px;border-bottom:1px solid #F1F4F9;font-size:13px;vertical-align:middle}
+tbody tr{transition:background .13s ease}
+tbody tr:hover{background:#F7FAFF}
+tbody tr:last-child td{border-bottom:0}
+td .sci{font-style:italic;font-weight:550;color:var(--ink);word-break:break-word}
+td .cn{color:var(--mut);font-size:12.5px}
+td .zhname{color:var(--ink);font-weight:520}
+td .cn.pending{opacity:.55}
+.zhnote{color:var(--mut2);font-size:11.5px;white-space:nowrap}
+td .tx{font-family:var(--mono);font-size:11.5px;color:var(--mut2)}
+.rbadge{
+  display:inline-block;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:600;
+  white-space:nowrap;
+}
+.rbadge.species{background:#ECFDF5;color:#047857}
+.rbadge.subspecies{background:#F0FDF4;color:#15803D}
+.rbadge.genus{background:#EFF4FF;color:#1D4ED8}
+.rbadge.subgenus{background:#EEF2FF;color:#4338CA}
+.rbadge.strain,.rbadge.isolate,.rbadge.serotype,.rbadge.genotype,
+.rbadge.varietas,.rbadge.clade,.rbadge.biotype,.rbadge.pathogroup{background:#FFF7ED;color:#B45309}
+.rbadge.other{background:#F5F3FF;color:#6D28D9}
+td.go{text-align:right;width:96px;white-space:nowrap}
+/* 「查看详细」：只有点这里才下钻，避免误点整行 */
+.detail-link{
+  display:inline-block;border:0;background:none;padding:3px 6px;border-radius:6px;
+  color:var(--brand);font:inherit;font-size:12.5px;cursor:pointer;
+  text-decoration:underline;text-underline-offset:2px;text-decoration-thickness:1px;
+}
+.detail-link:hover{background:#EDF3FF;text-decoration-thickness:1.5px}
+.detail-link:focus-visible{outline:2px solid rgba(37,99,235,.45);outline-offset:1px}
+
+.more{padding:14px;text-align:center;border-top:1px solid #F1F4F9}
+.more button{
+  height:34px;padding:0 18px;border:1px solid var(--line2);border-radius:9px;background:#fff;
+  color:var(--ink2);font-size:12.5px;cursor:pointer;
+}
+.more button:hover{border-color:#B9CDF5;color:var(--brand-d);background:var(--brand-l)}
+.nodata{padding:34px 20px;text-align:center;color:var(--mut);font-size:13px}
+
+/* ---------------- 等级分布 ---------------- */
+.groups{margin-top:14px;border:1px solid var(--line);background:#fff;border-radius:var(--r);padding:15px 18px}
+.groups h3{margin:0 0 10px;font-size:13px;font-weight:650;color:var(--ink)}
+.glist{display:flex;gap:7px;flex-wrap:wrap}
+.gpill{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);
+  border-radius:999px;padding:4px 11px;font-size:12px;color:var(--ink2);background:#FBFCFE}
+.gpill b{font-family:var(--mono);font-weight:600;color:var(--brand)}
+
+.foot2{margin-top:22px;text-align:center;font-size:11.5px;color:var(--mut2)}
+
+@media (max-width:620px){
+  .idcard{flex-direction:column;gap:12px}
+  .scin{font-size:21px}
+  .lhead{flex-wrap:wrap}
+  .lhead input{width:100%;max-width:none}
+  thead th.col-cn,tbody td.col-cn{display:none}
+  .qbox .go{padding:0 14px}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <span class="mark">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="5" r="2.1"/><circle cx="5.4" cy="12" r="2.1"/><circle cx="18.6" cy="12" r="2.1"/>
+        <path d="M10.6 6.7 6.8 10.5M13.4 6.7l3.8 3.8M12 7.1v9.6"/>
+        <circle cx="12" cy="18.6" r="2.1"/>
+      </svg>
+    </span>
+    <div>
+      <h1>分类单元速查 <span class="ver">v1.0</span></h1>
+      <p>输入 NCBI TaxID，判断它是属还是种，并列出其下所有物种</p>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="search">
+    <div class="qbox">
+      <svg class="qi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+        <circle cx="11" cy="11" r="6.6"/><path d="m16.2 16.2 4 4"/>
+      </svg>
+      <input id="q" inputmode="numeric" autocomplete="off" spellcheck="false"
+             placeholder="输入 NCBI TaxID，例如 9606（人）、11051（黄病毒属）、562（大肠杆菌）">
+      <button class="go" id="go">查询</button>
+    </div>
+    <div class="samples">
+      <span class="lb">试试：</span>
+      <button data-t="9606"><b>9606</b>人</button>
+      <button data-t="11051"><b>11051</b>黄病毒属</button>
+      <button data-t="562"><b>562</b>大肠杆菌</button>
+      <button data-t="10239"><b>10239</b>病毒</button>
+      <button data-t="2759"><b>2759</b>真核生物</button>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="empty" id="empty">
+      <h2>还没有查询</h2>
+      <p>在上面填入一个 <span class="kbd">TaxID</span> 回车即可。TaxID 是 NCBI 分类数据库给每个分类单元分配的编号，
+         纯数字、不是学名 —— 例如 <span class="kbd">9606</span> 是人、<span class="kbd">562</span> 是大肠杆菌、
+         <span class="kbd">11051</span> 是黄病毒属。</p>
+    </div>
+
+    <div class="loading" id="loading" hidden>
+      <span class="spin"></span>
+      <span id="loadTxt">正在向 NCBI 查询分类信息…</span>
+    </div>
+
+    <div class="errbox" id="err" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+        <circle cx="12" cy="12" r="8.6"/><path d="M12 7.6v5.6"/><circle cx="12" cy="16.4" r=".95" fill="currentColor" stroke="none"/>
+      </svg>
+      <div><b>查询没有完成</b><span id="errTxt"></span></div>
+    </div>
+
+    <div id="result" hidden></div>
+  </section>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  var API = "/api/tools/taxon_info/q/explore";
+  var ZH_API = "/api/tools/taxon_info/q/zh";
+  var TOKEN = new URLSearchParams(location.search).get("xauth") || "";
+  var PAGE = 200;
+
+  var q = document.getElementById("q");
+  var go = document.getElementById("go");
+  var elEmpty = document.getElementById("empty");
+  var elLoad = document.getElementById("loading");
+  var elLoadTxt = document.getElementById("loadTxt");
+  var elErr = document.getElementById("err");
+  var elErrTxt = document.getElementById("errTxt");
+  var elRes = document.getElementById("result");
+
+  var S = { data: null, filter: "", limit: PAGE, busy: false, zh: {}, zhBusy: false, zhAsked: {} };
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c];
+    });
+  }
+  function nf(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+
+  function show(which) {
+    elEmpty.hidden = which !== "empty";
+    elLoad.hidden = which !== "load";
+    elErr.hidden = which !== "err";
+    elRes.hidden = which !== "res";
+  }
+
+  function fail(msg, title) {
+    elErrTxt.textContent = msg || "未知错误";
+    if (title) elErr.querySelector("b").textContent = title;
+    show("err");
+  }
+
+  /* ---------------- 查询 ---------------- */
+    /* 积分：开始计算前扣一次，扣不动就不算（与平台 10 分/次的规则一致） */
+  /* 载入示例会顺带自动算一次，那一下不计费（用户还没点「开始」） */
+  document.addEventListener("click",function(e){
+    var t=e.target&&e.target.closest?e.target.closest("button,label"):null;
+    if(!t) return;
+    var s=(t.id||"")+" "+(t.textContent||"");
+    if(/示例|demo|example/i.test(s)){
+      window.__innoDemo=1;                      /* 只在这次点击的同步调用里有效 */
+      setTimeout(function(){ window.__innoDemo=0; },0);
+    }
+  },true);
+
+  function spendCredit(label){
+    if(window.__innoDemo){ window.__innoDemo=0; return Promise.resolve(true); }
+    var tid=(location.pathname.split("/")[3]||"");
+    var tok=new URLSearchParams(location.search).get("xauth")||"";
+    var hdr={"Content-Type":"application/json"};
+    if(tok) hdr["X-Auth-Token"]=tok;
+    return fetch("/api/tools/"+encodeURIComponent(tid)+"/charge",{method:"POST",headers:hdr,body:JSON.stringify({action:label||""})})
+      .then(function(r){return r.json().catch(function(){return null;});})
+      .then(function(d){
+        if(d&&d.ok){
+          try{parent.postMessage({innoPoints:1,balance:d.balance,cost:d.cost},"*");}catch(e){}
+          return true;
+        }
+        try{parent.postMessage({innoPoints:1,error:(d&&d.error)||"积分扣减失败"},"*");}catch(e){}
+        return false;
+      })
+      .catch(function(){return false;});
+  }
+
+async function run(taxid) {
+    var t = String(taxid == null ? q.value : taxid).replace(/[^\d]/g, "");
+    if (!t) { fail("TaxID 必须是纯数字，例如 9606。物种名不能直接查，请先查到对应 TaxID。", "输入不合法"); return; }
+    q.value = t;
+    if (S.busy) return;
+    // 先把「查询中」占住，再去扣积分 ——
+    // 否则扣分这段异步时间里连点两下会重复扣、并发两次请求
+    S.busy = true;
+    go.disabled = true;
+    elLoadTxt.textContent = "正在向 NCBI 查询 TaxID " + t + " …";
+    show("load");
+    if (!(await spendCredit("查询"))) {
+      S.busy = false;
+      go.disabled = false;
+      show(S.data ? "res" : "empty");   // 扣不动就退回原来的界面
+      return;
+    }
+
+    var ctl = window.AbortController ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctl) ctl.abort(); }, 75000);
+
+    fetch(API + "?taxid=" + encodeURIComponent(t), {
+      headers: TOKEN ? { "X-Auth-Token": TOKEN } : {},
+      signal: ctl ? ctl.signal : undefined
+    })
+      .then(function (r) { return r.json().catch(function () { return { ok: false, error: "服务端返回了非 JSON（HTTP " + r.status + "）" }; }); })
+      .then(function (d) {
+        if (!d || !d.ok) throw new Error((d && d.error) || "查询失败");
+        S.data = d; S.filter = ""; S.limit = PAGE;
+        S.zh = {}; S.zhBusy = false; S.zhAsked = {};
+        render();
+        show("res");
+        fetchZh();
+      })
+      .catch(function (e) {
+        if (e && e.name === "AbortError") fail("查询超时（75 秒）。该分类单元的下级可能非常多，或 NCBI 暂时限流，稍后再试。", "查询超时");
+        else fail(e && e.message ? e.message : String(e), "查询没有完成");
+      })
+      .then(function () {
+        clearTimeout(timer); S.busy = false; go.disabled = false;
+      });
+  }
+
+  /* ---------------- 渲染 ---------------- */
+  function rankClass(rank) {
+    if (rank === "genus" || rank === "subgenus") return "genus";
+    if (rank === "species") return "species";
+    if (rank === "subspecies" || rank === "varietas" || rank === "forma" ||
+        rank === "strain" || rank === "isolate" || rank === "serotype" ||
+        rank === "genotype" || rank === "clade" || rank === "biotype" ||
+        rank === "pathogroup" || rank === "morph") return "infra";
+    return "other";
+  }
+
+  function listTitle(d) {
+    if (d.mode === "species_of_genus") return "属下的物种";
+    if (d.mode === "infra_of_species") return "种内的亚种 / 株系";
+    return "下级分类单元";
+  }
+
+  function render() {
+    var d = S.data;
+    if (!d) return;
+    var rc = rankClass(d.rank);
+    var items = d.items || [];
+    var nSub = items.filter(function (x) { return x.rank === "subspecies"; }).length;
+
+    var crumbs = "";
+    var lin = d.lineage || [];
+    var head = lin.length > 6 ? lin.slice(0, 2) : lin.slice(0, 99);
+    var tail = lin.length > 6 ? lin.slice(-3) : [];
+    function cr(x) {
+      return '<a data-t="' + esc(x.taxid) + '" title="查看 ' + esc(x.name) + '">' + esc(x.name) + "</a>";
+    }
+    if (head.length) crumbs += head.map(cr).join('<span class="sep">›</span>');
+    if (tail.length) {
+      crumbs += (head.length ? '<span class="sep">›</span>' : "") + '<span class="ell">…</span><span class="sep">›</span>';
+      crumbs += tail.map(cr).join('<span class="sep">›</span>');
+    }
+    if (crumbs) crumbs += '<span class="sep">›</span>';
+    crumbs += '<span class="cur">' + esc(d.name) + "</span>";
+
+    var hintCls = (d.level === "other" || d.level === "infra") ? "hint warn" : "hint";
+    var redirect = d.redirected
+      ? '<div class="hint warn" style="margin-top:10px"><b>TaxID 已被 NCBI 合并</b>：你输入的 ' +
+        esc(d.requested) + " 现指向 <b>" + esc(d.taxid) + "</b>（" + esc(d.name) +
+        "）。下面显示的是合并后这个分类单元的下级，旧编号在文献和旧库里还能见到。</div>"
+      : "";
+    var trunc = d.truncated
+      ? '<div class="hint warn" style="margin-top:10px"><b>结果已截断</b>：该单元共有 ' + nf(d.total_descendants) +
+        " 个下级节点，本次只扫描了 " + nf(d.scanned) + " 个（上限 2000）。建议换一个更具体的 TaxID。</div>"
+      : "";
+
+    var html = "";
+    html += '<div class="idcard">';
+    html += '<div class="rk ' + rc + '"><span class="zh">' + esc(d.rank_zh || "?") +
+            '</span><span class="en">' + esc(d.rank || "no rank") + "</span></div>";
+    html += '<div class="idmain">';
+    html += '<h2 class="scin">' + esc(d.name) +
+            '<span class="cn" id="zhId" style="' + ((zhOf(d.name) || d.common_name) ? "" : "display:none") + '">' +
+            (zhOf(d.name)
+              ? esc(zhOf(d.name)) + (d.common_name ? " · " + esc(d.common_name) : "")
+              : esc(d.common_name || "")) + "</span></h2>";
+    html += '<div class="idmeta"><span class="tagm">TaxID ' + esc(d.taxid) + "</span>";
+    if (d.parent) html += '<span>上级 TaxID <b>' + esc(d.parent) + "</b></span>";
+    if (d.division) html += "<span>· " + esc(d.division) + "</span>";
+    html += "</div>";
+    html += '<div class="crumb">' + crumbs + "</div>";
+    html += "</div></div>";
+
+    html += '<div class="' + hintCls + '">' + highlight(d.hint || "") + "</div>";
+    html += redirect;
+    html += trunc;
+
+    html += '<div class="kpis">';
+    html += '<div class="kpi"><b>' + nf(items.length) + "</b><span>" + listTitle(d) + "（本次列出）</span></div>";
+    if (nSub) html += '<div class="kpi"><b>' + nf(nSub) + "</b><span>其中亚种</span></div>";
+    html += '<div class="kpi"><b>' + nf(d.scanned) + "</b><span>已解析的下级节点</span></div>";
+    if (d.truncated) {
+      html += '<div class="kpi"><b>' + nf(d.total_descendants) + "</b><span>NCBI 记录的下级总数</span></div>";
+    } else if (d.scanned - items.length > 0) {
+      html += '<div class="kpi"><b>' + nf(d.scanned - items.length) +
+              "</b><span>其中非物种单元（株 / 支等）</span></div>";
+    }
+    html += "</div>";
+
+    if (d.groups && d.groups.length > 1) {
+      html += '<div class="groups"><h3>下级等级分布</h3><div class="glist">';
+      d.groups.forEach(function (g) {
+        html += '<span class="gpill">' + esc(g.rank_zh) + ' <b>' + nf(g.n) + "</b></span>";
+      });
+      html += "</div></div>";
+    }
+
+    html += '<div class="lcard">';
+    html += '<div class="lhead"><h3>' + listTitle(d) + '</h3><span class="cnt" id="cnt"></span>' +
+            '<span class="zhnote" id="zhNote"></span>' +
+            '<span class="grow"></span>' +
+            '<input id="filter" placeholder="按学名 / 中文名筛选" autocomplete="off">' +
+            '<button class="csv" id="csv">导出 CSV</button></div>';
+    html += '<div id="tbody"></div>';
+    html += "</div>";
+    html += '<div class="foot2">数据来源：NCBI Taxonomy · 中文名来自内置常用名录 + Wikidata（经 QLever 镜像查询），未收录时显示英文俗名 · 同一 TaxID 结果缓存 1 小时</div>';
+
+    elRes.innerHTML = html;
+
+    document.getElementById("filter").addEventListener("input", function (e) {
+      S.filter = e.target.value.trim().toLowerCase();
+      S.limit = PAGE;
+      paintRows();
+    });
+    document.getElementById("csv").addEventListener("click", exportCsv);
+    paintRows();
+    bindDrill();
+  }
+
+  /* ---------------- 中文名（后台批量补齐） ---------------- */
+  function zhOf(name) { return (S.zh || {})[name] || ""; }
+
+  function zhCell(x) {
+    var zh = zhOf(x.name);
+    if (zh) {
+      return '<span class="zhname">' + esc(zh) + "</span>" +
+             (x.common_name ? '<span class="cn"> · ' + esc(x.common_name) + "</span>" : "");
+    }
+    if (S.zhBusy) return '<span class="cn pending">…</span>';
+    return x.common_name
+      ? '<span class="cn">' + esc(x.common_name) + "</span>"
+      : '<span class="cn">—</span>';
+  }
+
+  function postZh(names, online) {
+    var hdr = { "Content-Type": "application/json" };
+    if (TOKEN) hdr["X-Auth-Token"] = TOKEN;
+    return fetch(ZH_API, {
+      method: "POST", headers: hdr,
+      body: JSON.stringify({ names: names, online: online ? 1 : 0 })
+    }).then(function (r) { return r.json().catch(function () { return null; }); });
+  }
+
+  function mergeZh(res) {
+    var got = (res && res.ok && res.names) || {};
+    for (var k in got) {
+      if (Object.prototype.hasOwnProperty.call(got, k) && got[k]) S.zh[k] = got[k];
+    }
+  }
+
+  function fetchZh() {
+    var d = S.data;
+    if (!d) return;
+    // 只查「当前看得见的」那一批：用户翻页（显示更多）时再补下一批，
+    // 否则一次几百个名字要等好久才出结果。
+    var seen = {}, names = [];
+    var push = function (n) { if (n && !seen[n]) { seen[n] = 1; names.push(n); } };
+    push(d.name);
+    filtered().slice(0, S.limit).forEach(function (x) { push(x.name); });
+    names = names.filter(function (n) { return !(n in (S.zh || {})) && !S.zhAsked[n]; });
+    if (!names.length) return;
+    names.forEach(function (n) { S.zhAsked[n] = 1; });
+    S.zhBusy = true;
+    paintRows();
+    // 第一步：内置词典与本地缓存，瞬时返回 —— 身份卡和常见物种先亮起来
+    postZh(names, false)
+      .then(function (res) { mergeZh(res); })
+      .catch(function () { /* 没有也无所谓 */ })
+      .then(function () {
+        applyZh();
+        // 第二步：在线补齐（Wikidata / QLever），慢一点也没关系，后台填充；
+        // 加 40 秒兜底，免得网络卡住时界面一直转
+        var timer = new Promise(function (res) { setTimeout(function () { res(null); }, 40000); });
+        return Promise.race([postZh(names, true), timer]);
+      })
+      .then(function (res) { mergeZh(res); })
+      .catch(function () { /* 查不到就保留英文俗名 */ })
+      .then(function () { S.zhBusy = false; applyZh(); });
+  }
+
+  function applyZh() {
+    // 身份卡：中文名 + 英文俗名一起展示
+    var idc = document.getElementById("zhId");
+    if (idc) {
+      var d = S.data || {};
+      var zh = zhOf(d.name);
+      var t = zh ? esc(zh) + (d.common_name ? " · " + esc(d.common_name) : "")
+                 : (d.common_name ? esc(d.common_name) : "");
+      idc.innerHTML = t;
+      idc.style.display = t ? "" : "none";
+    }
+    // 表格整列重画（列的显隐依赖覆盖结果）
+    paintRows();
+    // 表头覆盖数（即使 0 命中也要显示，让人知道"查过了，没有"）
+    var note = document.getElementById("zhNote");
+    if (note) {
+      var items = ((S.data || {}).items || []);
+      var hit = items.filter(function (x) { return zhOf(x.name); }).length;
+      note.textContent = S.zhBusy ? "中文名查询中…" : "中文名 " + hit + " / " + items.length;
+    }
+  }
+
+  function highlight(t) {
+    return esc(t).replace(/属（genus）|种（species）|物种|亚种|株/g, function (m) {
+      return "<b>" + m + "</b>";
+    });
+  }
+
+  function filtered() {
+    var it = (S.data && S.data.items) || [];
+    if (!S.filter) return it;
+    var f = S.filter;
+    return it.filter(function (x) {
+      return (x.name || "").toLowerCase().indexOf(f) >= 0 ||
+             (x.common_name || "").toLowerCase().indexOf(f) >= 0 ||
+             zhOf(x.name).toLowerCase().indexOf(f) >= 0;
+    });
+  }
+
+  function paintRows() {
+    var box = document.getElementById("tbody");
+    if (!box) return;
+    var list = filtered();
+    var shown = list.slice(0, S.limit);
+    // 中文名列的显隐：查中（占位）/ 已有中文 / 至少有英文俗名，三者任一成立就显示
+    var items = ((S.data || {}).items || []);
+    var hasCn = S.zhBusy || Object.keys(S.zh || {}).length > 0 ||
+                items.some(function (x) { return x.common_name; });
+    var cnt = document.getElementById("cnt");
+    if (cnt) cnt.textContent = list.length === ((S.data && S.data.items) || []).length
+      ? "共 " + nf(list.length) + " 条"
+      : "筛出 " + nf(list.length) + " / " + nf(((S.data || {}).items || []).length);
+
+    if (!list.length) {
+      box.innerHTML = '<div class="nodata">' +
+        (S.filter ? "没有匹配「" + esc(S.filter) + "」的条目。" : "该分类单元下没有已收录的下级节点。") +
+        "</div>";
+      return;
+    }
+
+    var h = '<table><thead><tr><th style="width:auto">学名</th>' +
+            (hasCn ? '<th class="col-cn" style="width:24%">中文名</th>' : "") +
+            '<th style="width:110px">等级</th><th style="width:96px">TaxID</th><th style="width:96px"></th></tr></thead><tbody>';
+    shown.forEach(function (x) {
+      h += '<tr>' +
+        '<td><span class="sci">' + esc(x.name) + "</span></td>" +
+        (hasCn ? '<td class="col-cn">' + zhCell(x) + "</td>" : "") +
+        '<td><span class="rbadge ' + (x.rank || "other") + '">' + esc(x.rank_zh || x.rank) + "</span></td>" +
+        '<td><span class="tx">' + esc(x.taxid) + "</span></td>" +
+        '<td class="go"><button type="button" class="detail-link" data-t="' + esc(x.taxid) +
+        '" title="查看 ' + esc(x.name) + ' 的详细分类">查看详细</button></td></tr>';
+    });
+    h += "</tbody></table>";
+    if (list.length > shown.length) {
+      h += '<div class="more"><button id="more">显示更多（还有 ' + nf(list.length - shown.length) + " 条）</button></div>";
+    }
+    box.innerHTML = h;
+
+    // 只有「查看详细」能下钻；整行点击不再跳转（列表很长，误点代价太大）
+    Array.prototype.forEach.call(box.querySelectorAll("button.detail-link"), function (b) {
+      b.addEventListener("click", function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        run(b.getAttribute("data-t"));
+      });
+    });
+    var mb = document.getElementById("more");
+    if (mb) mb.addEventListener("click", function () {
+      S.limit += PAGE; paintRows(); fetchZh();
+    });
+  }
+
+  function bindDrill() {
+    Array.prototype.forEach.call(elRes.querySelectorAll(".crumb a[data-t]"), function (a) {
+      a.addEventListener("click", function () { run(a.getAttribute("data-t")); });
+    });
+  }
+
+  /* ---------------- CSV ---------------- */
+  function exportCsv() {
+    var list = filtered();
+    if (!list.length) return;
+    var d = S.data;
+    var rows = [["学名", "中文名", "英文俗名", "等级", "rank", "TaxID", "上级TaxID", "所属"]];
+    list.forEach(function (x) {
+      rows.push([x.name, zhOf(x.name) || "", x.common_name || "",
+                 x.rank_zh || x.rank, x.rank, x.taxid, "", d.name]);
+    });
+    var csv = rows.map(function (r) {
+      return r.map(function (c) {
+        c = String(c == null ? "" : c);
+        return /[",\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c;
+      }).join(",");
+    }).join("\r\n");
+    var blob = new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "taxon_" + d.taxid + "_" + String(d.name).replace(/[^\w.\-]+/g, "_") + ".csv";
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1200);
+  }
+
+  /* ---------------- 事件 ---------------- */
+  go.addEventListener("click", function () { run(); });
+  q.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") { e.preventDefault(); run(); }
+  });
+  q.addEventListener("input", function () {
+    var bad = /[^\d\s]/.test(q.value);
+    q.classList.toggle("bad", bad);
+  });
+  Array.prototype.forEach.call(document.querySelectorAll(".samples button"), function (b) {
+    b.addEventListener("click", function () { run(b.getAttribute("data-t")); });
+  });
+
+  // 支持 ?taxid=9606 直接定位（便于收藏某个分类单元）
+  // 带 &ask=1 时只预填、不自动查 —— 从别的工具跳过来时不替用户再花一次积分
+  var _qs = new URLSearchParams(location.search);
+  var pre = _qs.get("taxid");
+  if (pre) {
+    if (_qs.get("ask") === "1") {
+      q.value = String(pre).replace(/[^\d]/g, "");
+      q.focus(); q.select();
+      elEmpty.innerHTML = "已带入 TaxID <b>" + esc(q.value) + "</b>，点「查询」开始（每次查询 10 积分）。";
+    } else {
+      run(pre);
+    }
+  }
+})();
+</script>
+</body>
+</html>

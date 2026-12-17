@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>基因序列下载 · TaxID + 基因名</title>
+<style>
+:root{
+  --ink:#0F172A; --ink2:#334155; --mut:#64748B; --mut2:#8A97A8;
+  --line:#E6EAF2; --line2:#D8DEE9; --bg:#F5F7FA; --card:#fff;
+  --brand:#2563EB; --brand-d:#1D4ED8; --brand-l:#EFF4FF;
+  --ok:#047857; --warn:#B45309; --bad:#BE123C;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Courier New",monospace;
+}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none !important}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--ink); font-size:14px; line-height:1.6;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+button{font:inherit}
+
+header{
+  position:relative; overflow:hidden;
+  background:linear-gradient(135deg,#080E18 0%,#0F1B2E 52%,#152845 100%);
+  color:#fff; padding:20px 24px 18px;
+}
+header::after{
+  content:''; position:absolute; inset:0; pointer-events:none;
+  background-image:linear-gradient(rgba(120,160,220,.07) 1px,transparent 1px),
+                   linear-gradient(90deg,rgba(120,160,220,.07) 1px,transparent 1px);
+  background-size:34px 34px;
+  -webkit-mask-image:radial-gradient(ellipse 70% 130% at 78% 0%,#000 10%,transparent 72%);
+          mask-image:radial-gradient(ellipse 70% 130% at 78% 0%,#000 10%,transparent 72%);
+}
+.brand{position:relative; z-index:1; display:flex; align-items:center; gap:13px}
+.mark{
+  width:42px; height:42px; flex:0 0 auto; border-radius:12px;
+  background:linear-gradient(160deg,#0E7490,#2E6BF0);
+  display:grid; place-items:center; box-shadow:0 8px 20px -6px rgba(46,107,240,.65);
+}
+.mark svg{width:23px;height:23px;display:block}
+.brand h1{margin:0;font-size:17px;font-weight:650;letter-spacing:-.01em;display:flex;align-items:center;gap:8px}
+.brand .ver{font-size:10.5px;font-weight:600;color:#9FB6D4;background:rgba(148,180,224,.14);
+  border:1px solid rgba(148,180,224,.24);padding:1px 7px;border-radius:6px}
+.brand p{margin:3px 0 0;font-size:12px;color:#93A6BF}
+
+main{max-width:1120px;margin:0 auto;padding:16px 22px 44px}
+.card{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px 18px}
+.card + .card{margin-top:14px}
+.qcard{margin-top:-10px; box-shadow:0 12px 30px -20px rgba(15,23,42,.3)}
+
+.tabs{display:flex; gap:4px; margin-bottom:13px; border-bottom:1px solid var(--line)}
+.tab{
+  border:0; background:none; padding:7px 13px 9px; font-size:13px; color:var(--mut);
+  cursor:pointer; border-bottom:2px solid transparent; margin-bottom:-1px;
+}
+.tab.on{color:var(--brand); border-bottom-color:var(--brand); font-weight:600}
+
+.qrow{display:flex; gap:10px; align-items:flex-start; flex-wrap:wrap}
+.fld{display:flex; flex-direction:column; gap:5px}
+.fld span{font-size:11.5px; color:var(--mut)}
+.fld input{
+  border:1px solid var(--line2); border-radius:10px; padding:9px 12px;
+  font-size:14px; color:var(--ink); outline:none; background:#FCFDFF; height:40px;
+}
+.fld input:focus{border-color:#B9CDF6; box-shadow:0 0 0 3px rgba(37,99,235,.10)}
+#fTaxid{width:150px; font-family:var(--mono)}
+#fGene{width:260px; font-family:var(--mono)}
+#fAcc{width:260px; font-family:var(--mono)}
+#fTaxid2{width:150px; font-family:var(--mono)}
+.btn{
+  border:1px solid var(--line2); background:#fff; color:var(--ink2);
+  padding:7px 13px; border-radius:9px; cursor:pointer; font-size:13px; white-space:nowrap;
+}
+.btn:hover{border-color:#C3D2EA; background:#FAFCFF}
+.btn-p{background:var(--brand); border-color:var(--brand); color:#fff; height:40px; padding:0 20px; font-size:14px; font-weight:600}
+.btn-p:hover{background:var(--brand-d); border-color:var(--brand-d)}
+.btn-p:disabled,.btn:disabled{opacity:.55; cursor:not-allowed}
+.btn-o{background:#fff}
+.hint{margin-top:9px; font-size:12px; color:var(--mut)}
+.hint b{color:var(--ink2)}
+.chips{display:flex; flex-wrap:wrap; gap:6px; margin-top:10px}
+.chip-s,.chip-g{
+  border:1px solid var(--line2); background:#FBFDFF; color:var(--ink2);
+  border-radius:999px; padding:3px 10px; font-size:12px; cursor:pointer; font-family:var(--mono);
+}
+.chip-s:hover,.chip-g:hover{border-color:#B9CDF6; color:var(--brand)}
+
+/* TaxID → 全基因组 */
+.sel{
+  height:40px; border:1px solid var(--line2); border-radius:10px; padding:0 10px;
+  font:13px inherit; color:var(--ink); background:#FCFDFF; outline:none;
+}
+.sel:focus{border-color:#B9CDF6; box-shadow:0 0 0 3px rgba(37,99,235,.10)}
+.chk{
+  display:flex; align-items:center; gap:6px; height:40px; font-size:13px; color:var(--ink2);
+  border:1px solid var(--line2); border-radius:10px; padding:0 12px; background:#FCFDFF; cursor:pointer;
+}
+.chk input{accent-color:var(--brand); margin:0}
+.gpick{
+  margin-top:11px; padding:10px 12px; background:#F8FBFF; border:1px solid #DCE7FB; border-radius:10px;
+  display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+}
+.gpick > span{font-size:11.5px; color:var(--mut)}
+.gpick select{
+  height:34px; min-width:280px; max-width:100%; border:1px solid var(--line2); border-radius:8px;
+  padding:0 9px; font:12.5px var(--mono); background:#fff; outline:none; color:var(--ink);
+}
+.gpick .note{font-size:11px; color:var(--mut2)}
+.gpick .warnline{color:var(--warn); font-size:11.5px}
+.leveltag{display:inline-block; font-size:10.5px; line-height:1.6; border-radius:5px; padding:0 6px;
+  border:1px solid #D8E4F5; color:#1D4ED8; background:#F1F6FF; white-space:nowrap}
+.leveltag.c{color:#065F46; background:#ECFDF3; border-color:#BBE7CE}
+
+.msg{margin-top:10px; font-size:12.5px; border-radius:9px; padding:8px 11px; display:none}
+.msg.on{display:block}
+.msg.err{background:#FDF2F4; border:1px solid #F6D5DC; color:#9F1239}
+.msg.warn{background:#FFF8EB; border:1px solid #F6E3C0; color:#92400E}
+.msg.ok{background:#EFFBF4; border:1px solid #CDEEDD; color:#065F46}
+
+.taxon{display:flex; align-items:baseline; gap:9px; flex-wrap:wrap; margin-bottom:10px}
+.taxon .sci{font-size:14px; font-style:italic; font-weight:600}
+.taxon .tid{font:11.5px/1 var(--mono); color:var(--mut); background:#F1F5FB; border-radius:6px; padding:3px 7px}
+.rb{font-size:11px; padding:2px 8px; border-radius:999px; border:1px solid transparent; white-space:nowrap}
+.rb.rank{background:#EEF4FF; color:#1D4ED8; border-color:#DBE7FD}
+.rb.warn{background:#FFF7E8; color:#B45309; border-color:#FBE3B6}
+
+.tbl-wrap{overflow:auto; max-height:330px; border:1px solid var(--line); border-radius:10px}
+table{width:100%; border-collapse:collapse; font-size:12.5px}
+thead th{
+  position:sticky; top:0; z-index:1; background:#F7F9FC; text-align:left;
+  font-weight:600; color:var(--mut); padding:8px 10px; border-bottom:1px solid var(--line);
+  white-space:nowrap; font-size:11.5px;
+}
+tbody td{padding:8px 10px; border-bottom:1px solid #F1F4F9; vertical-align:top}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:#F8FBFF}
+tbody tr.on{background:var(--brand-l); box-shadow:inset 3px 0 0 var(--brand)}
+tbody tr.dead td{color:#9AA6B8}
+.sym{font-weight:600; color:var(--ink); font-family:var(--mono)}
+.sym i{font-style:italic; font-weight:400; color:var(--mut); font-family:inherit}
+.org{color:var(--ink2); font-style:italic}
+.acc{font-family:var(--mono); font-size:11.5px; color:#1D4ED8}
+.na{color:#B0BAC8}
+.tag-soft{display:inline-block; margin-left:6px; font-size:10.5px; line-height:1.5;
+  color:#8A5A00; background:#FFF5E0; border:1px solid #F3DFB4; border-radius:5px; padding:0 5px;
+  font-family:inherit; vertical-align:middle; cursor:help}
+.cnt{font-size:12px; color:var(--mut); margin-bottom:8px}
+.cnt b{color:var(--ink)}
+
+.pane{display:grid; grid-template-columns:minmax(0,1fr) 300px; gap:16px}
+@media (max-width:820px){ .pane{grid-template-columns:1fr} }
+.selbox{background:#F8FBFF; border:1px solid #DCE7FB; border-radius:11px; padding:11px 13px; margin-bottom:12px}
+.selbox .t{font-size:13.5px; font-weight:600; font-family:var(--mono)}
+.selbox .d{font-size:12px; color:var(--mut); margin-top:2px}
+.selbox .g{display:flex; flex-wrap:wrap; gap:6px 16px; margin-top:7px; font-size:12px; color:var(--ink2)}
+.selbox .g b{font-family:var(--mono); font-weight:600}
+
+.modes{display:flex; flex-direction:column; gap:7px}
+.mode{
+  display:flex; gap:9px; align-items:flex-start; padding:9px 11px;
+  border:1px solid var(--line); border-radius:10px; cursor:pointer; background:#fff;
+}
+.mode:hover{border-color:#C7D8F5}
+.mode.on{border-color:var(--brand); background:var(--brand-l)}
+.mode input{margin-top:3px; accent-color:var(--brand)}
+.mode .m-t{font-size:13px; font-weight:600; color:var(--ink)}
+.mode .m-d{font-size:11.5px; color:var(--mut); line-height:1.45}
+
+.flank{display:flex; gap:10px; margin-top:11px; align-items:flex-end; flex-wrap:wrap}
+.flank label{display:flex; flex-direction:column; gap:4px; font-size:11.5px; color:var(--mut)}
+.flank input{width:96px; height:34px; border:1px solid var(--line2); border-radius:8px; padding:0 9px;
+  font:13px var(--mono); outline:none}
+.flank input:focus{border-color:#B9CDF6; box-shadow:0 0 0 3px rgba(37,99,235,.10)}
+.flank .note{font-size:11px; color:var(--mut2); padding-bottom:8px}
+
+.seqbox{margin-top:14px}
+.seq-h{display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:8px}
+.seq-h .ttl{font-size:13px; font-weight:600}
+.kpis{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px}
+.kpi{background:#F7F9FC; border:1px solid var(--line); border-radius:9px; padding:6px 11px; min-width:86px}
+.kpi i{display:block; font-style:normal; font-size:10.5px; color:var(--mut)}
+.kpi b{font-size:14px; font-family:var(--mono); color:var(--ink)}
+pre.fa{
+  margin:0; padding:12px 14px; background:#0F172A; color:#DCE7F5; border-radius:10px;
+  font:12px/1.65 var(--mono); overflow:auto; max-height:280px; white-space:pre;
+}
+pre.fa .h{color:#7DD3FC}
+pre.fa .x{color:#64748B}
+
+.foot{margin-top:16px; font-size:11.5px; color:var(--mut2); line-height:1.7}
+.foot b{color:var(--mut)}
+.spin{display:inline-block; width:12px; height:12px; border:2px solid rgba(255,255,255,.45);
+  border-top-color:#fff; border-radius:50%; animation:sp .7s linear infinite; vertical-align:-2px; margin-right:6px}
+@keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="mark">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round">
+        <path d="M8 3c0 5 8 6 8 11s-8 6-8 7"/><path d="M16 3c0 5-8 6-8 11s8 6 8 7"/>
+        <path d="M9.2 7.5h5.6M9.2 11h5.6M9.2 14.5h5.6"/>
+      </svg>
+    </div>
+    <div>
+      <h1>基因序列下载 <span class="ver">v1.1</span></h1>
+      <p>TaxID → 整基因组 FASTA ｜ TaxID + 基因名 → 基因组区段 / CDS / 转录本</p>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="card qcard">
+    <div class="tabs">
+      <button class="tab on" data-tab="gene">按基因名定位</button>
+      <button class="tab" data-tab="gno">按 TaxID 取全基因组</button>
+      <button class="tab" data-tab="acc">按 accession 取序列</button>
+    </div>
+
+    <div id="paneGene">
+      <div class="qrow">
+        <label class="fld"><span>物种 TaxID</span><input id="fTaxid" value="9606" placeholder="如 9606"></label>
+        <label class="fld"><span>基因名称（NCBI symbol 或别名）</span><input id="fGene" value="BRCA1" placeholder="如 BRCA1 / p53 / lacZ"></label>
+        <button class="btn btn-p" id="btnSearch" style="margin-top:18px">查询基因</button>
+      </div>
+      <div class="hint">
+        基因名只认 <b>NCBI symbol 与别名</b>（不支持中文）。填「种」的 TaxID 会带出下级菌株的注释，
+        结果里会显示<b>真实来源物种</b>。
+      </div>
+      <div class="chips">
+        <button class="chip-s" data-t="9606" data-g="BRCA1">9606 · BRCA1</button>
+        <button class="chip-s" data-t="9606" data-g="TP53">9606 · TP53</button>
+        <button class="chip-s" data-t="562" data-g="lacZ">562 · lacZ</button>
+        <button class="chip-s" data-t="10090" data-g="Gapdh">10090 · Gapdh</button>
+        <button class="chip-s" data-t="13146" data-g="GAPDH">13146 · GAPDH</button>
+      </div>
+    </div>
+
+    <div id="paneGenome" hidden>
+      <div class="qrow">
+        <label class="fld"><span>物种 TaxID</span><input id="gTaxid" value="562" placeholder="如 562"></label>
+        <label class="fld"><span>组装水平</span>
+          <select id="gLevel" class="sel">
+            <option value="">全部</option>
+            <option value="Complete Genome">完成图</option>
+            <option value="Chromosome">染色体</option>
+            <option value="Scaffold">支架</option>
+            <option value="Contig">重叠群</option>
+          </select>
+        </label>
+        <label class="fld"><span>&nbsp;</span>
+          <label class="chk"><input type="checkbox" id="gRef" checked> 仅参考 / 代表基因组</label>
+        </label>
+        <button class="btn btn-p" id="btnGenome" style="margin-top:18px">查询基因组</button>
+      </div>
+      <div class="hint">
+        填「<b>种</b>」的 TaxID 会列出该种及下级菌株的全部组装；选中一个即可取<b>整基因组 FASTA</b>。
+        组装很大（如人 3.1 Gb）时直传会超限，改用<b>官方压缩包</b>（含注释、不限大小，直接由 NCBI 下发）。
+      </div>
+      <div class="chips">
+        <button class="chip-g" data-t="562">562 · 大肠杆菌</button>
+        <button class="chip-g" data-t="1280">1280 · 金黄色葡萄球菌</button>
+        <button class="chip-g" data-t="287">287 · 铜绿假单胞菌</button>
+        <button class="chip-g" data-t="4932">4932 · 酿酒酵母</button>
+        <button class="chip-g" data-t="2697049">2697049 · SARS-CoV-2</button>
+        <button class="chip-g" data-t="9606">9606 · 人</button>
+      </div>
+    </div>
+
+    <div id="paneAcc" hidden>
+      <div class="qrow">
+        <label class="fld"><span>NCBI accession</span><input id="fAcc" placeholder="如 NC_012920.1 / NM_007294.4 / MN908947.3"></label>
+        <label class="fld"><span>取哪一段</span>
+          <select id="fAccMode" style="height:40px;border:1px solid var(--line2);border-radius:10px;padding:0 10px;font:14px var(--mono);background:#FCFDFF">
+            <option value="transcript">整条序列（全长）</option>
+            <option value="cds">只看 CDS</option>
+          </select>
+        </label>
+        <button class="btn btn-p" id="btnAcc" style="margin-top:18px">取序列</button>
+      </div>
+      <div class="hint">
+        兜底路径，适用于<b>没有 Gene 注释</b>的物种，或<b>线粒体基因</b>（COI / cytb 常常不进 Gene 库）。
+        整条取回后可以到「序列截取」按坐标切片段。
+      </div>
+      <div class="chips">
+        <button class="chip-a" data-a="NC_012920.1">人线粒体 NC_012920.1</button>
+        <button class="chip-a" data-a="NC_000913.3">大肠杆菌 K-12 NC_000913.3</button>
+        <button class="chip-a" data-a="MN908947.3">SARS-CoV-2 MN908947.3</button>
+      </div>
+    </div>
+
+    <div class="msg" id="msg"></div>
+  </section>
+
+  <section class="card" id="cardCand" hidden>
+    <div class="taxon" id="taxonLine"></div>
+    <div class="cnt" id="candCnt"></div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr>
+          <th style="width:96px">基因</th><th>描述</th><th style="width:210px">来源物种</th>
+          <th style="width:130px">染色体 / 区间</th><th style="width:64px">链</th><th style="width:66px">长度</th>
+        </tr></thead>
+        <tbody id="candBody"></tbody>
+      </table>
+    </div>
+    <div class="hint" id="candHint"></div>
+  </section>
+
+  <section class="card" id="cardAsm" hidden>
+    <div class="taxon" id="asmTaxon"></div>
+    <div class="cnt" id="asmCnt"></div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr>
+          <th style="width:158px">组装编号</th><th>名称 / 提交者</th><th style="width:104px">水平</th>
+          <th style="width:96px">大小</th><th style="width:78px">Contig</th><th style="width:92px">发布</th>
+        </tr></thead>
+        <tbody id="asmBody"></tbody>
+      </table>
+    </div>
+    <div class="hint" id="asmHint"></div>
+  </section>
+
+  <section class="card" id="cardSeq" hidden>
+    <div class="pane">
+      <div>
+        <div class="selbox" id="selBox"></div>
+        <div class="modes" id="modes">
+          <label class="mode on" data-m="genome">
+            <input type="radio" name="mode" value="genome" checked>
+            <span><span class="m-t">基因组区段（含内含子）</span>
+              <span class="m-d">最适合引物 / 扩增子设计，可向上下游延伸拿启动子和侧翼</span></span>
+          </label>
+          <label class="mode" data-m="cds">
+            <input type="radio" name="mode" value="cds">
+            <span><span class="m-t">CDS（已拼接外显子）</span>
+              <span class="m-d">RefSeq 记录里的编码区核酸序列，适合表达载体与翻译</span></span>
+          </label>
+          <label class="mode" data-m="transcript">
+            <input type="radio" name="mode" value="transcript">
+            <span><span class="m-t">转录本全长</span>
+              <span class="m-d">RefSeq NM_ / XM_ 全长 mRNA，含 UTR</span></span>
+          </label>
+        </div>
+        <div class="gpick" id="genomePick" hidden>
+          <span>取哪条序列</span>
+          <select id="gSeqSel"><option value="">全部（Primary Assembly）</option></select>
+          <span class="note" id="gSeqNote"></span>
+        </div>
+        <div class="flank" id="flankBox">
+          <label>上游延伸 (bp)<input id="fUp" value="0" inputmode="numeric"></label>
+          <label>下游延伸 (bp)<input id="fDown" value="0" inputmode="numeric"></label>
+          <span class="note">按基因方向计；例：上游 2000 = 启动子区</span>
+        </div>
+        <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap">
+          <button class="btn btn-p" id="btnFetch" style="height:38px">获取序列</button>
+          <button class="btn" id="btnDownload" disabled>⬇ 下载 FASTA</button>
+          <button class="btn" id="btnCopy" disabled>复制序列</button>
+          <button class="btn" id="btnZip" hidden title="由 NCBI 直接下发 zip，不经过本平台">⬇ 官方压缩包（zip）</button>
+          <span style="margin-left:auto; font-size:11.5px; color:var(--mut2); align-self:center" id="costNote"></span>
+        </div>
+      </div>
+      <aside>
+        <div id="asideTip" style="font-size:12px; color:var(--mut); line-height:1.75">
+          <b style="color:var(--ink2)">取序列前请确认</b><br>
+          ① 坐标来自该基因的 <b>RefSeq 注释</b>，与测序实验用的基因组版本要一致；<br>
+          ② 负链基因会返回<b>反向互补</b>后的 5'→3' 序列；<br>
+          ③ 单次上限 5 Mb，更大的基因请改 CDS 或分段取。
+        </div>
+      </aside>
+    </div>
+
+    <div class="seqbox" id="seqBox" hidden>
+      <div class="seq-h">
+        <span class="ttl">序列预览</span>
+        <span style="font-size:11.5px; color:var(--mut)" id="seqMeta"></span>
+      </div>
+      <div class="kpis" id="seqKpis"></div>
+      <pre class="fa" id="seqPrev"></pre>
+    </div>
+  </section>
+
+  <div class="foot">
+    数据来自 <b>NCBI E-utilities</b>（Gene / Nuccore / Taxonomy），平台不缓存参考基因组、不中转文件。
+    同一基因的序列在服务端缓存 6 小时。缺少注释的物种请改用 accession 路径，或先到「代表基因组下载」拿基因组再自行注释。
+  </div>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var API = "/api/tools/gene_seq/q/";
+  var TOKEN = new URLSearchParams(location.search).get("xauth") || "";
+  var TID = "gene_seq";
+
+  var $ = function (id) { return document.getElementById(id); };
+  /* flow: gene（按基因名）/ genome（按 TaxID 取整基因组）/ acc（accession 直取） */
+  var st = { taxon: null, cands: [], sel: null, seq: null, total: 0,
+             flow: "gene", asms: [], asm: null, zip: "", asmSeqs: [] };
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function nf(n) { return (n || 0).toLocaleString("en-US"); }
+
+  function msg(text, kind) {
+    var el = $("msg");
+    if (!text) { el.className = "msg"; el.textContent = ""; return; }
+    el.className = "msg on " + (kind || "warn");
+    el.innerHTML = text;
+  }
+
+  function post(action, body) {
+    var hdr = { "Content-Type": "application/json" };
+    if (TOKEN) hdr["X-Auth-Token"] = TOKEN;
+    return fetch(API + action, { method: "POST", headers: hdr, body: JSON.stringify(body || {}) })
+      .then(function (r) { return r.json().catch(function () { return { ok: false, error: "服务端返回了非 JSON 内容（HTTP " + r.status + "）" }; }); });
+  }
+
+  /* 扣分：拿到序列之后才扣，选错候选不收费 */
+  function spendCredit() {
+    var hdr = { "Content-Type": "application/json" };
+    if (TOKEN) hdr["X-Auth-Token"] = TOKEN;
+    return fetch("/api/tools/" + TID + "/charge", {
+      method: "POST", headers: hdr, body: JSON.stringify({ action: "获取基因序列" })
+    }).then(function (r) { return r.json().catch(function () { return null; }); })
+      .then(function (d) {
+        if (d && d.ok) {
+          try { parent.postMessage({ innoPoints: 1, balance: d.balance, cost: d.cost }, "*"); } catch (e) {}
+          return true;
+        }
+        if (d && d.points_short) {
+          msg("积分不足：本次需要 <b>" + d.need + "</b> 分，当前余额 <b>" + d.balance + "</b> 分。", "err");
+          return false;
+        }
+        return true;   // 免费工具或接口不可用时不要卡住用户
+      });
+  }
+
+  /* ---------------- 查询候选 ---------------- */
+  function search() {
+    var tid = ($("fTaxid").value || "").trim();
+    var gene = ($("fGene").value || "").trim();
+    if (!tid || !gene) { msg("请填写 TaxID 和基因名称。", "err"); return; }
+    var btn = $("btnSearch");
+    btn.disabled = true; btn.innerHTML = '<span class="spin"></span>查询中…';
+    msg("");
+    $("cardCand").hidden = true; $("cardSeq").hidden = true;
+    post("search", { taxid: tid, gene: gene }).then(function (d) {
+      if (!d || !d.ok) { msg(esc((d && d.error) || "查询失败"), "err"); return; }
+      st.taxon = d.taxon; st.cands = d.candidates || []; st.total = d.total || st.cands.length;
+      st.sel = null;
+      renderCandidates(d);
+      if (d.hint) msg(esc(d.hint), d.n ? "warn" : "warn");
+    }).catch(function (e) {
+      msg("请求失败：" + esc(e && e.message || e), "err");
+    }).then(function () {
+      btn.disabled = false; btn.textContent = "查询基因";
+    });
+  }
+
+  function renderCandidates(d) {
+    var t = d.taxon || {};
+    $("taxonLine").innerHTML =
+      '<span class="sci">' + esc(t.sci) + "</span>" +
+      (t.common ? '<span style="font-size:12px;color:var(--mut)">' + esc(t.common) + "</span>" : "") +
+      '<span class="tid">taxid ' + esc(t.taxid) + "</span>" +
+      '<span class="rb rank">' + esc(t.rank_zh || t.rank || "") + "</span>" +
+      (d.n ? "" : '<span class="rb warn">无基因注释</span>');
+
+    /* 注意：后端字段名是 candidates，页面内部状态才叫 cands，别混用 */
+    var list = st.cands || [];
+    $("candCnt").innerHTML = d.n
+      ? "命中 <b>" + nf(st.total) + "</b> 个候选" +
+        (st.total > list.length ? "，按相关度显示前 <b>" + list.length + "</b> 个；换更精确的符号可缩小范围" : "") +
+        "。点一行选中。"
+      : "";
+
+    $("candBody").innerHTML = list.map(function (c, i) {
+      var dead = !c.accession || !c.span;
+      var reg = dead ? '<span class="na">无坐标</span>'
+        : '<span class="acc">' + esc(c.accession) + "</span><br>" +
+          '<span style="font-size:11.5px;color:var(--mut)">' + nf(Math.min(c.start, c.end)) + "–" + nf(Math.max(c.start, c.end)) + "</span>";
+      return '<tr data-i="' + i + '" class="' + (dead ? "dead" : "") + '">' +
+        '<td><span class="sym">' + esc(c.symbol) + "</span>" +
+          (c.exact === false ? '<span class="tag-soft" title="该基因的官方符号与你输入的不一致，是别名或描述命中">别名命中</span>' : "") +
+          (c.gene_id ? '<br><span style="font-size:11px;color:var(--mut2)">ID ' + esc(c.gene_id) + "</span>" : "") + "</td>" +
+        "<td>" + esc(c.description || "—") +
+          (c.aliases && c.aliases.length ? '<br><span style="font-size:11px;color:var(--mut2)">别名：' + esc(c.aliases.slice(0, 6).join(" / ")) + "</span>" : "") + "</td>" +
+        '<td><span class="org">' + esc(c.organism) + "</span></td>" +
+        "<td>" + reg + "</td>" +
+        '<td>' + (c.strand || '<span class="na">—</span>') + "</td>" +
+        '<td style="font-family:var(--mono)">' + (c.span ? nf(c.span) : '<span class="na">—</span>') + "</td>" +
+        "</tr>";
+    }).join("");
+
+    Array.prototype.forEach.call($("candBody").querySelectorAll("tr"), function (tr) {
+      tr.onclick = function () { select(parseInt(tr.dataset.i, 10)); };
+    });
+
+    $("candHint").innerHTML = d.n
+      ? "「长度」是基因组上的跨度（含内含子）。同一基因在不同菌株里坐标完全不同，请核对来源物种。"
+      : "";
+    $("cardCand").hidden = !d.n;
+    /* 只有一个候选且可取序列时直接选中，少点一次 */
+    if (d.n === 1 && list.length && list[0].accession) select(0);
+  }
+
+  function select(i) {
+    var c = st.cands[i];
+    if (!c) return;
+    st.flow = "gene"; st.asm = null;
+    $("modes").hidden = false; $("genomePick").hidden = true; $("btnZip").hidden = true;
+    setTip("gene");
+    /* 从「整基因组」流程切回来时，把侧翼输入框按当前模式恢复 */
+    $("flankBox").style.display = (currentMode() === "genome") ? "" : "none";
+    st.sel = c;
+    Array.prototype.forEach.call($("candBody").querySelectorAll("tr"), function (tr) {
+      tr.classList.toggle("on", parseInt(tr.dataset.i, 10) === i);
+    });
+    $("selBox").innerHTML =
+      '<div class="t">' + esc(c.symbol) + " · " + esc(c.description || "") + "</div>" +
+      '<div class="d">' + esc(c.organism) + (c.chromosome ? " · 染色体 " + esc(c.chromosome) : "") + "</div>" +
+      '<div class="g">' +
+        "<span>基因 ID <b>" + esc(c.gene_id) + "</b></span>" +
+        "<span>位置 <b>" + (c.accession ? esc(c.accession) + ":" + nf(Math.min(c.start, c.end)) + "–" + nf(Math.max(c.start, c.end)) : "无") + "</b></span>" +
+        "<span>链 <b>" + esc(c.strand || "—") + "</b></span>" +
+        (c.exons ? "<span>外显子 <b>" + esc(c.exons) + "</b></span>" : "") +
+        "<span>跨度 <b>" + (c.span ? nf(c.span) + " bp" : "—") + "</b></span>" +
+      "</div>";
+    $("cardSeq").hidden = false;
+    $("seqBox").hidden = true;
+    $("btnDownload").disabled = true; $("btnCopy").disabled = true;
+    if (!c.accession) {
+      msg("这个候选没有基因组坐标（可能只存在于质粒或构建体记录上）。请改用「CDS / 转录本」，或换一个候选。", "warn");
+    } else {
+      msg("");
+    }
+    $("cardSeq").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+
+  var TIP_GENE = '<b style="color:var(--ink2)">取序列前请确认</b><br>' +
+    '① 坐标来自该基因的 <b>RefSeq 注释</b>，与测序实验用的基因组版本要一致；<br>' +
+    '② 负链基因会返回<b>反向互补</b>后的 5\'→3\' 序列；<br>' +
+    '③ 单次上限 5 Mb，更大的基因请改 CDS 或分段取。';
+  var TIP_GENOME = '<b style="color:var(--ink2)">整基因组说明</b><br>' +
+    '① 只取 <b>Primary Assembly</b>（含细胞器），不含 ALT / PATCH 补丁，避免重复计数；<br>' +
+    '② 超过 <b>16 Mb</b> 不直传（人 3.1 Gb 等），改用「官方压缩包」由 NCBI 直接下发；<br>' +
+    '③ zip 里含基因组 FASTA 与 GFF 注释，不计积分、不占平台带宽。';
+  function setTip(which) { $("asideTip").innerHTML = (which === "genome") ? TIP_GENOME : TIP_GENE; }
+
+  /* ---------------- 按 TaxID 取全基因组 ---------------- */
+  function fmtSize(bp) {
+    bp = bp || 0;
+    if (bp >= 1e9) return (bp / 1e9).toFixed(2) + " Gb";
+    if (bp >= 1e6) return (bp / 1e6).toFixed(2) + " Mb";
+    if (bp >= 1e3) return (bp / 1e3).toFixed(1) + " kb";
+    return bp + " bp";
+  }
+
+  function searchGenomes() {
+    var tid = ($("gTaxid").value || "").trim();
+    if (!tid) { msg("请填写物种 TaxID（纯数字）。", "err"); return; }
+    var btn = $("btnGenome");
+    btn.disabled = true; btn.innerHTML = '<span class="spin"></span>查询中…';
+    msg("");
+    $("cardAsm").hidden = true; $("cardSeq").hidden = true; $("cardCand").hidden = true;
+    post("genomes", { taxid: tid, ref_only: $("gRef").checked, level: $("gLevel").value })
+      .then(function (d) {
+        if (!d || !d.ok) { msg(esc((d && d.error) || "查询失败"), "err"); return; }
+        st.asms = d.assemblies || [];
+        renderAsms(d);
+        if (!st.asms.length) msg(esc(d.hint || "这个 TaxID 下没有可下载的组装。"), "warn");
+        else if (d.hint) msg(esc(d.hint), "warn");
+      }).catch(function (e) {
+        msg("请求失败：" + esc(e && e.message || e), "err");
+      }).then(function () {
+        btn.disabled = false; btn.textContent = "查询基因组";
+      });
+  }
+
+  function renderAsms(d) {
+    var t = d.taxon || {};
+    $("asmTaxon").innerHTML =
+      '<span class="sci">' + esc(t.sci) + "</span>" +
+      (t.common ? '<span style="font-size:12px;color:var(--mut)">' + esc(t.common) + "</span>" : "") +
+      '<span class="tid">taxid ' + esc(t.taxid) + "</span>" +
+      '<span class="rb rank">' + esc(t.rank_zh || t.rank || "") + "</span>";
+
+    $("asmCnt").innerHTML = st.asms.length
+      ? "可用组装 <b>" + st.asms.length + "</b> 个" +
+        (d.n > st.asms.length ? "（共 " + d.n + " 个，按体量/水平显示前 " + st.asms.length + " 个）" : "") +
+        "。点一行选中，下方获取整基因组。"
+      : "";
+
+    $("asmBody").innerHTML = st.asms.map(function (a, i) {
+      var lv = '<span class="leveltag' + (a.level === "Complete Genome" ? " c" : "") + '">' +
+        esc(a.level_zh || a.level || "—") + "</span>" +
+        (a.category_zh ? '<div style="font-size:10.5px;color:#8A5A00;margin-top:2px">' + esc(a.category_zh) + "</div>" : "");
+      return '<tr data-i="' + i + '">' +
+        '<td><span class="acc">' + esc(a.assembly) + "</span>" +
+          (a.gc ? '<div style="font-size:11px;color:var(--mut2)">GC ' + esc(a.gc) + " %</div>" : "") + "</td>" +
+        "<td>" + esc(a.name || "—") +
+          (a.submitter ? '<div style="font-size:11px;color:var(--mut2)">' + esc(a.submitter) + "</div>" : "") + "</td>" +
+        "<td>" + lv + "</td>" +
+        '<td style="font-family:var(--mono)">' + fmtSize(a.total_length) + "</td>" +
+        '<td style="font-family:var(--mono)">' + (a.contigs || "—") + "</td>" +
+        '<td style="font-size:11.5px;color:var(--mut)">' + esc((a.date || "").slice(0, 10)) + "</td>" +
+        "</tr>";
+    }).join("");
+
+    Array.prototype.forEach.call($("asmBody").querySelectorAll("tr"), function (tr) {
+      tr.onclick = function () { selectAsm(parseInt(tr.dataset.i, 10)); };
+    });
+
+    $("asmHint").innerHTML = st.asms.length
+      ? "「Contig」是组装里的重叠群数：完成图/染色体通常 1 条或几条；支架/重叠群会碎成几十上百条" +
+        "（细胞器另算，所以取序列时可能比它多 1–2 条）。" +
+        "需要注释（GFF/蛋白）时用下面选中后的「官方压缩包」。"
+      : "";
+    $("cardAsm").hidden = !st.asms.length;
+    /* 只有一个组装就直接选中，省一次点击 */
+    if (st.asms.length === 1) selectAsm(0);
+  }
+
+  function selectAsm(i) {
+    var a = st.asms[i];
+    if (!a) return;
+    st.asm = a; st.flow = "genome"; st.sel = null; st.zip = a.zip || "";
+    Array.prototype.forEach.call($("asmBody").querySelectorAll("tr"), function (tr) {
+      tr.classList.toggle("on", parseInt(tr.dataset.i, 10) === i);
+    });
+
+    $("selBox").innerHTML =
+      '<div class="t">' + esc(a.assembly) + (a.name ? " · " + esc(a.name) : "") + "</div>" +
+      '<div class="d">' + esc(a.organism || "") + " · " + esc(a.level_zh || "") +
+        (a.category_zh ? " · " + esc(a.category_zh) : "") + "</div>" +
+      '<div class="g">' +
+        "<span>总长 <b>" + fmtSize(a.total_length) + "</b></span>" +
+        "<span>序列 <b>" + (a.contigs || "—") + " 条</b></span>" +
+        (a.chromosomes ? "<span>染色体 <b>" + a.chromosomes + "</b></span>" : "") +
+        (a.gc ? "<span>GC <b>" + esc(a.gc) + " %</b></span>" : "") +
+      "</div>";
+
+    $("cardSeq").hidden = false;
+    setTip("genome");
+    $("modes").hidden = true;            /* 整基因组没有 CDS/转录本选项 */
+    $("genomePick").hidden = false;
+    $("flankBox").style.display = "none";
+    $("btnZip").hidden = false;
+    $("seqBox").hidden = true;
+    $("btnDownload").disabled = true; $("btnCopy").disabled = true;
+    $("gSeqSel").innerHTML = '<option value="">载入序列清单…</option>';
+    $("gSeqNote").textContent = "";
+    msg("");
+    $("cardSeq").scrollIntoView({ behavior: "smooth", block: "nearest" });
+
+    post("seqs", { assembly: a.assembly }).then(function (d) {
+      if (!d || !d.ok) {
+        st.asmSeqs = [];
+        $("gSeqSel").innerHTML = '<option value="">全部</option>';
+        $("gSeqNote").innerHTML = '<span class="warnline">序列清单取不到：' + esc((d && d.error) || "") + "</span>";
+        return;
+      }
+      st.asmSeqs = d.seqs || [];
+      var opts = ['<option value="">全部（' + d.n + " 条 · " + fmtSize(d.total) + "）</option>"];
+      var cap = Math.min(st.asmSeqs.length, 120);
+      for (var k = 0; k < cap; k++) {
+        var q = st.asmSeqs[k];
+        opts.push('<option value="' + esc(q.acc) + '">' + esc(q.acc) +
+          (q.name ? " · " + esc(q.name) : "") + " · " + fmtSize(q.length) + "</option>");
+      }
+      if (st.asmSeqs.length > cap) {
+        opts.push('<option value="" disabled>…还有 ' + (st.asmSeqs.length - cap) + " 条，请用官方压缩包</option>");
+      }
+      $("gSeqSel").innerHTML = opts.join("");
+      var over = d.total > 16000000;
+      $("gSeqNote").innerHTML = "共 " + d.n + " 条 · " + fmtSize(d.total) +
+        (d.filtered ? "（已排除 " + d.filtered + " 条补丁/替代序列）" : "") +
+        (over ? ' <span class="warnline">超过直传上限，请用「官方压缩包」</span>' : "");
+    });
+  }
+
+  function fetchGenome() {
+    if (!st.asm) { msg("请先查询并选中一个基因组组装。", "err"); return; }
+    var btn = $("btnFetch");
+    btn.disabled = true; btn.innerHTML = '<span class="spin"></span>取序列…';
+    msg("");
+    post("fetch", {
+      mode: "whole", assembly: st.asm.assembly,
+      seq: $("gSeqSel").value || "", taxid: ($("gTaxid").value || "").trim()
+    }).then(function (d) {
+      if (!d || !d.ok) { msg(esc((d && d.error) || "取序列失败"), "err"); return; }
+      return spendCredit().then(function (ok) {
+        if (!ok) return;
+        st.seq = d;
+        renderSeq(d);
+      });
+    }).catch(function (e) {
+      msg("请求失败：" + esc(e && e.message || e), "err");
+    }).then(function () {
+      btn.disabled = false; btn.textContent = "获取序列";
+    });
+  }
+
+  function downloadZip() {
+    if (!st.zip) { msg("请先选中一个基因组组装。", "err"); return; }
+    var a = document.createElement("a");
+    a.href = st.zip; a.target = "_blank"; a.rel = "noopener";
+    document.body.appendChild(a); a.click(); a.remove();
+    msg("已从 NCBI 开始下载官方压缩包（含基因组 FASTA 与注释）。" +
+        "文件由 NCBI 直接下发，不经过本平台，所以不计积分、也不占用服务器带宽。", "ok");
+  }
+
+  /* ---------------- 取序列 ---------------- */
+  function currentMode() {
+    var r = document.querySelector('input[name=mode]:checked');
+    return r ? r.value : "genome";
+  }
+
+  function fetchSeq() {
+    if (st.flow === "genome") return fetchGenome();
+    if (!st.sel) return;
+    var btn = $("btnFetch");
+    btn.disabled = true; btn.innerHTML = '<span class="spin"></span>取序列…';
+    msg("");
+    post("fetch", {
+      gene_id: st.sel.gene_id, taxid: st.sel.taxid, symbol: st.sel.symbol,
+      mode: currentMode(),
+      flank_up: $("fUp").value, flank_down: $("fDown").value
+    }).then(function (d) {
+      if (!d || !d.ok) { msg(esc((d && d.error) || "取序列失败"), "err"); return; }
+      return spendCredit().then(function (ok) {
+        if (!ok) return;
+        st.seq = d;
+        renderSeq(d);
+      });
+    }).catch(function (e) {
+      msg("请求失败：" + esc(e && e.message || e), "err");
+    }).then(function () {
+      btn.disabled = false; btn.textContent = "获取序列";
+    });
+  }
+
+  function renderSeq(d) {
+    var m = d.meta || {};
+    var whole = m.mode === "whole";
+    $("seqBox").hidden = false;
+    $("seqMeta").textContent = whole
+      ? [m.assembly, m.assembly_name, fmtSize(m.length) + " / " + (m.n_seq || 1) + " 条"]
+          .filter(Boolean).join(" · ")
+      : (m.fasta_header || "").slice(0, 120);
+    $("seqKpis").innerHTML = [
+      ["长度", nf(m.length) + " bp"],
+      ["GC 含量", (m.gc != null ? m.gc : "—") + " %"],
+      ["类型", whole ? "整基因组" : (m.label || "")],
+      whole ? ["组装", m.assembly] : null,
+      whole ? ["序列数", (m.n_seq || 1) + " 条"] : null,
+      m.region ? ["区间", m.region] : null,
+      m.strand ? ["链", m.strand] : null,
+      m.transcript ? ["RefSeq", m.transcript] : null,
+      m.exons ? ["外显子", m.exons] : null
+    ].filter(Boolean).map(function (x) {
+      return '<div class="kpi"><i>' + esc(x[0]) + "</i><b>" + esc(x[1]) + "</b></div>";
+    }).join("");
+
+    var head = d.fasta.split("\n")[0];
+    var body = d.seq.slice(0, 600);
+    var tail = whole
+      ? "… 只预览第 1 条序列的前 600 bp；下载得到 " + nf(m.n_seq || 1) + " 条，共 " + nf(m.length) + " bp"
+      : "… 仅预览前 600 bp，下载得到完整 " + nf(d.seq.length) + " bp";
+    $("seqPrev").innerHTML = '<span class="h">' + esc(head) + "</span>\n" +
+      esc(body.match(/.{1,70}/g) ? body.match(/.{1,70}/g).join("\n") : "") +
+      (d.seq.length > 600 ? '\n<span class="x">' + tail + "</span>" : "");
+
+    $("btnDownload").disabled = false;
+    $("btnCopy").disabled = false;
+    $("seqBox").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+
+  function download() {
+    if (!st.seq) return;
+    var m = st.seq.meta || {};
+    var name = (m.mode === "whole")
+      ? [(m.assembly || "genome"), "genome", (m.n_seq > 1 ? m.n_seq + "seqs" : "")].filter(Boolean).join("_") + ".fa"
+      : [m.symbol || m.accession || "sequence", m.mode,
+         (m.region || "").replace(/[:\s]/g, "_")].filter(Boolean).join("_") + ".fa";
+    var blob = new Blob([st.seq.fasta], { type: "text/plain;charset=utf-8" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = name.replace(/[\\/:*?"<>|]/g, "_");
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+    var total = (m.length || st.seq.seq.length);
+    msg("已下载 <b>" + esc(a.download) + "</b>（" + nf(total) + " bp" +
+        (m.mode === "whole" && m.n_seq > 1 ? "，" + m.n_seq + " 条序列" : "") + "）", "ok");
+  }
+
+  function copySeq() {
+    if (!st.seq) return;
+    var ml = (st.seq.meta && st.seq.meta.length) || st.seq.seq.length;
+    var done = function () { msg("序列已复制到剪贴板（" + nf(ml) + " bp）", "ok"); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(st.seq.fasta).then(done, function () { fallbackCopy(st.seq.fasta, done); });
+    } else { fallbackCopy(st.seq.fasta, done); }
+  }
+  function fallbackCopy(text, cb) {
+    var ta = document.createElement("textarea");
+    ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); cb(); } catch (e) { msg("复制失败，请手动选择序列", "err"); }
+    ta.remove();
+  }
+
+  /* ---------------- 事件 ---------------- */
+  $("btnSearch").onclick = search;
+  $("fGene").addEventListener("keydown", function (e) { if (e.key === "Enter") search(); });
+  $("fTaxid").addEventListener("keydown", function (e) { if (e.key === "Enter") search(); });
+
+  Array.prototype.forEach.call(document.querySelectorAll(".chip-s"), function (b) {
+    b.onclick = function () { $("fTaxid").value = b.dataset.t; $("fGene").value = b.dataset.g; search(); };
+  });
+
+  Array.prototype.forEach.call(document.querySelectorAll(".tab"), function (b) {
+    b.onclick = function () {
+      Array.prototype.forEach.call(document.querySelectorAll(".tab"), function (x) { x.classList.remove("on"); });
+      b.classList.add("on");
+      var k = b.dataset.tab;
+      $("paneGene").hidden = k !== "gene";
+      $("paneGenome").hidden = k !== "gno";
+      $("paneAcc").hidden = k !== "acc";
+      msg("");
+    };
+  });
+
+  Array.prototype.forEach.call(document.querySelectorAll(".mode"), function (l) {
+    l.onclick = function () {
+      Array.prototype.forEach.call(document.querySelectorAll(".mode"), function (x) { x.classList.remove("on"); });
+      l.classList.add("on");
+      l.querySelector("input").checked = true;
+      /* 侧翼只对基因组区段有意义 */
+      $("flankBox").style.display = (l.dataset.m === "genome") ? "" : "none";
+    };
+  });
+
+  $("btnFetch").onclick = fetchSeq;
+  $("btnDownload").onclick = download;
+  $("btnCopy").onclick = copySeq;
+  $("btnZip").onclick = downloadZip;
+  $("btnGenome").onclick = searchGenomes;
+  $("gTaxid").addEventListener("keydown", function (e) { if (e.key === "Enter") searchGenomes(); });
+  Array.prototype.forEach.call(document.querySelectorAll(".chip-g"), function (b) {
+    b.onclick = function () { $("gTaxid").value = b.dataset.t; searchGenomes(); };
+  });
+
+  Array.prototype.forEach.call(document.querySelectorAll(".chip-a"), function (b) {
+    b.onclick = function () { $("fAcc").value = b.dataset.a; takeAcc(); };
+  });
+
+  function takeAcc() {
+    var acc = ($("fAcc").value || "").trim();
+    if (!acc) { msg("请填写 accession。", "err"); return; }
+    var btn = $("btnAcc");
+    btn.disabled = true; btn.innerHTML = '<span class="spin"></span>取序列…';
+    msg("");
+    post("fetch", { accession: acc, mode: $("fAccMode").value }).then(function (d) {
+      if (!d || !d.ok) { msg(esc((d && d.error) || "取序列失败"), "err"); return; }
+      return spendCredit().then(function (ok) {
+        if (!ok) return;
+        st.seq = d; st.sel = null; setTip("gene");
+        $("cardCand").hidden = true;
+        $("cardSeq").hidden = false;
+        $("selBox").innerHTML = '<div class="t">' + esc(acc) + "</div>" +
+          '<div class="d">按 accession 直接取序列</div>';
+        $("flankBox").style.display = "none";
+        renderSeq(d);
+      });
+    }).catch(function (e) {
+      msg("请求失败：" + esc(e && e.message || e), "err");
+    }).then(function () {
+      btn.disabled = false; btn.textContent = "取序列";
+    });
+  }
+  $("btnAcc").onclick = takeAcc;
+  $("fAcc").addEventListener("keydown", function (e) { if (e.key === "Enter") takeAcc(); });
+})();
+</script>
+</body>
+</html>

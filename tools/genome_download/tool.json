@@ -1,0 +1,27 @@
+{
+  "id": "genome_download",
+  "name": "代表基因组下载",
+  "short_name": "基因组下载",
+  "version": "1.0.0",
+  "icon": "🧫",
+  "description": "输入 NCBI TaxID（可批量），列出该物种的参考 / 代表基因组，并给出可直接点击下载的 NCBI 直链。",
+  "tags": [
+    "基因组",
+    "GCF",
+    "GCA",
+    "RefSeq",
+    "参考基因组",
+    "代表基因组",
+    "FASTA",
+    "下载",
+    "NCBI Datasets"
+  ],
+  "config_mode": "custom",
+  "entry": "workspace.html",
+  "script": "app.js",
+  "home": "config",
+  "nav": [],
+  "capabilities": [],
+  "param_schema": [],
+  "description_long": "输入一个或多个 NCBI TaxID（逗号、空格、换行分隔，一次最多 20 个），返回每个物种的**参考 / 代表基因组**，并给出可直接点击的下载链接。每个结果给出组装编号（GCF / GCA）、组装级别（Complete Genome / Chromosome / Scaffold / Contig）、基因组长度、GC 含量、Contig N50、发布日期，以及**基因组 FASTA、蛋白 FASTA、GFF 注释**三个文件的直链和真实文件大小（服务端 HEAD 探测）。同一物种往往有多个参考基因组（例如大肠杆菌的 K-12 与 O157:H7 都是），所以主组装之外还会列出其它备选，避免下错株。属、科这类等级没有单一代表基因组，工具会明确提示并给出几个下级物种供选择，而不是拿某个下级物种冒充。数据取自 NCBI Datasets 组装库与 NCBI Taxonomy；文件由浏览器直连 NCBI 下载，平台不中转流量。另附 `datasets` 命令行，供大基因组断点续传使用。"
+}

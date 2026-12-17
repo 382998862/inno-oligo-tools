@@ -1,0 +1,22 @@
+<!-- MSA 实时引物分析：原单文件应用**原样内嵌**。<script> 在 innerHTML 注入时不执行，
+     iframe 的 src 由 app.js 在 mount() 时填上（带令牌）。 -->
+<div class="tool-head">
+  <nav id="nav" class="tool-tabs"></nav>
+  <div class="tool-head-right">
+    <span class="chip">内嵌应用 · 浏览器本地计算</span>
+    <a class="btn btn-o btn-sm" id="btnNewTab" target="_blank" rel="noopener">↗ 新窗口打开</a>
+  </div>
+</div>
+
+<div class="note" style="margin-bottom:10px">
+  这是完整的 <b>MSA 实时引物分析工具</b>：① 载入比对文件（FASTA，含 gap，可载入示例）
+  → ② 在比对视图上<b>按住鼠标左键拖选</b>一段序列 → ③ 选区实时指标（Tm / GC / ΔG，团队脚本口径）
+  → ④ 同区间全部序列对照 → ⑤ 调整计算参数。可按保守度着色、突出不一致位点、导出全窗口 CSV。
+</div>
+
+<iframe id="appFrame" title="MSA 实时引物分析工具"
+        style="width:100%;height:calc(100vh - 240px);min-height:680px;border:1px solid var(--line);border-radius:9px;background:#fff"></iframe>
+
+<div class="foot" style="margin-top:10px">
+  该应用在浏览器本地完成计算，<b>不产生服务端任务</b>；如需留档请用应用自带的 CSV 导出。
+</div>

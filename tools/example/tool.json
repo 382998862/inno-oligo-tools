@@ -1,0 +1,89 @@
+{
+  "id": "example",
+  "name": "序列批量筛选（接入示例）",
+  "short_name": "SeqFilter",
+  "version": "1.0.0",
+  "icon": "🧪",
+  "description": "按长度与 GC 区间批量筛选序列的接入示例（参数表单由外壳自动生成）。",
+  "tags": [
+    "示例",
+    "序列处理",
+    "无前端"
+  ],
+  "config_mode": "form",
+  "home": "params",
+  "nav": [],
+  "capabilities": [
+    "stop",
+    "report"
+  ],
+  "param_schema": [
+    {
+      "key": "sequences",
+      "label": "序列列表（每行一条，可用“名字,序列”给名字）",
+      "type": "textarea",
+      "required": true,
+      "section": "输入",
+      "hint": "示例：\nF1,ACGTACGTACGTACGTACGT\nACGTACGTACGTACGTACGTACGT",
+      "default": ""
+    },
+    {
+      "key": "len_min",
+      "label": "长度下限 (nt)",
+      "type": "number",
+      "default": 18,
+      "min": 1,
+      "max": 1000,
+      "step": 1,
+      "section": "筛选条件"
+    },
+    {
+      "key": "len_max",
+      "label": "长度上限 (nt)",
+      "type": "number",
+      "default": 30,
+      "min": 1,
+      "max": 1000,
+      "step": 1,
+      "section": "筛选条件"
+    },
+    {
+      "key": "gc_min",
+      "label": "GC% 下限",
+      "type": "number",
+      "default": 40,
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "section": "筛选条件"
+    },
+    {
+      "key": "gc_max",
+      "label": "GC% 上限",
+      "type": "number",
+      "default": 60,
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "section": "筛选条件"
+    },
+    {
+      "key": "dedup",
+      "label": "去重（相同序列只留一条）",
+      "type": "bool",
+      "default": true,
+      "section": "筛选条件"
+    },
+    {
+      "key": "per_item_delay",
+      "label": "每条耗时(秒，仅用于演示进度条)",
+      "type": "number",
+      "default": 0.05,
+      "min": 0,
+      "max": 2,
+      "step": 0.01,
+      "section": "运行"
+    }
+  ],
+  "description_long": "按长度与 GC 含量区间批量筛选核酸序列，输出统计与合格清单。这是一个**接入示例**：它没有自己的前端页面，参数表单由外壳按 param_schema 自动生成，是加新工具最省事的形态。"
+}

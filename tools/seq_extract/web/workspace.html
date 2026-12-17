@@ -1,0 +1,184 @@
+<!-- 序列截取（任务版）：配置 → 提交服务端任务 → 运行监控 → 截取结果。
+     三种输入：NCBI accession / 粘贴序列·FASTA / 上传 .fa 文件。 -->
+<div class="tool-head">
+  <nav id="nav" class="tool-tabs">
+    <button class="on" data-sub="config">① 配置</button>
+    <button data-sub="run">② 运行监控</button>
+    <button data-sub="report">③ 截取结果</button>
+  </nav>
+  <div class="tool-head-right">
+    <span class="chip">服务端任务 · 进「我的任务」</span>
+  </div>
+</div>
+
+<div class="note warn" id="permNotice" style="display:none;margin-bottom:12px"></div>
+
+<!-- ============ ① 配置 ============ -->
+<section id="view-config" class="view on">
+  <div class="card">
+    <div class="h2row">
+      <h2>① 序列来源</h2>
+      <span class="note" id="srcStat"></span>
+    </div>
+    <div class="form-grid" style="margin-bottom:10px">
+      <label><span>来源方式</span>
+        <select id="inMode">
+          <option value="accession" selected>NCBI accession（联网抓取）</option>
+          <option value="paste">粘贴序列 / 上传 .fa 文件</option>
+        </select>
+      </label>
+    </div>
+
+    <div id="boxAccession">
+      <div class="note" style="margin-bottom:6px">
+        每行一个（或逗号/空格分隔），如 <code>NC_076911.1</code>、<code>NM_000546.6</code>。
+        可写不带版本号的 <code>NC_076911</code>，系统自动补最新版本。
+        抓取时<b>只取需要的那一段</b>，即使基因组很大也很快。
+      </div>
+      <textarea id="inAcc" rows="4" spellcheck="false"
+        placeholder="NC_076911.1&#10;（一次最多 50 个）"
+        style="width:100%;font-family:ui-monospace,Consolas,monospace;font-size:12.5px;line-height:1.6;padding:9px 11px;border:1px solid var(--line);border-radius:8px;resize:vertical"></textarea>
+    </div>
+
+    <div id="boxPaste" style="display:none">
+      <div class="note" style="margin-bottom:6px">
+        直接粘贴 FASTA（<code>&gt;名称</code> 开头）或纯序列；也可以上传 <code>.fa / .fasta / .fna / .txt</code> 文件（读入后即填入下方框）。
+      </div>
+      <textarea id="inSeq" rows="7" spellcheck="false"
+        placeholder=">seq1 说明文字&#10;ATGCGTACGT...&#10;>seq2&#10;ATGCGTACGA..."
+        style="width:100%;font-family:ui-monospace,Consolas,monospace;font-size:12.5px;line-height:1.6;padding:9px 11px;border:1px solid var(--line);border-radius:8px;resize:vertical"></textarea>
+      <div class="toolbar" style="margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <label class="btn btn-o btn-sm" style="cursor:pointer;margin:0">📁 上传 .fa 文件
+          <input type="file" id="fileInput" accept=".fa,.fasta,.fna,.fas,.ffn,.txt,.seq,.gb,.gbk" style="display:none">
+        </label>
+        <button class="btn btn-o btn-sm" id="btnExample">载入示例序列</button>
+        <button class="btn btn-g btn-sm" id="btnClearSeq">清空</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="h2row">
+      <h2>② 坐标区间</h2>
+      <span class="note">1-based 闭区间 · 反向区间自动取反向互补</span>
+    </div>
+    <textarea id="inRegions" rows="3" spellcheck="false"
+      placeholder="100-200&#10;或者多个：1-30, 500-600, 2000-1900（最后这个是反向）"
+      style="width:100%;font-family:ui-monospace,Consolas,monospace;font-size:12.5px;line-height:1.6;padding:9px 11px;border:1px solid var(--line);border-radius:8px;resize:vertical"></textarea>
+    <div class="form-grid" style="margin-top:10px">
+      <label><span>坐标口径</span>
+        <select id="inStyle">
+          <option value="1closed" selected>1-based 闭区间（100-200 = 100..200，共 101 bp）</option>
+          <option value="0half">0-based 半开（100-200 = 100..199，共 100 bp）</option>
+        </select>
+      </label>
+      <label><span>两端额外延伸（bp）</span><input id="inFlank" type="number" min="0" max="10000" placeholder="0"></label>
+    </div>
+    <div class="note" style="margin-top:8px">
+      写法：<code>100-200</code> · <code>100..200</code> · <code>100:200</code> · <code>100 200</code> ·
+      <code>200-100</code>（反向）· <code>-100--1</code>（最后 100 bp）· <code>100-200 rc</code>（强制反向）。
+      一次最多 100 个区间，用逗号 / 分号 / 换行分隔。
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="h2row"><h2>③ 输出参数</h2><span class="note">影响导出的 FASTA/CSV 与实际序列内容</span></div>
+    <div class="form-grid">
+      <label><span>大小写</span>
+        <select id="inCase">
+          <option value="keep" selected>保持原样</option>
+          <option value="upper">全部大写</option>
+          <option value="lower">全部小写</option>
+        </select>
+      </label>
+      <label><span>FASTA 换行宽度</span>
+        <select id="inWrap">
+          <option value="60" selected>60 / 行</option>
+          <option value="70">70 / 行</option>
+          <option value="80">80 / 行</option>
+          <option value="0">不换行（整行）</option>
+        </select>
+      </label>
+      <label><span>NCBI API key（可选，可提速）</span><input id="inApiKey" placeholder="没有则留空"></label>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="h2row"><h2>④ 提交任务</h2><span class="note" id="runMsg"></span></div>
+    <div class="toolbar" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <button class="btn btn-p" id="btnRun">✂️ 提交截取</button>
+      <button class="btn btn-r btn-sm" id="btnStop" style="display:none">停止</button>
+      <span class="fb-spacer" style="flex:1"></span>
+      <a class="btn btn-o btn-sm" id="dlFastaMain">⬇ 下载 FASTA（最近一次）</a>
+      <a class="btn btn-o btn-sm" id="dlCsvMain">⬇ 导出 CSV（最近一次）</a>
+    </div>
+    <div class="note" style="margin-top:8px">
+      提交后<b>可以直接关掉页面</b>：截取跑在服务端，进度与结果都记在左侧「<b>我的任务</b>」里，
+      跑完点那一行的「查看报告」就能看每段序列，并可导出 FASTA / CSV。
+    </div>
+  </div>
+</section>
+
+<!-- ============ ② 运行监控 ============ -->
+<section id="view-run" class="view">
+  <div class="card">
+    <div class="h2row"><h2>运行监控</h2><span class="note" id="runStat"></span></div>
+    <div style="height:8px;background:#eef2f7;border-radius:5px;overflow:hidden;margin:6px 0 12px">
+      <div id="runBar" style="height:100%;width:0;background:linear-gradient(90deg,#1b4965,#2e75b6);transition:width .4s"></div>
+    </div>
+    <div class="tbl-wrap" id="jobsWrap"></div>
+  </div>
+  <div class="card">
+    <div class="h2row"><h2>消息</h2></div>
+    <pre id="runLog" class="jsonbox" style="max-height:200px">—</pre>
+  </div>
+</section>
+
+<!-- ============ ③ 截取结果 ============ -->
+<section id="view-report" class="view">
+  <style>
+    /* 报告页样式：前缀限定在 #view-report */
+    #view-report .mini { font-size:11.5px; color:var(--sub); }
+    #view-report .pill { display:inline-block; background:#eef4fa; border:1px solid var(--line);
+                         border-radius:10px; padding:1px 10px; font-size:11.5px; color:var(--navy1);
+                         margin-right:6px; }
+    #view-report .strand { display:inline-block; padding:1px 9px; border-radius:20px;
+                           font-size:11.5px; font-weight:700; color:#fff; }
+    #view-report .strand.plus { background:#1b7f4f; }
+    #view-report .strand.minus { background:#d98324; }
+    #view-report table.r-tbl { table-layout:fixed; width:100%; min-width:1000px; }
+    #view-report table.r-tbl th, #view-report table.r-tbl td { overflow:hidden; vertical-align:top; }
+    #view-report .ellip { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    #view-report tr.rrow { cursor:pointer; }
+    #view-report tr.rrow:hover { background:#f2f8ff; }
+    #view-report tr.rrow.sel { background:#e8f2fc; }
+    #view-report tr.detail > td { background:#f8fafc; padding:12px 14px 14px; }
+    #view-report .seqbox2 { background:#0d1b2a; color:#cfe6ff; padding:12px 14px; border-radius:8px;
+                            font-family:ui-monospace,Consolas,monospace; font-size:12.5px; line-height:1.75;
+                            max-height:300px; overflow:auto; word-break:break-all; white-space:pre-wrap; margin:0; }
+    #view-report .err { color:var(--bad); font-size:12.5px; }
+    #view-report .kpi .v { font-size:22px; line-height:1.3; word-break:break-word; }
+  </style>
+  <div class="card">
+    <div class="h2row">
+      <h2>截取结果</h2>
+      <span class="note" id="repStat"></span>
+      <span class="note" id="repMeta"></span>
+    </div>
+    <div class="kpis" id="repKpis"></div>
+    <div class="note" id="repHint" style="margin-top:6px"></div>
+    <div class="toolbar" style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+      <a class="btn btn-o btn-sm" id="dlFasta">⬇ 下载 FASTA（本任务）</a>
+      <a class="btn btn-o btn-sm" id="dlCsv">⬇ 导出 CSV（本任务）</a>
+      <button class="btn btn-o btn-sm" id="btnCopyAll">复制全部序列（FASTA）</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="h2row"><h2>来源</h2></div>
+    <div class="tbl-wrap" id="srcWrap"></div>
+  </div>
+  <div class="card">
+    <div class="h2row"><h2>每段序列</h2><span class="note">点任意一行展开完整序列</span></div>
+    <div class="tbl-wrap" id="repBody"></div>
+  </div>
+</section>

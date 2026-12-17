@@ -1,0 +1,192 @@
+<!-- 多序列比对（任务版）：输入 FASTA → 服务端 FAMSA 比对 → 网页显示比对结果。
+     结果可直接复制 FASTA 粘到「MSA 框选引物探针设计」继续做引物设计。 -->
+<div class="tool-head">
+  <nav id="nav" class="tool-tabs">
+    <button class="on" data-sub="config">① 配置</button>
+    <button data-sub="run">② 运行监控</button>
+    <button data-sub="report">③ 比对结果</button>
+  </nav>
+  <div class="tool-head-right">
+    <span class="chip">本地比对引擎（FAMSA）· 无需排队</span>
+  </div>
+</div>
+
+<div class="note warn" id="permNotice" style="display:none;margin-bottom:12px"></div>
+
+<!-- ============ ① 配置 ============ -->
+<section id="view-config" class="view on">
+  <div class="card">
+    <div class="h2row">
+      <h2>① 输入序列（FASTA，至少 2 条）</h2>
+      <span class="note" id="seqStat"></span>
+    </div>
+    <textarea id="inSeq" rows="9" spellcheck="false"
+      placeholder=">seq1 第一条序列&#10;ATGCGTACGTAGCTAGCTAGCATCGATCGATCG&#10;>seq2&#10;ATGCGTACGTAGCTAGCTAGCATCGATC--TCG&#10;>seq3&#10;ATGCGTACGAAGCTAGCTAGCATCGATCGATCG&#10;（不必预先对齐，未比对的原始序列即可；长度可以不一样）"
+      style="width:100%;font-family:ui-monospace,Consolas,monospace;font-size:12.5px;line-height:1.6;padding:9px 11px;border:1px solid var(--line);border-radius:8px;resize:vertical"></textarea>
+    <div class="toolbar" style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <label class="btn btn-o btn-sm" style="cursor:pointer;margin:0">📁 上传 .fa 文件（可多选）
+        <input type="file" id="fileInput" multiple accept=".fa,.fasta,.fna,.fas,.ffn,.faa,.txt,.seq" style="display:none">
+      </label>
+      <button class="btn btn-o btn-sm" id="btnExample">载入示例（6 条病毒片段）</button>
+      <button class="btn btn-g btn-sm" id="btnClearSeq">清空</button>
+      <span class="fb-spacer" style="flex:1"></span>
+      <span class="note" id="parseMsg"></span>
+    </div>
+    <div class="note" style="margin-top:8px">
+      <b>可一次选多个 FASTA 文件自动合并</b>（按选择顺序追加到输入框，也可把多个文件直接拖进来）；
+      支持核酸（含 IUPAC 简并码 N/R/Y/K/M/S/W…）与蛋白序列；一次最多 <b>1000 条</b>、总长 ≤ <b>500 万 bp</b>。
+      上游可以用「序列截取」工具先把目标区段切出来。
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="h2row">
+      <h2>引物 / 探针（可选）</h2>
+      <span class="note" id="primerStat"></span>
+    </div>
+    <textarea id="inPrimer" rows="6" spellcheck="false"
+      placeholder=">F1 正向引物&#10;ACGTACGTACGTACGTACGT&#10;>R1 反向引物&#10;TTGCATGCATGCTAGCTAGCA&#10;>P1 探针&#10;ACGTTGCAAGCTTGCAAGCTT"
+      style="width:100%;font-family:ui-monospace,Consolas,monospace;font-size:12.5px;line-height:1.6;padding:9px 11px;border:1px solid var(--line);border-radius:8px;resize:vertical"></textarea>
+    <div class="toolbar" style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <label class="btn btn-o btn-sm" style="cursor:pointer;margin:0">📁 上传引物 .fa（可多选）
+        <input type="file" id="primerFileInput" multiple accept=".fa,.fasta,.fna,.fas,.ffn,.txt,.seq" style="display:none">
+      </label>
+      <span class="note" style="display:flex;align-items:center;gap:6px;margin:0">定位允许错配
+        <select id="primerMm" style="width:70px;padding:3px 6px;border:1px solid var(--line);border-radius:6px">
+          <option value="0">0</option>
+          <option value="1">1</option>
+          <option value="2" selected>2</option>
+          <option value="3">3</option>
+        </select>
+      </span>
+      <button class="btn btn-o btn-sm" id="btnPrimerClear">清空引物</button>
+      <span class="fb-spacer" style="flex:1"></span>
+      <span class="note" id="primerMsg"></span>
+    </div>
+    <div class="note" style="margin-top:8px">
+      每条引物/探针按 <b>IUPAC 匹配</b> 定位到每条参考的正 / 反链，取最佳位点后投影到比对列；
+      行名自动标注 <b>(正链)</b> / <b>(反链)</b>，且<b>不参与共识与保守度计算</b>。不填则与原来完全一致。
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="h2row"><h2>② 比对参数</h2><span class="note">FAMSA 引擎（本地计算，毫秒级）</span></div>
+    <div class="form-grid">
+      <label><span>评分矩阵</span>
+        <select id="inMatrix">
+          <option value="auto" selected>自动（推荐）</option>
+          <option value="PFASUM43">PFASUM43（核酸/通用）</option>
+          <option value="PFASUM60">PFASUM60（相似度较高）</option>
+          <option value="PFASUM31">PFASUM31（分歧较大）</option>
+          <option value="MIQS">MIQS（蛋白）</option>
+        </select>
+      </label>
+      <label><span>线程数</span><input id="inThreads" type="number" min="0" max="64" placeholder="0 = 自动"></label>
+      <label><span>输出换行宽度</span>
+        <select id="inWrap">
+          <option value="60" selected>60 / 行</option>
+          <option value="70">70 / 行</option>
+          <option value="80">80 / 行</option>
+          <option value="0">不换行（整行）</option>
+        </select>
+      </label>
+      <label><span>输出大小写</span>
+        <select id="inCase">
+          <option value="keep" selected>保持原样</option>
+          <option value="upper">全部大写</option>
+          <option value="lower">全部小写</option>
+        </select>
+      </label>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="h2row"><h2>③ 提交任务</h2><span class="note" id="runMsg"></span></div>
+    <div class="toolbar" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <button class="btn btn-p" id="btnRun">▶ 开始比对</button>
+      <button class="btn btn-r btn-sm" id="btnStop" style="display:none">停止</button>
+      <span class="fb-spacer" style="flex:1"></span>
+      <a class="btn btn-o btn-sm" id="dlFastaMain">⬇ 比对后 FASTA（最近一次）</a>
+      <a class="btn btn-o btn-sm" id="dlClustalMain">⬇ Clustal（最近一次）</a>
+    </div>
+    <div class="note" style="margin-top:8px">
+      提交后<b>可以直接关掉页面</b>：比对在服务端跑，结果记在左侧「<b>我的任务</b>」里，跑完点「查看报告」即可看图与导出。
+    </div>
+  </div>
+</section>
+
+<!-- ============ ② 运行监控 ============ -->
+<section id="view-run" class="view">
+  <div class="card">
+    <div class="h2row"><h2>运行监控</h2><span class="note" id="runStat"></span></div>
+    <div style="height:8px;background:#eef2f7;border-radius:5px;overflow:hidden;margin:6px 0 12px">
+      <div id="runBar" style="height:100%;width:0;background:linear-gradient(90deg,#1b4965,#2e75b6);transition:width .4s"></div>
+    </div>
+    <div class="tbl-wrap" id="jobsWrap"></div>
+  </div>
+  <div class="card">
+    <div class="h2row"><h2>消息</h2></div>
+    <pre id="runLog" class="jsonbox" style="max-height:200px">—</pre>
+  </div>
+</section>
+
+<!-- ============ ③ 比对结果 ============ -->
+<section id="view-report" class="view">
+  <style>
+    /* 报告页样式：全部限定在 #view-report 内，不影响平台其它页面 */
+    #view-report .mini { font-size:11.5px; color:var(--sub); }
+    #view-report .kpi .v { font-size:22px; line-height:1.3; word-break:break-word; }
+
+    /* ---- 比对视图：由内嵌查看器承载（与「MSA 实时引物分析」同一份代码） ---- */
+    #view-report #viewerCard { padding:0; overflow:hidden; }
+    #view-report #alignViewer { width:100%; height:1200px; border:0; display:block; background:#f5f7fa; }
+    #view-report .hint { font-size:11.5px; color:var(--sub); line-height:1.75; }
+    #view-report .hint b { color:var(--navy1); }
+
+    #view-report table.c-tbl { width:100%; table-layout:fixed; }
+    #view-report table.c-tbl td, #view-report table.c-tbl th { overflow:hidden; }
+    #view-report .mono { font-family:ui-monospace,Consolas,monospace; }
+    #view-report .seqbox { background:#0d1b2a; color:#cfe6ff; padding:12px 14px; border-radius:8px;
+                           font-family:ui-monospace,Consolas,monospace; font-size:12.5px; line-height:1.7;
+                           max-height:280px; overflow:auto; word-break:break-all; white-space:pre-wrap; margin:0; }
+    #view-report .hl { background:#ffe9a8; color:#5a4a00; border-radius:3px; padding:0 2px; font-weight:600; }
+  </style>
+
+  <div class="card">
+    <div class="h2row">
+      <h2>比对结果</h2>
+      <span class="note" id="repStat"></span>
+      <span class="note" id="repMeta"></span>
+    </div>
+    <div class="kpis" id="repKpis"></div>
+    <div class="note" id="repHint" style="margin-top:6px"></div>
+    <div class="toolbar" style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+      <a class="btn btn-o btn-sm" id="dlFasta">⬇ 比对后 FASTA</a>
+      <a class="btn btn-o btn-sm" id="dlClustal">⬇ Clustal（.aln）</a>
+      <a class="btn btn-o btn-sm" id="dlCsv">⬇ 导出 CSV</a>
+      <button class="btn btn-o btn-sm" id="btnCopyFasta">复制比对后 FASTA</button>
+      <button class="btn btn-o btn-sm" id="btnCopyCons">复制共识序列</button>
+    </div>
+    <div class="note" style="margin-top:6px">
+      把上面「复制比对后 FASTA」的内容粘贴到 <b>MSA 框选引物探针设计</b> 工具里，就能接着框选保守区做引物设计。
+    </div>
+  </div>
+
+  <div class="card" id="viewerCard">
+    <div class="h2row">
+      <h2>比对视图</h2>
+      <span class="note" id="viewerStat">与「MSA 实时引物分析」同一套视图与交互</span>
+    </div>
+    <iframe id="alignViewer" title="比对视图（与 MSA 实时引物分析同一套视图）"></iframe>
+  </div>
+  <div class="note" style="margin:-6px 0 12px">
+    内嵌查看器与 <b>MSA 实时引物分析</b> 是同一套代码：<b>拖选</b>任意一段 → 实时给出 GC / Tm / ΔG37 / 发夹 ΔG / 同源二聚体 ΔG；
+    支持 4 种着色方案、4 档字号、保守度条 / 共识行 / 简并行开关、序列名搜索、简并变体列表、同区间全部序列对照、计算参数调整，
+    并可复制选区序列 / 反向互补 / 导出本行全窗口 CSV（发夹与二聚体由<b>内嵌 primer3 WASM 引擎</b>精算，无需联网）。
+  </div>
+
+  <div class="card">
+    <div class="h2row"><h2>保守区段</h2><span class="note">连续 · 无 gap · 多态率 ≤ 5% · 按长度排序，可直接拿去设计引物</span></div>
+    <div class="tbl-wrap" id="consWrap"></div>
+  </div>
+</section>

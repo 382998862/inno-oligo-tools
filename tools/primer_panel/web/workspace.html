@@ -1,0 +1,25 @@
+<!-- 简并引物组合评估：单文件应用**原样内嵌**。<script> 在 innerHTML 注入时不执行，
+     iframe 的 src 由 app.js 在 mount() 时填上（带令牌）。 -->
+<div class="tool-head">
+  <nav id="nav" class="tool-tabs"></nav>
+  <div class="tool-head-right">
+    <span class="chip">内嵌应用 · 浏览器本地计算</span>
+    <a class="btn btn-o btn-sm" id="btnNewTab" target="_blank" rel="noopener">↗ 新窗口打开</a>
+  </div>
+</div>
+
+<div class="note" style="margin-bottom:10px">
+  输入 <b>一批参考序列</b>（不同毒株 / 变异株 / 分离株）+ <b>一套简并引物组合</b>
+  （可含多个 F 变体、多个 P 变体、多个 R 变体）→
+  本地逐条判定：只要 F / R（以及探针 P）里<b>各有一条变体命中</b>并能形成有效扩增子，
+  这条参考就算<b>能扩出来</b>；最后给出 <b>整体匹配率</b>、
+  每个变体的 <b>命中率与独占贡献</b>，以及 <b>最少变体组合</b>（去掉冗余变体后匹配率不变）。
+  不联网、不排队、不产生服务端任务。
+</div>
+
+<iframe id="appFrame" title="简并引物组合评估"
+        style="width:100%;height:calc(100vh - 240px);min-height:680px;border:1px solid var(--line);border-radius:9px;background:#fff"></iframe>
+
+<div class="foot" style="margin-top:10px">
+  该应用在浏览器本地完成计算，<b>不产生服务端任务</b>；如需留档请用应用自带的 CSV 导出。
+</div>

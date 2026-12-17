@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>序列比对 · 物种/基因识别工具</title>
+<style>
+:root{
+  --c-bg1:#0d1b2a; --c-pri:#1b4965; --c-acc:#2e75b6;
+  --c-ok:#1b7f4f; --c-bad:#c0392b; --c-warn:#b7791f;
+  --c-line:#dde6ef; --c-dim:#5a7184; --c-bg:#f4f8fc;
+}
+*{box-sizing:border-box;}
+body{margin:0;font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;background:linear-gradient(160deg,var(--c-bg1) 0%,var(--c-pri) 55%,var(--c-acc) 100%);min-height:100vh;padding:24px 12px;}
+.wrap{max-width:1180px;margin:0 auto;}
+.hero{color:#fff;text-align:center;margin-bottom:18px;}
+.hero h1{font-size:24px;margin:0 0 6px;letter-spacing:1px;}
+.hero .sub{font-size:13px;opacity:.85;}
+.card{background:#fff;border-radius:12px;padding:18px 20px;margin-bottom:16px;box-shadow:0 6px 24px rgba(13,27,42,.25);}
+.card h2{font-size:16px;color:var(--c-pri);margin:0 0 12px;border-left:4px solid var(--c-acc);padding-left:10px;}
+.hint{font-size:12px;color:var(--c-dim);font-weight:400;}
+textarea{width:100%;border:1px solid var(--c-line);border-radius:8px;padding:10px;font:12.5px/1.6 Consolas,monospace;resize:vertical;background:#fbfdff;}
+textarea:focus{outline:2px solid var(--c-acc);border-color:transparent;}
+.row{display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap;}
+button{border:none;border-radius:8px;padding:10px 22px;font-size:14px;cursor:pointer;font-family:inherit;}
+.btn-pri{background:linear-gradient(135deg,var(--c-pri),var(--c-acc));color:#fff;}
+.btn-pri:hover{filter:brightness(1.12);}
+.btn-pri:disabled{opacity:.45;cursor:not-allowed;}
+.btn-sec{background:#eef4fa;color:var(--c-pri);border:1px solid var(--c-line);}
+.btn-sec:hover{background:#e2edf8;}
+.btn-sm{padding:6px 14px;font-size:12.5px;}
+select,input[type=text]{border:1px solid var(--c-line);border-radius:8px;padding:8px 10px;font-size:13px;font-family:inherit;background:#fbfdff;color:#16324f;}
+label.fld{font-size:12.5px;color:var(--c-dim);display:flex;align-items:center;gap:6px;}
+.msg{font-size:13px;margin-top:10px;min-height:18px;}
+.msg.ok{color:var(--c-ok);} .msg.err{color:var(--c-bad);} .msg.info{color:var(--c-acc);}
+.progress{display:none;align-items:center;gap:12px;margin-top:12px;background:#f2f8ff;border:1px solid var(--c-line);border-radius:8px;padding:10px 14px;}
+.progress.on{display:flex;}
+.spin{width:16px;height:16px;border:3px solid #cfe0f2;border-top-color:var(--c-acc);border-radius:50%;animation:sp 1s linear infinite;flex:none;}
+@keyframes sp{to{transform:rotate(360deg)}}
+table{width:100%;border-collapse:collapse;font-size:12.5px;}
+th{background:linear-gradient(135deg,var(--c-pri),var(--c-acc));color:#fff;padding:8px 10px;text-align:left;position:sticky;top:0;font-weight:600;white-space:nowrap;}
+td{padding:7px 10px;border-top:1px solid var(--c-line);vertical-align:top;}
+tr.main{cursor:pointer;} tr.main:hover{background:#f2f8ff;}
+tr.sel{background:#e8f2fc;}
+.seq{font-family:Consolas,monospace;word-break:break-all;}
+.mini{font-size:11px;color:var(--c-dim);margin-top:2px;}
+.badge{display:inline-block;padding:2px 10px;border-radius:10px;font-size:11.5px;color:#fff;white-space:nowrap;}
+tr.detail>td{background:#f8fafc;padding:12px 16px 16px;}
+.caret{display:inline-block;width:14px;color:var(--c-acc);font-size:11px;}
+.pill{display:inline-block;background:#eef4fa;border:1px solid var(--c-line);border-radius:10px;padding:1px 10px;font-size:11.5px;color:var(--c-pri);margin-right:6px;}
+.hidden{display:none!important;}
+.kpis{display:flex;gap:10px;flex-wrap:wrap;margin-top:4px;}
+.kpi{flex:1;min-width:130px;background:#f4f8fc;border:1px solid var(--c-line);border-radius:10px;padding:10px 14px;}
+.kpi b{display:block;font-size:20px;color:var(--c-pri);}
+.kpi span{font-size:11.5px;color:var(--c-dim);}
+pre.raw{background:#0d1b2a;color:#cfe6ff;padding:14px;border-radius:8px;font-size:11.5px;max-height:420px;overflow:auto;}
+.footer{color:rgba(255,255,255,.75);font-size:11.5px;text-align:center;margin-top:14px;line-height:1.8;}
+a{color:var(--c-acc);}
+.qtitle{font-size:14px;font-weight:700;color:var(--c-pri);margin:14px 0 6px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <h1>🧬 序列比对 · 物种/基因识别工具</h1>
+    <div class="sub">粘贴 DNA 序列 → blastn 比对 ENA/EMBL 数据库（EBI 云端 NCBI BLAST 算法）→ 返回比对上的物种与基因 · 结果自动批量注释 NCBI 物种信息，并按比对位置匹配命中记录的 CDS/gene 特征精确定位基因 · 需联网</div>
+  </div>
+
+  <div class="card">
+    <h2>① 输入序列（FASTA 或纯序列，多条记录逐条比对，≤5 条）</h2>
+    <textarea id="inputText" style="min-height:110px" placeholder="&gt;样本名（可省略）&#10;ATGGAGGAGCCGCAGTCAGATCCTAGCGTCGAGCCCCCTCTGAGTCAGG&#10;AAACATTTTCAGACCTATGGAAACTACTTCCTGAAAACAACGTTCTGTC&#10;（支持 FASTA 多条记录，或直接粘贴纯 ACGT 序列）"></textarea>
+    <div class="row">
+      <label class="btn-sec btn-sm" style="display:inline-block;cursor:pointer">📁 上传文件<input type="file" id="fileInput" accept=".fa,.fasta,.txt,.seq,.fna" style="display:none"></label>
+      <button class="btn-sec btn-sm" id="btnExample">示例序列</button>
+      <button class="btn-sec btn-sm" id="btnClear">清空</button>
+      <span class="hint" id="parseMsg"></span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>② 比对参数</h2>
+    <div class="row" style="margin-top:0">
+      <label class="fld">比对数据库
+        <select id="database">
+          <option value="em_all">ENA 全库（≈NCBI nt，最全，较慢）</option>
+          <option value="em_vrl">病毒 Viruses</option>
+          <option value="em_pro">原核 Prokaryotes</option>
+          <option value="em_fun">真菌 Fungi</option>
+          <option value="em_pln">植物 Plants</option>
+          <option value="em_hum">人类 Human</option>
+          <option value="em_mam">哺乳动物 Mammals</option>
+          <option value="em_vrt">脊椎动物 Vertebrates</option>
+          <option value="em_inv">无脊椎 Invertebrates</option>
+          <option value="em_rod">啮齿类 Rodents</option>
+          <option value="em_phg">噬菌体 Phage</option>
+          <option value="em_syn">人工合成 Synthetic</option>
+          <option value="em_cds">编码序列 CDS（全类群）</option>
+          <option value="em_rrna">核糖体 RNA（16S/18S 等）</option>
+        </select>
+      </label>
+      <label class="fld">E 值阈值
+        <select id="exp">
+          <option value="1e-5">1e-5（较严）</option>
+          <option value="1e-3" selected>1e-3（默认）</option>
+          <option value="1e-1">1e-1（较松）</option>
+        </select>
+      </label>
+      <label class="fld">最大命中数
+        <select id="nHits"><option>10</option><option>20</option><option selected>50</option><option>100</option></select>
+      </label>
+      <label class="fld">邮箱（EBI 服务要求）
+        <input type="text" id="email" size="20" value="user@example.com">
+      </label>
+    </div>
+    <div class="row">
+      <button class="btn-pri" id="btnRun">🚀 提交比对</button>
+      <span class="hint">ENA 全库一般 1–5 分钟，分类库通常 10–60 秒 · 提交后可随时关页面，结果页保留 24 小时</span>
+    </div>
+    <div class="progress" id="progressBox"><div class="spin"></div><span id="progressTxt" style="font-size:12.5px;color:var(--c-dim)">提交中…</span></div>
+  </div>
+
+  <div class="card hidden" id="resultCard">
+    <h2>③ 比对结果 <span class="hint" id="statTxt"></span></h2>
+    <div class="kpis" id="kpis"></div>
+    <div id="queryResults"></div>
+    <div class="row">
+      <button class="btn-sec btn-sm" id="btnCsv">⬇ 导出 CSV</button>
+      <button class="btn-sec btn-sm" id="btnRaw">查看原始 BLAST 输出</button>
+    </div>
+    <div id="rawBox" class="hidden" style="margin-top:10px"><pre class="raw" id="rawPre"></pre></div>
+  </div>
+
+  <div class="footer">
+    比对引擎：EBI Job Dispatcher（NCBI BLAST+ blastn，库为 ENA/EMBL 镜像）· 物种/基因增强注释：NCBI E-utilities esummary<br>
+    结果仅供研究参考，物种鉴定请结合系统发育与实验验证
+  </div>
+</div>
+
+<script>
+(function(){
+'use strict';
+var BASE='https://www.ebi.ac.uk/Tools/services/rest/ncbiblast';
+var EUTIL='https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi';
+var STATE={records:[],jobs:[],results:[],pollTimer:null,t0:0};
+
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function msg(id,txt,cls){var m=$(id);m.textContent=txt||'';m.className='msg '+(cls||'');}
+
+/* ---------- 序列解析 ---------- */
+function parseFasta(txt){
+  var lines=txt.split(/\r?\n/),recs=[],cur=null;
+  for(var i=0;i<lines.length;i++){
+    var ln=lines[i].trim();
+    if(!ln) continue;
+    if(ln.charAt(0)==='>'){
+      if(cur) recs.push(cur);
+      cur={name:ln.slice(1).trim()||('序列'+(recs.length+1)),parts:[]};
+    }else{
+      if(!cur) cur={name:'序列1',parts:[]};
+      var s=ln.replace(/[^A-Za-z\-]/g,'');
+      if(s) cur.parts.push(s);
+    }
+  }
+  if(cur) recs.push(cur);
+  recs=recs.map(function(r){return {name:r.name,seq:r.parts.join('').replace(/-/g,'').toUpperCase()};})
+           .filter(function(r){return r.seq;});
+  return recs;
+}
+
+/* ---------- 物种/基因启发式提取（BLAST 描述行） ---------- */
+var EN_STOP={strain:1,isolates:1,isolate:1,clone:1,breed:1,spec:1,virus:1,mrna:1,gene:1,partial:1,complete:1,genome:1,sequence:1,dataset:1,subject:1,from:1,for:1,and:1};
+var EN_FIRST={anti:1,novel:1,new:1,synthetic:1,putative:1,predicted:1,partial:1,complete:1,full:1,modified:1,recombinant:1};
+function guessSpecies(desc){
+  var mOs=desc.match(/OS=([^=]+?)(?:\s+(?:OX|GN|PE|SV)=|$)/);
+  if(mOs) return mOs[1].trim();
+  var mv=desc.match(/([A-Z][A-Za-z]{2,}(?:\s+[a-z][a-z\-]{2,}){0,3}\s+virus)/);
+  if(mv) return mv[1].replace(/\s+(strain|isolate|clone|breed|spec)\b.*$/i,'').trim();
+  var m=desc.match(/\b([A-Z][a-z]{3,})\s+([a-z]{3,})\b/);
+  if(m&&!EN_STOP[m[2].toLowerCase()]&&!EN_FIRST[m[1].toLowerCase()]) return m[1]+' '+m[2];
+  var m2=desc.match(/\b([A-Z][a-z]{3,})\s+([a-z]{2,})\b/);
+  if(m2&&!EN_STOP[m2[2].toLowerCase()]&&!EN_FIRST[m2[1].toLowerCase()]) return m2[1]+' '+m2[2];
+  return '';
+}
+function guessGene(desc){
+  var mGN=desc.match(/GN=([^=\s]+)/);
+  if(mGN) return mGN[1];
+  var m=desc.match(/([(（])([A-Za-z][A-Za-z0-9\-_]{1,19})([)）])/);
+  if(m&&/[a-z]/.test(m[2])&&/[A-Z]/.test(m[2])) return m[2];
+  return '';
+}
+
+/* ---------- BLAST 输出解析 ---------- */
+function parseBlastOut(out){
+  var lines=out.split(/\r?\n/);
+  var qLen=0,mq=lines.join('\n').match(/Query\s*=?\s*\S*[\s\S]*?Length\s*=\s*(\d+)/);
+  if(mq) qLen=parseInt(mq[1],10);
+  var hits=[],cur=null,inAln=false;
+  for(var i=0;i<lines.length;i++){
+    var ln=lines[i];
+    if(ln.charAt(0)==='>'){
+      if(cur) hits.push(cur);
+      var def=ln.slice(1).trim();
+      var acc=def.split(/\s+/)[0]||'';
+      var mp=acc.match(/^(?:gb|emb|dbj|ena|ref|tpg|tpe|lcl)\|([^|]+)/i); if(mp) acc=mp[1];
+      else if(acc.indexOf(':')>=0&&!/^AC:/.test(acc)){ var p=acc.split(':'); if(/^[A-Z]{2}_[A-Z]{3}$/.test(p[0])||/^(ENA|EM_PAT|EM_)/.test(p[0])) acc=p.slice(1).join(':'); }
+      cur={def:def,acc:acc,desc:def.slice(def.split(/\s+/)[0].length).trim(),
+           bits:0,e:Infinity,identPct:0,ident:null,qs:[],ss:[],raw:[],sp:guessSpecies(def),gene:guessGene(def)};
+      inAln=false; continue;
+    }
+    if(!cur) continue;
+    var mScore=ln.match(/^\s*Score = ([\d.]+) bits \((\d+)\),\s*Expect = (\S+)/);
+    if(mScore){
+      var b=parseFloat(mScore[1]);
+      if(!cur.bits||b>cur.bits){
+        cur.bits=b; cur.e=parseFloat(mScore[3]);
+        if(/^e/i.test(mScore[3])===false&&parseFloat(mScore[3])<cur.e){cur.e=parseFloat(mScore[3]);}
+        cur.e=(mScore[3].charAt(0)==='e')?parseFloat('1'+mScore[3]):parseFloat(mScore[3]);
+      }
+      cur.raw.push(ln); inAln=true; continue;
+    }
+    if(!inAln) continue;
+    var mId=ln.match(/Identities = (\d+)\/(\d+) \((\d+)%\)/);
+    if(mId){
+      var pct=parseInt(mId[3],10);
+      if(pct>cur.identPct){cur.identPct=pct;cur.ident={n:+mId[1],d:+mId[2]};}
+      cur.raw.push(ln); continue;
+    }
+    var mQ=ln.match(/^\s*Query\s+(\d+)\s+\S+\s+(\d+)/);
+    if(mQ){ cur.qs.push([parseInt(mQ[1],10),parseInt(mQ[2],10)]); cur.raw.push(ln); continue; }
+    if(/^\s*Sbjct\s/.test(ln)){
+      var ms=ln.match(/^\s*Sbjct\s+(\d+)\s+\S+\s+(\d+)/);
+      if(ms){ var sa=+ms[1],sb=+ms[2]; cur.ss.push([Math.min(sa,sb),Math.max(sa,sb)]); }
+      cur.raw.push(ln); continue;
+    }
+    if(/^ (Lambda|Gapped|Matrix|Gap Penalties|Effective)/.test(ln)) inAln=false;
+  }
+  if(cur) hits.push(cur);
+  hits.forEach(function(h){
+    if(!h.qs.length){h.cov=0;return;}
+    var iv=h.qs.slice().sort(function(a,b){return a[0]-b[0];}),merged=[iv[0].slice()];
+    for(var k=1;k<iv.length;k++){
+      var last=merged[merged.length-1];
+      if(iv[k][0]<=last[1]+1) last[1]=Math.max(last[1],iv[k][1]);
+      else merged.push(iv[k].slice());
+    }
+    var cov=0; merged.forEach(function(x){cov+=x[1]-x[0]+1;});
+    h.cov=qLen?Math.min(100,Math.round(cov/qLen*1000)/10):0;
+  });
+  return {qLen:qLen,hits:hits};
+}
+
+/* ---------- 提交与轮询 ---------- */
+function submitOne(rec,opt){
+  var body=new URLSearchParams({
+    email:opt.email,program:'blastn',stype:'dna',database:opt.database,
+    sequence:'>'+rec.name+'\n'+rec.seq,exp:opt.exp,
+    alignments:String(opt.nHits),scores:String(opt.nHits),gapalign:'true',align:'0'
+  });
+  return fetch(BASE+'/run',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:body.toString()})
+    .then(function(r){return r.text().then(function(t){
+      if(!r.ok||/<error/.test(t)){ var m=t.match(/<description>([\s\S]*?)<\/description>/); throw new Error(m?m[1].replace(/\s+/g,' ').slice(0,200):('HTTP '+r.status)); }
+      return t.trim();
+    });});
+}
+function pollAll(){
+  var pending=STATE.jobs.filter(function(j){return j.status==='QUEUED'||j.status==='RUNNING'||j.status==='PENDING';});
+  if(!pending.length){ clearInterval(STATE.pollTimer); STATE.pollTimer=null; return; }
+  var chain=Promise.resolve();
+  var nNetErr=0;
+  pending.forEach(function(j){
+    chain=chain.then(function(){
+      return fetch(BASE+'/status/'+j.id).then(function(r){return r.text();}).then(function(st){
+        j.failCount=0;
+        j.status=st.trim(); j.elapsed=(Date.now()-STATE.t0)/1000;
+        if(j.status==='FINISHED'){
+          return loadResult(j).catch(function(){ j.failCount=(j.failCount||0)+1; nNetErr++; return null; });
+        }
+        if(j.status==='ERROR'||j.status==='FAILURE'||j.status==='NOT_FOUND'){ j.error=j.status; }
+      }).catch(function(){
+        /* 网络抖动：静默重试，连续 5 次才判定任务失败 */
+        j.failCount=(j.failCount||0)+1; nNetErr++;
+        if(j.failCount>=5){ j.error='网络连续失败'; }
+        return null;
+      });
+    });
+  });
+  chain.then(function(){
+    if(nNetErr){ renderProgress('网络抖动，自动重试中（瞬时失败不影响结果）'); }
+    else renderProgress();
+  });
+}
+function loadResult(j){
+  return fetch(BASE+'/result/'+j.id+'/out').then(function(r){return r.text();}).then(function(out){
+    j.out=out;
+    var p=parseBlastOut(out);
+    j.qLen=p.qLen; j.hits=p.hits; j.done=true;
+  });
+}
+
+/* ---------- 渲染 ---------- */
+function fmtE(e){
+  if(!isFinite(e)) return '—';
+  if(e===0) return '0.0';
+  return e<0.01?(e.toExponential(1).replace(/\.0e/,'e').replace(/e\+?/,'e')):e.toFixed(2);
+}
+function identBadge(h){
+  var pct=h.identPct;
+  var c=pct>=99?'#1b7f4f':(pct>=95?'#2e75b6':(pct>=90?'#b7791f':'#94a3b8'));
+  return '<span class="badge" style="background:'+c+'">'+pct+'%</span>';
+}
+function renderProgress(errTxt){
+  var nDone=STATE.jobs.filter(function(j){return j.done;}).length;
+  var nErr=STATE.jobs.filter(function(j){return j.error;}).length;
+  var run=STATE.jobs.filter(function(j){return !j.done&&!j.error;})[0];
+  var sec=Math.round((Date.now()-STATE.t0)/1000);
+  var txt='已完成 '+nDone+'/'+STATE.jobs.length+' 条 · 已用时 '+sec+' 秒';
+  if(run) txt+=' · 当前「'+esc(run.rec.name)+'」状态：'+run.status+'（'+run.database+'）';
+  if(errTxt) txt+=' · '+esc(errTxt);
+  $('progressTxt').innerHTML=txt;
+  if(nDone+nErr===STATE.jobs.length) finishAll();
+}
+function finishAll(){
+  clearInterval(STATE.pollTimer); STATE.pollTimer=null;
+  $('progressBox').classList.remove('on');
+  STATE.results=STATE.jobs.filter(function(j){return j.done;}).map(function(j){return {rec:j.rec,qLen:j.qLen,hits:j.hits,database:j.database,jobId:j.id,out:j.out};});
+  var errs=STATE.jobs.filter(function(j){return j.error;});
+  $('resultCard').classList.remove('hidden');
+  var nHit=STATE.results.reduce(function(s,r){return s+r.hits.length;},0);
+  STATE.statBase='共 '+STATE.results.length+' 条序列 · '+nHit+' 个命中'+(errs.length?(' · '+errs.length+' 条失败'):'');
+  $('statTxt').textContent=STATE.statBase;
+  renderKpis();
+  renderQueries();
+  msg('parseMsg','比对完成，正在自动注释物种与基因…','ok');
+  annotateAll();
+}
+function renderKpis(){
+  var top=STATE.results[0]&&STATE.results[0].hits[0];
+  var speciesSet={},genes={};
+  STATE.results.forEach(function(r){r.hits.forEach(function(h){
+    if(h.sp) speciesSet[h.sp]=1;
+    var g=h.gene; if(g) genes[g]=1;
+  });});
+  var html='<div class="kpi"><b>'+(top?esc(top.sp||'—'):'—')+'</b><span>Top1 物种（首选命中）</span></div>';
+  html+='<div class="kpi"><b>'+(top?esc(top.geneAnno||top.gene||'—'):'—')+'</b><span>Top1 基因/注释</span></div>';
+  html+='<div class="kpi"><b>'+(top?identBadge(top).replace(/<[^>]+>/g,'')+(top.ident?('('+top.ident.n+'/'+top.ident.d+')'):''):'—')+'</b><span>Top1 一致性</span></div>';
+  html+='<div class="kpi"><b>'+Object.keys(speciesSet).length+'</b><span>涉及物种数</span></div>';
+  $('kpis').innerHTML=html;
+}
+function renderQueries(){
+  var html='';
+  STATE.results.forEach(function(r,qi){
+    html+='<div class="qtitle">「'+esc(r.rec.name)+'」'+(r.qLen?('（'+r.qLen+' nt）'):'')+' · 库 '+r.database+' · '+r.hits.length+' 命中</div>';
+    html+='<div style="max-height:460px;overflow:auto;border:1px solid var(--c-line);border-radius:8px"><table id="qt'+qi+'"><thead><tr>'+
+      '<th>#</th><th>物种</th><th>基因/注释</th><th>Accession</th><th>描述</th><th>覆盖率</th><th>一致性</th><th>E 值</th><th>Bits</th><th>NCBI 注释</th></tr></thead><tbody>';
+    r.hits.forEach(function(h,hi){
+      html+='<tr class="main" data-q="'+qi+'" data-h="'+hi+'">'+
+        '<td>'+(hi+1)+'</td>'+
+        '<td class="spcell" data-acc="'+esc(h.acc)+'">'+(h.sp?('<b>'+esc(h.sp)+'</b>'):'<span class="mini">—</span>')+'</td>'+
+        '<td class="genecell" data-acc="'+esc(h.acc)+'" data-q="'+qi+'" data-h="'+hi+'">'+(h.gene?('<b>'+esc(h.gene)+'</b>'):'<span class="mini">—</span>')+'</td>'+
+        '<td><a href="https://www.ncbi.nlm.nih.gov/nuccore/'+encodeURIComponent(h.acc)+'" target="_blank">'+esc(h.acc)+'</a></td>'+
+        '<td style="max-width:260px"><span class="mini">'+esc(h.desc)+'</span></td>'+
+        '<td><b>'+h.cov+'%</b></td>'+
+        '<td>'+identBadge(h)+(h.ident?(' <span class="mini">'+h.ident.n+'/'+h.ident.d+'</span>'):'')+'</td>'+
+        '<td>'+fmtE(h.e)+'</td><td>'+(h.bits||'—')+'</td>'+
+        '<td class="ncbi" data-acc="'+esc(h.acc)+'"><span class="mini">自动注释中…</span></td>'+
+        '</tr>';
+    });
+    html+='</tbody></table></div>';
+  });
+  $('queryResults').innerHTML=html||'<div class="msg">无命中结果——可尝试放宽 E 值或更换数据库</div>';
+}
+
+/* ---------- NCBI 自动注释：esummary（物种）+ efetch 特征表（基因） ---------- */
+var SUM_CACHE={},GENE_CACHE={};
+var EFETCH='https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi';
+function wait(ms){return new Promise(function(res){setTimeout(res,ms);});}
+function eachAccCell(cls,accLower,fn){
+  [].forEach.call(document.querySelectorAll(cls+'[data-acc]'),function(el){
+    if(String(el.getAttribute('data-acc')).toLowerCase()===accLower) fn(el);
+  });
+}
+function parseFeatureTable(txt){
+  var map={};
+  var recs=txt.split(/^>Feature/m);
+  for(var i=0;i<recs.length;i++){
+    var blk=recs[i];
+    if(!blk||!blk.trim()) continue;
+    var nl=blk.indexOf('\n');
+    var hdr=(nl>=0?blk.slice(0,nl):blk).trim();
+    var acc=(hdr.split('|')[1]||hdr).toLowerCase();
+    var feats=[],cur=null;
+    var lines=blk.slice(nl>=0?nl+1:0).split(/\r?\n/);
+    for(var j=0;j<lines.length;j++){
+      var ln=lines[j];
+      if(!ln.trim()) continue;
+      var qm=ln.match(/^\t\t\t([A-Za-z_]+)(?:\t(.*))?$/);
+      if(qm){
+        if(cur){
+          if(qm[1]==='gene') cur.gene=qm[2]||'';
+          else if(qm[1]==='product') cur.product=qm[2]||'';
+        }
+        continue;
+      }
+      var fm=ln.match(/^\s*([^\t]+)\t([^\t]+)(?:\t([^\t]+))?/);
+      if(fm){
+        var a,b,type='';
+        if(fm[3]){
+          type=fm[3].trim();
+          var n1=fm[1].match(/\d+/),n2=fm[2].match(/\d+/);
+          if(!n1||!n2){cur=null;continue;}
+          a=parseInt(n1[0],10); b=parseInt(n2[0],10);
+        }else{
+          var t2=fm[2].trim();
+          if(!/\d/.test(t2)){ /* complement(1..200) 等单字段坐标行 */
+            type=t2; var nums=fm[1].match(/\d+/g)||[];
+            if(!nums.length){cur=null;continue;}
+            a=+nums[0]; b=+nums[nums.length-1];
+          }else{
+            var n3=fm[1].match(/\d+/);
+            if(!n3){cur=null;continue;}
+            a=parseInt(n3[0],10); b=parseInt((t2.match(/\d+/)||['0'])[0],10);
+          }
+        }
+        cur={s:Math.min(a,b),e:Math.max(a,b),type:type,gene:'',product:''};
+        if(type==='gene'||type==='CDS') feats.push(cur);
+      }
+    }
+    map[acc]=feats;
+  }
+  return map;
+}
+function matchGene(h,feats){
+  if(!feats||!feats.length||!h.ss||!h.ss.length) return null;
+  var names=[],prods=[],seen={};
+  feats.forEach(function(f){
+    var ov=h.ss.some(function(iv){return iv[0]<=f.e&&iv[1]>=f.s;});
+    if(!ov) return;
+    var label=f.gene||f.product||'';
+    if(label&&!seen[label]){seen[label]=1;names.push(label);}
+    if(f.product&&!seen['p:'+f.product]){seen['p:'+f.product]=1;prods.push(f.product);}
+  });
+  return names.length?{names:names,more:Math.max(0,names.length-3),product:prods[0]||''}:null;
+}
+function fillGeneCell(cell,h,g){
+  h.geneAnno=g.names.slice(0,3).join(' / ');
+  if(g.product) h.product=g.product;
+  cell.innerHTML='<span class="mini">'+
+    g.names.slice(0,3).map(function(n){return '<b style="color:var(--c-pri)">'+esc(n)+'</b>';}).join(' / ')+
+    (g.more?(' <b>+'+g.more+'</b>'):'')+
+    (g.product?('<br>'+esc(g.product.length>60?g.product.slice(0,60)+'…':g.product)):'')+
+    '</span>';
+}
+function applySummary(acc,v){
+  var k=acc.toLowerCase();
+  eachAccCell('.ncbi',k,function(cell){ fillSummary(cell,acc,v); });
+  if(v.organism){
+    STATE.results.forEach(function(r){ r.hits.forEach(function(h){
+      if(h.acc.toLowerCase()!==k) return;
+      if(!h.sp){ h.sp=v.organism; h.spFromNcbi=true;
+        eachAccCell('.spcell',k,function(c){ c.innerHTML='<b>'+esc(v.organism)+'</b><span class="mini"> · NCBI</span>'; });
+      }
+    });});
+  }
+}
+function annoStat(done,total,label){
+  $('statTxt').textContent=STATE.statBase+' · 自动'+label+'中 '+done+'/'+total+'…';
+}
+function annotateAll(){
+  if(STATE.annoRun) return; STATE.annoRun=true;
+  var accs=[];
+  STATE.results.forEach(function(r){ r.hits.forEach(function(h){ if(h.acc&&accs.indexOf(h.acc)<0) accs.push(h.acc); }); });
+  if(!accs.length) return;
+  /* 阶段1：esummary 批量（25条/请求）→ 物种/TaxID/strain */
+  var i=0;
+  function esumStep(){
+    if(i>=accs.length){ renderKpis(); return geneStep(0); }
+    var batch=accs.slice(i,i+25); i+=batch.length;
+    return fetch(EUTIL+'?db=nuccore&id='+batch.map(encodeURIComponent).join(',')+'&retmode=json')
+      .then(function(r){return r.json();})
+      .then(function(js){
+        var res=js&&js.result||{},uids=res.uids||[];
+        uids.forEach(function(uid){
+          var d=res[uid]; if(!d) return;
+          var acc=d.accessionversion||batch[0];
+          var v={organism:d.organism||'',taxid:String(d.taxid||''),title:d.title||'',subtype:d.subtype||[],subname:d.subname||[],update:d.updatedate||''};
+          SUM_CACHE[acc.toLowerCase()]=v;
+          applySummary(acc,v);
+        });
+        annoStat(i,accs.length,'注释');
+      })
+      .catch(function(){})
+      .then(function(){ return wait(350).then(esumStep); });
+  }
+  /* 阶段2：efetch 特征表批量（5条/请求）→ 用比对位置匹配 CDS/gene */
+  function geneStep(k){
+    if(k>=accs.length){ $('statTxt').textContent=STATE.statBase+' · 注释完成'; renderKpis(); STATE.annoRun=false; return Promise.resolve(); }
+    var batch=accs.slice(k,k+5); k+=batch.length;
+    return fetch(EFETCH+'?db=nuccore&id='+batch.map(encodeURIComponent).join(',')+'&rettype=ft&retmode=text')
+      .then(function(r){return r.text();})
+      .then(function(txt){
+        var map=parseFeatureTable(txt);
+        Object.keys(map).forEach(function(accL){
+          var feats=map[accL];
+          if(!feats.length){ GENE_CACHE[accL]={none:true}; return; }
+          STATE.results.forEach(function(r,qi){ r.hits.forEach(function(h,hi){
+            if(h.acc.toLowerCase()!==accL) return;
+            var g=matchGene(h,feats);
+            if(g){
+              var cell=document.querySelector('.genecell[data-q="'+qi+'"][data-h="'+hi+'"]');
+              if(cell&&String(cell.getAttribute('data-acc')).toLowerCase()===accL) fillGeneCell(cell,h,g);
+            }
+          });});
+        });
+        annoStat(k,accs.length,'基因');
+      })
+      .catch(function(){})
+      .then(function(){ return wait(350).then(function(){return geneStep(k);}); });
+  }
+  return esumStep();
+}
+function loadSummary(cell,acc){
+  var v=SUM_CACHE[acc.toLowerCase()];
+  if(v){ fillSummary(cell,acc,v); return; }
+  cell.innerHTML='<span class="mini">查询中…</span>';
+  fetch(EUTIL+'?db=nuccore&id='+encodeURIComponent(acc)+'&retmode=json')
+    .then(function(r){return r.json();})
+    .then(function(js){
+      var res=js&&js.result;
+      var uid=res&&res.uids&&res.uids[0];
+      var d=uid?res[uid]:null;
+      var v=d?{organism:d.organism||'',taxid:String(d.taxid||''),title:d.title||'',subtype:d.subtype||[],subname:d.subname||[],update:d.updatedate||''}:{err:'未查到'};
+      if(!v.err) SUM_CACHE[acc.toLowerCase()]=v;
+      applySummary(acc,v);
+    })
+    .catch(function(e){ cell.innerHTML='<span class="mini">查询失败</span>'; });
+}
+function fillSummary(cell,acc,v){
+  if(v.err){cell.innerHTML='<span class="mini">未查到</span>';return;}
+  var strain='';
+  if(v.subtype&&v.subname){ for(var i=0;i<v.subtype.length;i++){ if(/strain|isolate/i.test(v.subtype[i])){strain=v.subname[i]||'';break;} } }
+  var g=guessGene(v.title||'');
+  cell.innerHTML='<span class="mini">'+
+    '<b style="color:var(--c-pri)">'+esc(v.organism||'—')+'</b>'+
+    (strain?(' · '+esc(strain)):'')+'<br>'+
+    (g?('基因: <b>'+esc(g)+'</b> · '):'')+
+    esc((v.title||'').slice(0,90))+
+    (v.taxid&&v.taxid!=='0'?(' · <a href="https://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?id='+v.taxid+'" target="_blank">TaxID '+v.taxid+'</a>'):'')+
+    '</span>';
+}
+
+/* ---------- 事件 ---------- */
+function readFile(file){
+  var reader=new FileReader();
+  reader.onload=function(){ $('inputText').value=String(reader.result); previewCount(); };
+  reader.readAsText(file,'UTF-8');
+}
+function previewCount(){
+  var recs=parseFasta($('inputText').value);
+  if(!recs.length){ msg('parseMsg',''); return; }
+  var total=recs.reduce(function(s,r){return s+r.seq.length;},0);
+  msg('parseMsg','已识别 '+recs.length+' 条序列 · 共 '+total+' nt'+(recs.length>5?'（仅比对前 5 条）':''),'info');
+}
+function runAll(){
+  var recs=parseFasta($('inputText').value).slice(0,5);
+  if(!recs.length){ msg('parseMsg','请先输入至少一条序列','err'); return; }
+  var opt={database:$('database').value,exp:$('exp').value,nHits:parseInt($('nHits').value,10),email:$('email').value.trim()||'user@example.com'};
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(opt.email)){ msg('parseMsg','邮箱格式不正确（EBI 服务要求填写）','err'); return; }
+  STATE={records:recs,jobs:[],results:[],pollTimer:null,t0:Date.now()};
+  msg('parseMsg','提交中…','info');
+  $('btnRun').disabled=true;
+  $('progressBox').classList.add('on');
+  $('resultCard').classList.add('hidden');
+  var chain=Promise.resolve();
+  recs.forEach(function(rec){
+    chain=chain.then(function(){
+      $('progressTxt').textContent='提交「'+rec.name+'」…';
+      return submitOne(rec,opt).then(function(id){
+        STATE.jobs.push({id:id,rec:rec,database:opt.database,status:'PENDING'});
+        renderProgress();
+      });
+    });
+  });
+  chain.then(function(){
+    msg('parseMsg','已提交 '+STATE.jobs.length+' 个比对任务，轮询结果中…','info');
+    renderProgress();
+    STATE.pollTimer=setInterval(pollAll,5000);
+  }).catch(function(e){
+    $('btnRun').disabled=false; $('progressBox').classList.remove('on');
+    $('progressTxt').textContent='提交失败，详见下方提示';
+    msg('parseMsg','提交失败：'+e.message,'err');
+  });
+}
+function finishUi(){ $('btnRun').disabled=false; }
+
+var _finishAll=finishAll;
+finishAll=function(){ _finishAll(); finishUi(); };
+
+/* 行点击：展开原始比对 + 加载 NCBI 注释 */
+document.addEventListener('click',function(ev){
+  var t=ev.target;
+  var tr=null;
+  while(t&&t!==document.body){ if(t.tagName==='TR'&&t.classList&&t.classList.contains('main')){tr=t;break;} t=t.parentNode; }
+  if(!tr) return;
+  var qi=+tr.getAttribute('data-q'),hi=+tr.getAttribute('data-h');
+  var res=STATE.results[qi]; if(!res) return;
+  var tb=tr.parentNode;
+  var next=tr.nextElementSibling;
+  if(next&&next.classList.contains('detail')){ next.parentNode.removeChild(next); tr.classList.remove('sel'); return; }
+  if(tb.querySelector('tr.detail')){ tb.querySelector('tr.detail').parentNode.removeChild(tb.querySelector('tr.detail')); }
+  [].forEach.call(tb.querySelectorAll('tr.sel'),function(x){x.classList.remove('sel');});
+  tr.classList.add('sel');
+  var h=res.hits[hi];
+  var dtr=document.createElement('tr'); dtr.className='detail';
+  var alignTxt=h.raw.length?h.raw.join('\n'):'（无比对细节）';
+  dtr.innerHTML='<td colspan="10"><b style="color:var(--c-pri);font-size:13px">'+esc(h.acc)+'</b>'+
+    '<span class="pill" style="margin-left:8px">覆盖率 '+h.cov+'%</span>'+
+    '<span class="pill">一致性 '+h.identPct+'%</span>'+
+    '<span class="pill">E 值 '+fmtE(h.e)+'</span>'+
+    '<div class="mini" style="margin:6px 0">'+esc(h.def)+'</div>'+
+    '<pre class="raw" style="max-height:200px">'+esc(alignTxt)+'</pre></td>';
+  tr.parentNode.insertBefore(dtr,next);
+  var cell=tr.querySelector('.ncbi');
+  if(cell) loadSummary(cell,h.acc);
+  try{ dtr.scrollIntoView({block:'nearest'}); }catch(e){}
+});
+
+$('btnRun').addEventListener('click',runAll);
+$('btnClear').addEventListener('click',function(){ $('inputText').value=''; msg('parseMsg',''); });
+$('fileInput').addEventListener('change',function(){ if(this.files&&this.files[0]) readFile(this.files[0]); });
+$('inputText').addEventListener('input',previewCount);
+$('btnExample').addEventListener('click',function(){
+  $('inputText').value='>示例-人类TP53片段\nATGGAGGAGCCGCAGTCAGATCCTAGCGTCGAGCCCCCTCTGAGTCAGGAAACATTTTCAGACCTATGGAAACTACTTCCTGAAAACAACGTTCTGTCCCCCTTGCCGTCCCAAGCAATGGATGATTTGATGCTGTCCCCGGGGAAGACACGGTGCGGTGAGGCTCTGCTCACATAGGACACGCTTTCCTTTGCCATCATG';
+  previewCount();
+});
+$('btnRaw').addEventListener('click',function(){
+  var box=$('rawBox');
+  if(!box.classList.contains('hidden')){ box.classList.add('hidden'); return; }
+  $('rawPre').textContent=STATE.jobs.map(function(j){return '### 「'+j.rec.name+'」 job='+j.id+' ###\n'+(j.out||'(无输出)');}).join('\n\n');
+  box.classList.remove('hidden');
+});
+$('btnCsv').addEventListener('click',function(){
+  var rows=[['查询','序号','Accession','物种','基因','产物','描述','覆盖率%','一致性%','E值','Bits','NCBI物种','TaxID']];
+  STATE.results.forEach(function(r){
+    r.hits.forEach(function(h,i){
+      var v=SUM_CACHE[h.acc.toLowerCase()];
+      rows.push([r.rec.name,i+1,h.acc,h.sp||'',h.geneAnno||h.gene||'',h.product||'',h.desc,h.cov,h.identPct,fmtE(h.e),h.bits,(v&&v.organism)||'',(v&&v.taxid)||'']);
+    });
+  });
+  var csv='\ufeff'+rows.map(function(r){return r.map(function(x){return '"'+String(x==null?'':x).replace(/"/g,'""')+'"';}).join(',');}).join('\r\n');
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+  a.download='blast-比对结果.csv'; a.click();
+});
+
+/* 测试钩子：E2E 注入真实 BLAST 输出验证渲染链路（不影响正常使用） */
+window.APP={
+  parseBlastOut:parseBlastOut,
+  parseFeatureTable:parseFeatureTable,
+  matchGene:matchGene,
+  SUM_CACHE:SUM_CACHE,GENE_CACHE:GENE_CACHE,
+  ingest:function(recName,database,jobId,out){
+    var p=parseBlastOut(out||'');
+    STATE.jobs=[{id:jobId||'mock',rec:{name:recName||'注入序列'},database:database||'em_all',status:'FINISHED',done:true,out:out,qLen:p.qLen,hits:p.hits}];
+    STATE.t0=Date.now()-1000;
+    finishAll();
+  }
+};
+})();
+</script>
+</body>
+</html>

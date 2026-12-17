@@ -1,0 +1,27 @@
+{
+  "id": "seq_taxid",
+  "name": "序列物种基因识别",
+  "short_name": "物种基因识别",
+  "version": "2.0.2",
+  "icon": "🧭",
+  "description": "把序列比对到参考库，识别物种与基因（EBI BLAST + NCBI 注释）。",
+  "tags": [
+    "BLAST",
+    "物种识别",
+    "基因定位",
+    "EBI",
+    "历史任务"
+  ],
+  "config_mode": "custom",
+  "entry": "workspace.html",
+  "script": "app.js",
+  "home": "config",
+  "nav": [],
+  "capabilities": [
+    "stop",
+    "report",
+    "report_csv"
+  ],
+  "param_schema": [],
+  "description_long": "把 DNA 序列比对到参考库定位物种与基因（EBI ncbiblast + NCBI 注释）：结果以 KPI + 命中表 + 行内下钻（比对细节）呈现，可导出 CSV、回看原始 BLAST 输出。"
+}

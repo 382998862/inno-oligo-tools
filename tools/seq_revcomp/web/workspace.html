@@ -1,0 +1,22 @@
+<!-- 序列反向互补：单文件应用**原样内嵌**。<script> 在 innerHTML 注入时不执行，
+     iframe 的 src 由 app.js 在 mount() 时填上（带令牌）。 -->
+<div class="tool-head">
+  <nav id="nav" class="tool-tabs"></nav>
+  <div class="tool-head-right">
+    <span class="chip">内嵌应用 · 浏览器本地计算</span>
+    <a class="btn btn-o btn-sm" id="btnNewTab" target="_blank" rel="noopener">↗ 新窗口打开</a>
+  </div>
+</div>
+
+<div class="note" style="margin-bottom:10px">
+  粘贴一条或多条序列（裸序列或 FASTA 均可）→ 默认取 <b>反向互补</b>，也可切到 <b>反向</b> 或 <b>互补</b>。
+  支持完整 <b>IUPAC 简并码</b>（R↔Y、K↔M、S↔S、W↔W、B↔V、D↔H），自动识别 DNA / RNA，
+  结果实时刷新，可一键复制或下载 fa。不联网、不排队、不产生服务端任务。
+</div>
+
+<iframe id="appFrame" title="序列反向互补"
+        style="width:100%;height:calc(100vh - 240px);min-height:640px;border:1px solid var(--line);border-radius:9px;background:#fff"></iframe>
+
+<div class="foot" style="margin-top:10px">
+  该应用在浏览器本地完成计算，<b>不产生服务端任务</b>；序列不会被上传。
+</div>

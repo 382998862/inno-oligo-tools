@@ -1,0 +1,25 @@
+<!-- 物种序列交叉评估：单文件应用**原样内嵌**。<script> 在 innerHTML 注入时不执行，
+     iframe 的 src 由 app.js 在 mount() 时填上（带令牌）。 -->
+<div class="tool-head">
+  <nav id="nav" class="tool-tabs"></nav>
+  <div class="tool-head-right">
+    <span class="chip">内嵌应用 · 浏览器本地计算</span>
+    <a class="btn btn-o btn-sm" id="btnNewTab" target="_blank" rel="noopener">↗ 新窗口打开</a>
+  </div>
+</div>
+
+<div class="note" style="margin-bottom:10px">
+  分两组输入序列，共用一套引物探针：<b>正向集</b>（目标物种，期望<b>全部扩增</b>）与
+  <b>负向集</b>（近缘物种 / 宿主 / 背景菌，期望<b>全部不扩增</b>；可留空）。两组都支持上传 FASTA、粘贴，
+  或<b>按 accession 从 NCBI 取回</b>。<br>
+  结果先给一句结论（<b>特异性良好 / 存在交叉反应 / 正向覆盖不足</b>），再把逐条结果按正向集、负向集
+  <b>分成两块</b>：颜色按「是否符合预期」——正向没扩增标黄、负向被扩增标红，交叉反应会单独列成清单。
+</div>
+
+<iframe id="appFrame" title="物种序列交叉评估"
+        style="width:100%;height:calc(100vh - 240px);min-height:680px;border:1px solid var(--line);border-radius:9px;background:#fff"></iframe>
+
+<div class="foot" style="margin-top:10px">
+  除「按 accession 取序列」需要联网检索 NCBI 外，比对在浏览器本地完成，<b>不产生服务端任务</b>；
+  取回的序列会缓存在服务端（同一 accession 第二次不再请求 NCBI）。如需留档请用应用自带的 CSV / HTML 报告导出。
+</div>

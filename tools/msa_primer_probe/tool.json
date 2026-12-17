@@ -1,0 +1,22 @@
+{
+  "id": "msa_primer_probe",
+  "name": "MSA 引物探针设计",
+  "short_name": "MSA 引物探针",
+  "version": "1.0.0",
+  "icon": "🎯",
+  "description": "导入多序列比对，自动扫描保守区并设计引物/探针。",
+  "tags": [
+    "MSA",
+    "引物探针设计",
+    "简并",
+    "保守区"
+  ],
+  "config_mode": "custom",
+  "entry": "workspace.html",
+  "script": "app.js",
+  "home": "config",
+  "nav": [],
+  "capabilities": [],
+  "param_schema": [],
+  "description_long": "导入多序列比对（FASTA，含 gap），按反应体系与筛选参数自动扫描保守区并设计引物/探针：保守区概览、比对视图引物位置、结果表与 CSV 导出，简并序列逐条展开独立计算 Tm/GC/ΔG。"
+}

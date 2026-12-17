@@ -1,0 +1,22 @@
+{
+  "id": "kmer_primer",
+  "name": "k-mer 引物分析",
+  "short_name": "k-mer 引物",
+  "version": "5.1.0",
+  "icon": "🧮",
+  "description": "按 k-mer 窗口批量计算 Tm / GC / ΔG / 发夹与二聚，辅助挑选引物。",
+  "tags": [
+    "引物设计",
+    "Tm",
+    "二级结构",
+    "k-mer"
+  ],
+  "config_mode": "custom",
+  "entry": "workspace.html",
+  "script": "app.js",
+  "home": "config",
+  "nav": [],
+  "capabilities": [],
+  "param_schema": [],
+  "description_long": "贴入序列，按 k-mer 长度区间滑动窗口批量计算 Tm / GC% / ΔG37 / 发夹 ΔG / 自身二聚体 ΔG，带评分排序、筛选、分布图与 CSV 导出。内嵌 primer3 WASM 引擎，离线可用。"
+}

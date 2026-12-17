@@ -1,0 +1,1183 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>引物探针本地定位 · 参考序列坐标 / 链向 / 错配</title>
+<style>
+:root{
+  --pri:#2e75b6; --pri2:#1b4965; --pri3:#0d1b2a;
+  --ink:#0f172a; --mut:#64748b; --line:#e2e8f0; --bg:#f5f7fa;
+  --ok:#1b7f4f; --warn:#b8860b; --bad:#c0392b;
+  --mono:"JetBrains Mono",Consolas,"Courier New",monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  background:var(--bg); color:var(--ink); font-size:14px; line-height:1.6;
+}
+header{background:linear-gradient(135deg,var(--pri3),var(--pri2) 55%,var(--pri));color:#fff;padding:16px 22px 14px}
+header h1{margin:0;font-size:19px;letter-spacing:.3px}
+header .sub{margin-top:5px;font-size:12.5px;opacity:.92}
+.wrap{max-width:100%;margin:0 auto;padding:16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;margin-bottom:14px;overflow:hidden}
+.card>h2{margin:0;padding:10px 16px;font-size:14px;border-bottom:1px solid var(--line);background:#fbfcfe;color:var(--pri2);
+  display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.card>div.body{padding:14px 16px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid2 .card{margin-bottom:14px}
+@media(max-width:1000px){.grid2{grid-template-columns:1fr}}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{border:1px solid var(--pri);background:var(--pri);color:#fff;padding:6px 14px;border-radius:6px;cursor:pointer;font-size:13px;font-family:inherit;transition:.15s}
+.btn:hover{filter:brightness(1.08)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.ghost{background:#fff;color:var(--pri2);border-color:var(--line)}
+.btn.ghost:hover{border-color:var(--pri);background:#f4f8fc}
+.btn.sm{padding:4px 10px;font-size:12px}
+select,input[type=number],input[type=text]{padding:5px 8px;border:1px solid var(--line);border-radius:6px;font-size:13px;font-family:inherit;background:#fff;color:var(--ink)}
+input[type=number]{width:84px}
+label.f{display:inline-flex;flex-direction:column;gap:2px;font-size:11.5px;color:var(--mut)}
+label.cb{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;cursor:pointer}
+textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:9px 11px;font-family:var(--mono);font-size:12px;line-height:1.55;resize:vertical;background:#fff;color:var(--ink)}
+.tag{display:inline-block;padding:2px 9px;border-radius:10px;font-size:11.5px;background:#f1f5f9;color:var(--mut);white-space:nowrap}
+.tag.ok{background:#e8f5ee;color:var(--ok)}
+.tag.bad{background:#fdeceb;color:var(--bad)}
+.hint{font-size:12px;color:var(--mut);line-height:1.75}
+.hint b{color:var(--ink)}
+code{background:#f1f5f9;padding:1px 5px;border-radius:4px;font-family:var(--mono);font-size:11.5px}
+.kpi{display:grid;grid-template-columns:repeat(5,1fr);gap:9px;margin-bottom:12px}
+@media(max-width:900px){.kpi{grid-template-columns:repeat(2,1fr)}}
+.kpi .k{background:#f8fafc;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.kpi .k .t{font-size:11px;color:var(--mut)}
+.kpi .k .v{font-size:20px;font-weight:700;font-family:var(--mono);line-height:1.3;word-break:break-all}
+.kpi .k .u{font-size:11px;color:var(--mut);font-weight:400}
+table.mini{width:100%;border-collapse:collapse;font-size:12px}
+table.mini th,table.mini td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+table.mini th{background:#f8fafc;color:var(--mut);font-weight:600;position:sticky;top:0;z-index:1;white-space:nowrap}
+table.mini tbody tr:hover{background:#f4f8fc}
+table.mini tbody tr.hitrow{cursor:pointer}
+.num{font-family:var(--mono);text-align:right;white-space:nowrap}
+.pill{display:inline-block;padding:1px 8px;border-radius:9px;font-size:10.5px;font-weight:700;white-space:nowrap}
+.pill.f{background:#e8f5ee;color:#1b7f4f}
+.pill.r{background:#fdf1e3;color:#b8720b}
+.pill.p{background:#f0e9fb;color:#6a3fc0}
+.pill.mut{background:#f1f5f9;color:var(--mut)}
+.pill.ok{background:#e8f5ee;color:var(--ok)}
+.pill.warn{background:#fdf5e3;color:var(--warn)}
+.pill.bad{background:#fdeceb;color:var(--bad)}
+.scrollbox{max-height:460px;overflow:auto;border:1px solid var(--line);border-radius:8px}
+.seqbox{font-family:var(--mono);font-size:11.5px;background:#0f172a;color:#e2e8f0;border-radius:7px;padding:9px 11px;line-height:1.7;white-space:pre;overflow:auto}
+.seqbox .q{color:#ffd479}
+.seqbox .m{color:#7fb2e5}
+.seqbox .x{color:#ff8b7a}
+.trk{margin-bottom:12px}
+.trk .hd{font-size:12px;color:var(--mut);margin-bottom:4px;font-family:var(--mono)}
+.trk .bar{position:relative;height:26px;background:#f8fafc;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.trk .seg{position:absolute;top:5px;height:16px;border-radius:3px;opacity:.9;min-width:3px;cursor:default}
+.trk .seg.f{background:#1b7f4f}
+.trk .seg.r{background:#d98324}
+.trk .seg.p{background:#7e57c2}
+.trk .ruler{display:flex;justify-content:space-between;font-size:10.5px;color:var(--mut);font-family:var(--mono);margin-top:2px}
+.aln{margin-top:8px;border-top:1px dashed var(--line);padding-top:8px}
+.aln .ttl{font-size:11.5px;color:var(--mut);margin-bottom:5px}
+.roles{display:flex;flex-wrap:wrap;gap:8px}
+.roles .r{display:inline-flex;align-items:center;gap:5px;background:#f8fafc;border:1px solid var(--line);border-radius:7px;padding:4px 8px;font-size:12px}
+.roles .r .nm{font-family:var(--mono);max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.empty{padding:20px 0;text-align:center;color:var(--mut);font-size:13px}
+.foot{font-size:11.5px;color:var(--mut)}
+</style>
+</head>
+<body>
+<header>
+  <h1>引物探针本地定位</h1>
+  <div class="sub">参考序列 + 一组引物/探针 → <b>浏览器本地</b>即时比对，给出<b>坐标区间 · 链向 · 错配数 · 匹配率</b>，并自动做 <b>F–R 扩增子</b> 与 <b>探针共定位</b>。支持 IUPAC 简并码与允许错配，不联网、不排队。</div>
+</header>
+
+<div class="wrap">
+
+  <div class="grid2">
+    <div class="card">
+      <h2>① 参考序列
+        <span class="row" style="gap:6px">
+          <button class="btn ghost sm" id="btnRefFile">📁 上传 fa</button>
+          <button class="btn ghost sm" id="btnRefDemo">示例参考</button>
+          <button class="btn ghost sm" id="btnRefClear">清空</button>
+        </span>
+      </h2>
+      <div class="body">
+        <textarea id="refIn" rows="9" spellcheck="false"
+          placeholder=">reference 参考序列（FASTA；可多条，每条都会单独定位）
+贴入或上传参考序列，例如病毒基因组、质粒、靶区段…"></textarea>
+        <div class="row" style="margin-top:8px">
+          <span class="tag" id="refStat">未载入</span>
+          <span class="hint">支持多条（FASTA 多 record）；也接受不带 <code>&gt;</code> 的裸序列</span>
+        </div>
+        <input type="file" id="refFile" accept=".fa,.fasta,.fna,.fas,.ffn,.txt,.seq,.gb,.gbk" style="display:none">
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>② 引物 / 探针序列
+        <span class="row" style="gap:6px">
+          <button class="btn ghost sm" id="btnQryFile">📁 上传 fa</button>
+          <button class="btn ghost sm" id="btnQryDemo">示例引物探针</button>
+          <button class="btn ghost sm" id="btnQryClear">清空</button>
+        </span>
+      </h2>
+      <div class="body">
+        <textarea id="qryIn" rows="9" spellcheck="false"
+          placeholder=">Demo-F 正向引物
+GCTAGCTAGCATCGATCGTAC
+>Demo-P 探针
+ACGTTGCAAGCTTGCAAGCTT
+>Demo-R 反向引物
+TTGCATGCATGCTAGCTAGCA
+（FASTA 或多行纯序列，一行一条；名称里带 F/R/P 可自动识别角色）"></textarea>
+        <div class="row" style="margin-top:8px">
+          <span class="tag" id="qryStat">未载入</span>
+          <span class="hint">简并码 R/Y/S/W/K/M/B/D/H/V/N 可用</span>
+        </div>
+        <input type="file" id="qryFile" accept=".fa,.fasta,.fna,.fas,.ffn,.txt,.seq" style="display:none">
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>③ 比对参数 <span class="hint" style="font-weight:400">全在本地计算，毫秒级返回</span></h2>
+    <div class="body">
+      <div class="row" style="margin-bottom:8px">
+        <label class="f">允许错配数<input type="number" id="mm" value="3" min="0" max="20"></label>
+        <label class="f">每个序列最多命中<input type="number" id="maxHits" value="200" min="1" max="5000"></label>
+        <label class="cb" style="margin-top:16px"><input type="checkbox" id="deg" checked> IUPAC 简并码匹配（R 可配 A/G…）</label>
+        <label class="cb" style="margin-top:16px"><input type="checkbox" id="bothStrands" checked> 同时搜索正链与反链</label>
+        <label class="cb" style="margin-top:16px" title="勾选：比对视图的引物行显示你输入的原始序列（简并码 Y/R/W 原样保留）；取消：显示参考序列上对应位置的实际碱基，便于直观看匹配情况">
+          <input type="checkbox" id="keepDeg" checked> 引物行保留原始序列（含简并码）</label>
+        <span style="flex:1"></span>
+        <button class="btn" id="btnRun" style="margin-top:12px">▶ 开始定位</button>
+        <button class="btn ghost sm" id="btnClearRst" style="margin-top:14px">清空结果</button>
+      </div>
+      <div class="hint">
+        「错配数」= 允许的最大不匹配碱基数（0 = 只要完全匹配）。线粒体/病毒等保守靶点建议 0–2，简并引物建议 3–5。
+        碱基对不上的位置会在对齐详情里用 <span style="color:#c0392b">红色</span> 标出。
+      </div>
+      <div id="runMsg" class="hint" style="margin-top:6px"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>④ 序列角色（用于共定位分析）
+      <span class="hint" style="font-weight:400">自动识别，可手动纠正 → 影响下方「组合共定位」</span>
+    </h2>
+    <div class="body">
+      <div id="rolesWrap" class="roles"><span class="hint">先点「开始定位」或填好引物列表</span></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>⑤ 定位结果
+      <span class="row" style="gap:6px">
+        <button class="btn ghost sm" id="btnCsvHits" disabled>⬇ 命中明细 CSV</button>
+        <button class="btn ghost sm" id="btnCopy" disabled>复制结果</button>
+      </span>
+    </h2>
+    <div class="body">
+      <div class="kpi" id="kpis"></div>
+
+      <div id="msaBlock" style="display:none;margin:2px 0 14px">
+        <div class="row" style="justify-content:space-between;margin-bottom:6px">
+          <b style="font-size:13px;color:var(--pri2)">比对视图 · 与「MSA 实时引物分析」同一套视图</b>
+          <span class="hint" id="msaNote"></span>
+        </div>
+        <iframe id="msaView" title="比对视图（参考序列 + 引物探针按坐标摆放）"
+          style="width:100%;height:900px;border:1px solid var(--line);border-radius:9px;background:#fff;display:block"></iframe>
+        <div class="hint" style="margin-top:6px">
+          第一行是 <b>参考序列</b>，其后每行是一条引物/探针<b>按坐标摆到参考上</b>的位置（其余列以 gap 占位）。
+          引物行默认显示<b>你输入的原始序列</b>——<b>IUPAC 简并码（Y / R / W / N…）原样保留</b>，不会被还原成具体碱基；
+          反链命中显示其反向互补（简并码按 R↔Y 之类互补映射），以便落在参考正链坐标系里逐列比对。
+          想看匹配情况可取消勾选参数区的「引物行保留原始序列」，改为显示参考上的实际碱基。
+        </div>
+      </div>
+
+      <div id="mapWrap"></div>
+      <div id="hitWrap"><div class="empty">填好参考序列与引物/探针后，点「▶ 开始定位」。</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>⑥ 组合共定位（in-silico PCR）
+      <span class="row" style="gap:6px">
+        <button class="btn ghost sm" id="btnCsvCombo" disabled>⬇ 共定位 CSV</button>
+      </span>
+    </h2>
+    <div class="body">
+      <div id="comboWrap"><div class="empty">识别出「正向引物 F + 反向引物 R」后，这里给出扩增子区间长度与探针是否落在其中。</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>说明</h2>
+    <div class="body hint">
+      <b>定位口径：</b>查询序列（引物/探针）在参考序列上做<b>允许错配的滑动比对</b>，完全匹配与含错配的命中都会列出；
+      反链命中给出的坐标仍是<b>参考序列上的 1-based 坐标</b>，链向显示 <code>-</code>，对齐详情里展示的是引物实际退火的那条链。<br>
+      <b>与「引物探针定位比对」的分工：</b>那个工具用 EBI BLAST 去比对<b>公共核酸库</b>（可查特异性、是否命中别的物种），但需要排队；
+      本工具面向<b>你自己的参考序列</b>（基因组、质粒、靶区段），本地即时出坐标，适合设计阶段的反复试算。<br>
+      <b>简并码：</b>开启后 <code>R</code>=A/G、<code>Y</code>=C/T、<code>N</code>=A/C/G/T 等按集合匹配，不计入错配（参考序列若也含简并码，按两集合有交集判定）。<br>
+      <b>规模：</b>参考 ≤ 30 万 bp 走全滑窗；更大（如 3 Mb）自动切换「鸽巢分段种子」预筛，仍是秒级。命中数受「每个序列最多命中」限制，避免在重复区刷屏。
+    </div>
+  </div>
+
+  <div class="foot">引物探针本地定位 · 浏览器本地计算，数据不出本机</div>
+</div>
+
+<script>
+"use strict";
+/* ==================================================================
+ * 引物探针本地定位
+ *   核心：在参考序列上做「允许错配的滑动比对」，正/反链都查，
+ *         给出 1-based 坐标区间、链向、错配数、匹配率，并做 F–R 扩增子共定位。
+ * ================================================================== */
+
+/* ---------------- 碱基与 IUPAC ---------------- */
+var IUPAC = {
+  A:"A", C:"C", G:"G", T:"T", U:"T",
+  R:"AG", Y:"CT", S:"GC", W:"AT", K:"GT", M:"AC",
+  B:"CGT", D:"AGT", H:"ACT", V:"ACG", N:"ACGT"
+};
+var COMP = {A:"T",C:"G",G:"C",T:"A",U:"A",R:"Y",Y:"R",S:"S",W:"W",K:"M",M:"K",B:"V",V:"B",D:"H",H:"D",N:"N"};
+
+function normSeq(s){ return String(s || "").toUpperCase().replace(/[^A-Z]/g, ""); }
+function isACGT(s){ return !!s && /^[ACGT]+$/.test(s); }
+function revcomp(s){
+  var o = "";
+  for (var i = s.length - 1; i >= 0; i--) o += (COMP[s.charAt(i)] || "N");
+  return o;
+}
+function baseMatch(q, r, useDeg){
+  if (q === r) return true;
+  if (!useDeg) return false;
+  var qs = IUPAC[q], rs = IUPAC[r];
+  if (!qs || !rs) return false;
+  for (var i = 0; i < qs.length; i++) if (rs.indexOf(qs.charAt(i)) >= 0) return true;
+  return false;
+}
+
+/* ---------------- FASTA 解析 ---------------- */
+function parseFasta(text, forcePerLine){
+  var recs = [], cur = null, i, lines, t, s;
+  lines = String(text || "").split(/\r?\n/);
+  for (i = 0; i < lines.length; i++) {
+    t = lines[i].trim();
+    if (!t) continue;
+    if (t.charAt(0) === ">") {
+      cur = { name: t.slice(1).trim() || ("seq" + (recs.length + 1)), seq: "" };
+      recs.push(cur);
+    } else if (forcePerLine) {
+      s = normSeq(t);
+      if (s) recs.push({ name: "seq" + (recs.length + 1), seq: s });
+    } else {
+      s = normSeq(t);
+      if (!s) continue;
+      if (!cur) { cur = { name: "seq" + (recs.length + 1), seq: "" }; recs.push(cur); }
+      cur.seq += s;
+    }
+  }
+  var out = [];
+  for (i = 0; i < recs.length; i++) if (recs[i].seq) out.push(recs[i]);
+  return out;
+}
+
+/* ---------------- 序列角色识别（辅助，可手动改） ---------------- */
+function classify(name){
+  var n = String(name || "").toUpperCase();
+  if (/PROBE|探针/.test(n)) return "P";
+  if (/FORWARD|正向|上游/.test(n)) return "F";
+  if (/REVERSE|反向|下游/.test(n)) return "R";
+  if (/(^|[^A-Z])F\d*([^A-Z]|$)/.test(n)) return "F";
+  if (/(^|[^A-Z])R\d*([^A-Z]|$)/.test(n)) return "R";
+  if (/(^|[^A-Z])P\d*([^A-Z]|$)/.test(n)) return "P";
+  return "";
+}
+
+/* ---------------- 热力学（与团队 tm_calc_calibrated.py 同口径） ---------------- */
+var NN_H = {AA:-7.9,AT:-7.2,AC:-8.4,AG:-7.8,TA:-7.2,TT:-7.9,TC:-8.2,TG:-8.5,CA:-8.5,CT:-7.8,CC:-8.0,CG:-10.6,GT:-8.4,GA:-8.2,GC:-9.8,GG:-8.0};
+var NN_S = {AA:-22.2,AT:-20.4,AC:-22.4,AG:-21.0,TA:-21.3,TT:-22.2,TC:-22.2,TG:-22.7,CA:-22.7,CT:-21.0,CC:-19.9,CG:-27.2,GT:-22.4,GA:-22.2,GC:-24.4,GG:-19.9};
+var IN_H = {A:2.3,T:2.3,G:0.1,C:0.1};
+var IN_S = {A:4.1,T:4.1,G:-2.8,C:-2.8};
+var RC = 1.987, SALT_R = 1.009465, SYM_S = -1.4;
+
+function gcPct(seq){
+  var n = 0, gc = 0;
+  for (var i = 0; i < seq.length; i++) {
+    var c = seq.charAt(i);
+    if (c === "G" || c === "C") { gc++; n++; }
+    else if (c === "A" || c === "T" || c === "U") n++;
+  }
+  return n ? (gc / n * 100) : NaN;
+}
+function calcTm(seq, opt){
+  seq = String(seq || "").toUpperCase();
+  var n = seq.length;
+  if (n < 2 || seq.indexOf("N") >= 0) return NaN;
+  var dh = IN_H[seq.charAt(0)] + IN_H[seq.charAt(n - 1)];
+  var ds = IN_S[seq.charAt(0)] + IN_S[seq.charAt(n - 1)];
+  for (var j = 0; j < n - 1; j++) {
+    var nn = seq.substr(j, 2), h = NN_H[nn];
+    if (h === undefined) return NaN;
+    dh += h; ds += NN_S[nn];
+  }
+  if (n >= 2) {
+    var m = {A:"T",T:"A",G:"C",C:"G"}, rc = "";
+    for (var i = n - 1; i >= 0; i--) rc += (m[seq.charAt(i)] || "N");
+    if (seq === rc) ds += SYM_S;
+  }
+  var mono = opt.na + (opt.mg > 0 ? 120 * Math.sqrt(Math.max(0, Math.max(opt.mg, opt.dntp) - opt.dntp)) : 0);
+  mono = mono / 1000;
+  if (!(mono > 0)) return NaN;
+  ds = ds + SALT_R * 0.368 * (n - 1) * Math.log(mono);
+  var ct = opt.conc * 1e-9 / 4;
+  if (!(ct > 0)) return NaN;
+  var tm = (dh * 1000) / (ds + RC * Math.log(ct)) - 273.15;
+  return isFinite(tm) ? tm : NaN;
+}
+var DEFAULT_THERMO = { na: 50, mg: 1.5, dntp: 0.25, conc: 50 };
+
+/* ---------------- 定位算法 ---------------- */
+/* 「鸽巢分段种子」：允许 m 个错配时把查询切成 m+1 段，命中至少有一段完全匹配，
+   用各段做精确子串搜索取候选位置，再做验证。参考很大时把 O(L_ref·L) 降到 O(命中数·L)。 */
+function seedCandidates(hay, q, maxMm){
+  var L = q.length, segs = maxMm + 1, out = new Set(), used = false, skipped = 0;
+  var step = Math.max(1, Math.floor(L / segs));
+  for (var s = 0; s < segs; s++) {
+    var a = s * step;
+    var b = (s === segs - 1) ? L : (s + 1) * step;
+    var sub = q.slice(a, b);
+    if (sub.length < 4) { skipped++; continue; }
+    if (!isACGT(sub)) { skipped++; continue; }   // 含简并码的段不能做精确种子
+    used = true;
+    var p = hay.indexOf(sub);
+    while (p >= 0) {
+      var st = p - a;
+      if (st >= 0 && st + L <= hay.length) out.add(st);
+      p = hay.indexOf(sub, p + 1);
+    }
+  }
+  return { ok: used, cands: out, skipped: skipped };
+}
+
+function verifyAt(hay, q, start, useDeg, maxMm){
+  var L = q.length, mis = 0;
+  for (var j = 0; j < L; j++) {
+    if (!baseMatch(q.charAt(j), hay.charAt(start + j), useDeg)) {
+      mis++;
+      if (mis > maxMm) return -1;
+    }
+  }
+  return mis;
+}
+
+function scanAll(hay, q, opt, hits){
+  var L = q.length;
+  for (var i = 0; i + L <= hay.length; i++) {
+    var mis = verifyAt(hay, q, i, opt.deg, opt.mm);
+    if (mis >= 0) {
+      hits.push({ pos0: i, mism: mis });
+      if (hits.length >= opt.maxHits) return true;
+    }
+  }
+  return false;
+}
+
+function locateOnStrand(hay, q, opt, hits){
+  var HARD_LIMIT = 2.5e6;
+  if (hay.length <= 300000) { scanAll(hay, q, opt, hits); return "full"; }
+  if (hay.length > HARD_LIMIT) {
+    // 参考极大：必须用种子，否则会卡住浏览器
+    var r0 = seedCandidates(hay, q, opt.mm);
+    if (!r0.ok) return "too-large-no-seed";
+    r0.cands.forEach(function (st) {
+      var mis = verifyAt(hay, q, st, opt.deg, opt.mm);
+      if (mis >= 0) hits.push({ pos0: st, mism: mis });
+    });
+    return "seed";
+  }
+  var r = seedCandidates(hay, q, opt.mm);
+  if (r.ok && r.skipped === 0) {
+    r.cands.forEach(function (st) {
+      var mis = verifyAt(hay, q, st, opt.deg, opt.mm);
+      if (mis >= 0) hits.push({ pos0: st, mism: mis });
+    });
+    return "seed";
+  }
+  // 有段含简并码（鸽巢保证变弱）→ 回退全滑窗，保证不漏
+  scanAll(hay, q, opt, hits);
+  return "full";
+}
+
+/* 在一条参考上定位一个查询（正链 + 反链），返回命中数组 */
+function locateOne(refSeq, qSeq, qName, opt){
+  var L = qSeq.length, out = [], i, h;
+  if (!L || L > refSeq.length) return out;
+
+  if (opt.both) {
+    var fwd = [];
+    locateOnStrand(refSeq, qSeq, opt, fwd);
+    for (i = 0; i < fwd.length; i++) {
+      h = fwd[i];
+      out.push(mkHit(h.pos0, "+", h.mism));
+    }
+    var rcRef = revcomp(refSeq), rev = [];
+    locateOnStrand(rcRef, qSeq, opt, rev);
+    for (i = 0; i < rev.length; i++) {
+      h = rev[i];
+      var j0 = h.pos0;                                // 在 rcRef 上的 0-based 起点
+      var start0 = refSeq.length - j0 - L;            // 换算回参考 0-based 起点
+      out.push(mkHit(start0, "-", h.mism));
+    }
+  } else {
+    var only = [];
+    locateOnStrand(refSeq, qSeq, opt, only);
+    for (i = 0; i < only.length; i++) out.push(mkHit(only[i].pos0, "+", only[i].mism));
+  }
+
+  function mkHit(pos0, strand, mism){
+    var start1 = pos0 + 1, end1 = pos0 + L;
+    var sbj = (strand === "+") ? refSeq.substr(pos0, L) : revcomp(refSeq.substr(pos0, L));
+    var alnQ = "", alnM = "", alnS = "";
+    for (var k = 0; k < L; k++) {
+      var qc = qSeq.charAt(k), sc = sbj.charAt(k);
+      alnQ += qc; alnS += sc;
+      if (qc === sc || baseMatch(qc, sc, opt.deg)) alnM += (qc === sc ? "|" : ":");
+      else alnM += "X";
+    }
+    return {
+      qName: qName, qSeq: qSeq, qLen: L,
+      start1: start1, end1: end1, strand: strand, mism: mism,
+      sbj: sbj, alnQ: alnQ, alnS: alnS, alnM: alnM,
+      gc: gcPct(qSeq), tm: calcTm(qSeq, opt.thermo)
+    };
+  }
+  return out;
+}
+
+/* 对全部参考 × 全部查询定位 */
+function runLocate(refs, queries, opt){
+  var all = [], warnings = [], refIdx, qi, r, q, i;
+  for (refIdx = 0; refIdx < refs.length; refIdx++) {
+    r = refs[refIdx];
+    for (qi = 0; qi < queries.length; qi++) {
+      q = queries[qi];
+      if (!q.role) q.role = classify(q.name);      // 兜底：调用方未指定角色时按名称识别
+      var hits = locateOne(r.seq, q.seq, q.name, opt);
+      if (hits.length >= opt.maxHits) {
+        warnings.push(r.name + " / " + q.name + "：命中数已达上限 " + opt.maxHits + "，可能还有更多（重复区序列）");
+      }
+      hits.sort(function (a, b) {
+        if (a.mism !== b.mism) return a.mism - b.mism;
+        return a.start1 - b.start1;
+      });
+      for (i = 0; i < hits.length; i++) {
+        hits[i].refIdx = refIdx; hits[i].refName = r.name; hits[i].refLen = r.seq.length;
+        hits[i].role = q.role || "";
+        all.push(hits[i]);
+      }
+    }
+  }
+  return { hits: all, warnings: warnings };
+}
+
+/* ---------------- 组合共定位 ---------------- */
+function buildCombos(refs, hits){
+  var out = [], ri, i, j, k;
+  for (ri = 0; ri < refs.length; ri++) {
+    var hs = hits.filter(function (h) { return h.refIdx === ri; });
+    var F = hs.filter(function (h) { return h.role === "F" && h.strand === "+"; });
+    var R = hs.filter(function (h) { return h.role === "R" && h.strand === "-"; });
+    var P = hs.filter(function (h) { return h.role === "P"; });
+    for (i = 0; i < F.length; i++) {
+      for (j = 0; j < R.length; j++) {
+        var f = F[i], r = R[j];
+        if (!(f.start1 < r.start1)) continue;           // 正向引物在上游
+        var ampStart = f.start1, ampEnd = r.end1;
+        var ampLen = ampEnd - ampStart + 1;
+        if (ampLen < 20 || ampLen > 200000) continue;
+        var inside = [];
+        for (k = 0; k < P.length; k++) {
+          var p = P[k];
+          if (p.start1 >= ampStart && p.end1 <= ampEnd) inside.push(p);
+        }
+        out.push({
+          refIdx: ri, refName: refs[ri].name, refLen: refs[ri].seq.length,
+          f: f, r: r, ampStart: ampStart, ampEnd: ampEnd, ampLen: ampLen, probes: inside
+        });
+      }
+    }
+  }
+  // 去重（同一参考同一扩增子只留一条，保留探针最多的）
+  var seen = {}, uniq = [];
+  for (i = 0; i < out.length; i++) {
+    var key = out[i].refIdx + ":" + out[i].ampStart + ":" + out[i].ampEnd;
+    if (seen[key] === undefined) { seen[key] = uniq.length; uniq.push(out[i]); }
+    else if (out[i].probes.length > uniq[seen[key]].probes.length) uniq[seen[key]] = out[i];
+  }
+  uniq.sort(function (a, b) { return a.ampLen - b.ampLen; });
+  return uniq;
+}
+
+/* ---------------- 示例数据 ---------------- */
+function demoData(){
+  var B = "ACGT", seed = 20261014, s = "", i;
+  function rnd(){ seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; }
+  for (i = 0; i < 1200; i++) s += B.charAt(Math.floor(rnd() * 4));
+  var F = "GCTAGCTAGCATCGATCGTAC";                    // 正向引物
+  var P = "ACGTTGCAAGCTTGCAAGCTT";                    // 探针
+  var R = "TTGCATGCATGCTAGCTAGCA";                    // 反向引物
+  function splice(at, ins){ s = s.slice(0, at) + ins + s.slice(at + ins.length); }
+  splice(300, F);                                     // F  在 301–321（+）
+  splice(400, P);                                     // P  在 401–421（+）
+  splice(700, revcomp(R));                            // R  在 701–721（−，退火链为 R 本身）
+  var lines = [], w = 60;
+  for (i = 0; i < s.length; i += w) lines.push(s.slice(i, i + w));
+  return {
+    ref: ">Demo_Reference 示例参考序列（1200 bp，内含 1 组引物探针）\n" + lines.join("\n"),
+    qry: ">Demo-F 正向引物\n" + F + "\n>Demo-P 探针\n" + P + "\n>Demo-R 反向引物\n" + R
+  };
+}
+
+/* ==================================================================
+ * 界面
+ * ================================================================== */
+var $ = function (id) { return document.getElementById(id); };
+var STATE = { refs: [], queries: [], hits: [], combos: [], roles: {}, ran: false,
+              matrix: "", rawMap: {}, viewerSrc: "" };
+
+/* 比对视图（与「MSA 实时引物分析」同一套代码）：参考 ≤ 该长度才注入，过长的用定位图/表格表达 */
+var MSA_MAX_REF = 300000;
+
+/* 把「参考序列 + 各命中按坐标摆放」构造成一份比对的 FASTA：
+   第一行是参考序列，其后每个命中一行——序列贴到它在参考上的起始列，其余列填 gap。
+
+   摆放的是**用户输入的原始引物/探针序列（含 IUPAC 简并码）**，不是参考上的片段：
+   · 正链命中 → 直接用引物原序列；
+   · 反链命中 → 用引物原序列的反向互补（简并码也按互补规则映射，如 R↔Y），
+     这样才能落在参考正链坐标系里与参考逐列对齐。
+   这样简并引物（如末位 Y）在视图里仍然显示为 Y，一眼能看出简并位点在哪；
+   简并码与参考不等时会被「突出不一致位点」着色标出——那是简并码的呈现方式，不代表不匹配
+   （是否能匹配请看命中表的错配数与展开的对齐行，那里按 IUPAC 集合判定）。 */
+/* 矩阵里每一命中行的行名（同时也是「输入序列」映射的键） */
+function alignRowName(h){
+  return "[" + (h.role || "·") + "] " + h.qName + " @" + h.start1 + "-" + h.end1
+    + "(" + h.strand + ") 错配" + h.mism;
+}
+
+/* 行名 → 用户输入的原始引物/探针序列（含简并码，原样）。
+   供「同区间 · 全部序列对照」直接显示输入序列，而不是参考坐标系里的对齐片段。 */
+function buildRawMap(){
+  var m = {}, ri, k;
+  for (ri = 0; ri < STATE.refs.length; ri++) {
+    var hs = STATE.hits.filter(function (h) { return h.refIdx === ri; });
+    for (k = 0; k < hs.length; k++) {
+      var h = hs[k];
+      m[alignRowName(h)] = h.qSeq || h.sbj || "";
+    }
+  }
+  return m;
+}
+
+function buildAlignFasta(){
+  if (!STATE.refs.length || !STATE.hits.length) return "";
+  /* 默认保留原始序列（含 IUPAC 简并码）；取消勾选则改用参考上的实际碱基 */
+  var keepRaw = true, kd = $("keepDeg");
+  if (kd) keepRaw = !!kd.checked;
+  var out = [], ri, k;
+  for (ri = 0; ri < STATE.refs.length; ri++) {
+    var ref = STATE.refs[ri], L = ref.seq.length;
+    out.push(">【参考】" + ref.name + "（" + L + " bp）");
+    out.push(ref.seq);
+    var hs = STATE.hits.filter(function (h) { return h.refIdx === ri; });
+    for (k = 0; k < hs.length; k++) {
+      var h = hs[k];
+      var seg;
+      if (keepRaw) {
+        var raw = h.qSeq || h.sbj || "";
+        seg = (h.strand === "+") ? raw : revcomp(raw);          // 保留简并码，反链按互补映射
+      } else {
+        seg = (h.strand === "+") ? (h.sbj || "") : revcomp(h.sbj || "");  // 参考正链上的实际碱基
+      }
+      var pad5 = h.start1 - 1, pad3 = L - h.end1;
+      out.push(">" + alignRowName(h));
+      out.push(new Array(pad5 + 1).join("-") + seg + new Array(pad3 + 1).join("-"));
+    }
+    if (ri < STATE.refs.length - 1) out.push("");
+  }
+  return out.join("\n");
+}
+
+/* 注入比对视图（同源直调优先，其次 postMessage，未就绪则退避重试） */
+function pushMsa(retry){
+  var fr = $("msaView");
+  if (!fr || !STATE.matrix) return;
+  var w = null;
+  try { w = fr.contentWindow; } catch (e) { w = null; }
+  var label = "引物探针定位 · " + STATE.hits.length + " 条命中行";
+  /* 与「保留原始序列」开关一致：勾选时把输入的原始序列一并送过去，
+     让「同区间·全部序列对照」直接显示输入序列（而不是参考上的对齐片段） */
+  var rawMap = STATE.rawMap || {};
+  if (w && typeof w.__loadAlign === "function") {
+    var ok = false;
+    try { ok = !!w.__loadAlign(STATE.matrix, label, rawMap); } catch (e) { ok = false; }
+    if (ok) return;
+  }
+  try { if (w) w.postMessage({ type: "innooligo:loadAlign", fasta: STATE.matrix, label: label, rawSeqs: rawMap }, "*"); } catch (e) { }
+  if (retry > 0) setTimeout(function () { pushMsa(retry - 1); }, 260);
+}
+
+function renderMsaView(){
+  var block = $("msaBlock"), fr = $("msaView"), note = $("msaNote");
+  if (!block || !fr) return;
+  var fa = buildAlignFasta();
+  if (!fa) { block.style.display = "none"; return; }
+  block.style.display = "";
+  var maxL = 0, i;
+  for (i = 0; i < STATE.refs.length; i++) maxL = Math.max(maxL, STATE.refs[i].seq.length);
+  if (maxL > MSA_MAX_REF) {
+    fr.style.display = "none";
+    note.textContent = "参考 " + fmtLen(maxL) + " bp 过长，比对视图已省略（请看下方定位图与命中表）";
+    return;
+  }
+  fr.style.display = "";
+  STATE.matrix = fa;
+  /* 行名 → 用户输入的原始引物/探针序列；与「保留原始序列」开关保持一致 */
+  var kd0 = $("keepDeg");
+  STATE.rawMap = (!kd0 || kd0.checked) ? buildRawMap() : {};
+  note.textContent = STATE.refs.length + " 条参考 · " + STATE.hits.length + " 条命中行 · 共 "
+    + fmtLen(maxL + 1) + " 列";
+  // 子 iframe 也要带令牌（asset 路由需要鉴权）
+  var tk = "";
+  try { tk = new URLSearchParams(location.search).get("xauth") || ""; } catch (e) { }
+  var want = "viewer.html" + (tk ? ("?xauth=" + encodeURIComponent(tk)) : "");
+  if (STATE.viewerSrc !== want) { STATE.viewerSrc = want; fr.setAttribute("src", want); }
+  pushMsa(8);
+}
+
+window.addEventListener("message", function (ev) {
+  var d = ev && ev.data;
+  if (!d || typeof d !== "object") return;
+  if (d.type === "innooligo:viewerReady") { pushMsa(4); return; }
+  if (d.type === "innooligo:height") {
+    var h = Number(d.h) || 0, fr = $("msaView");
+    if (fr && h > 300) fr.style.height = Math.min(2600, Math.max(700, Math.round(h + 8))) + "px";
+  }
+});
+
+function esc(s){
+  return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+  });
+}
+function fmtLen(n){ return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+function fmtNum(x, d){ return isFinite(x) ? x.toFixed(d === undefined ? 1 : d) : "—"; }
+
+function readInputs(){
+  var refs = parseFasta($("refIn").value, false);
+  var rawQ = $("qryIn").value || "";
+  var queries = parseFasta(rawQ, rawQ.indexOf(">") < 0);   // 无 ">" 则一行一条
+  for (var i = 0; i < queries.length; i++) {
+    if (!queries[i].role) {
+      queries[i].role = STATE.roles[queries[i].name] !== undefined
+        ? STATE.roles[queries[i].name] : classify(queries[i].name);
+    }
+  }
+  return { refs: refs, queries: queries };
+}
+
+function updateStats(){
+  var p = readInputs();
+  var rb = 0, i;
+  for (i = 0; i < p.refs.length; i++) rb += p.refs[i].seq.length;
+  $("refStat").className = "tag" + (p.refs.length ? " ok" : "");
+  $("refStat").textContent = p.refs.length
+    ? (p.refs.length + " 条参考 · " + fmtLen(rb) + " bp")
+    : "未载入";
+  var qb = 0;
+  for (i = 0; i < p.queries.length; i++) qb += p.queries[i].seq.length;
+  $("qryStat").className = "tag" + (p.queries.length ? " ok" : "");
+  $("qryStat").textContent = p.queries.length
+    ? (p.queries.length + " 条序列 · " + qb + " nt")
+    : "未载入";
+  return p;
+}
+
+/* ---- 角色编辑区 ---- */
+function renderRoles(){
+  var p = readInputs(), wrap = $("rolesWrap"), html = [], i;
+  if (!p.queries.length) {
+    wrap.innerHTML = '<span class="hint">先点「开始定位」或填好引物列表</span>';
+    return;
+  }
+  for (i = 0; i < p.queries.length; i++) {
+    var q = p.queries[i];
+    var role = STATE.roles[q.name] !== undefined ? STATE.roles[q.name] : (q.role || "");
+    html.push('<span class="r"><span class="nm" title="' + esc(q.name + " · " + q.seq.length + " nt") + '">'
+      + esc(q.name) + "</span>"
+      + '<select data-role="' + esc(q.name) + '">'
+      + roleOpt("", "不参与", role) + roleOpt("F", "正向引物 F", role)
+      + roleOpt("R", "反向引物 R", role) + roleOpt("P", "探针 P", role)
+      + "</select></span>");
+  }
+  wrap.innerHTML = html.join("");
+  var sels = wrap.querySelectorAll("select[data-role]");
+  for (i = 0; i < sels.length; i++) {
+    sels[i].onchange = function () {
+      STATE.roles[this.getAttribute("data-role")] = this.value;
+      // 角色变了 → 只重算共定位，不必重新定位
+      var hits = STATE.hits;
+      for (var k = 0; k < hits.length; k++) {
+        if (hits[k].qName === this.getAttribute("data-role")) hits[k].role = this.value;
+      }
+      STATE.combos = buildCombos(STATE.refs, STATE.hits);
+      renderCombos();
+    };
+  }
+}
+function roleOpt(v, label, cur){
+  return '<option value="' + v + '"' + (v === cur ? " selected" : "") + ">" + label + "</option>";
+}
+
+/* ---- 主流程 ---- */
+  /* 积分：开始计算前扣一次，扣不动就不算（与平台 10 分/次的规则一致） */
+  /* 载入示例会顺带自动算一次，那一下不计费（用户还没点「开始」） */
+  document.addEventListener("click",function(e){
+    var t=e.target&&e.target.closest?e.target.closest("button,label"):null;
+    if(!t) return;
+    var s=(t.id||"")+" "+(t.textContent||"");
+    if(/示例|demo|example/i.test(s)){
+      window.__innoDemo=1;                      /* 只在这次点击的同步调用里有效 */
+      setTimeout(function(){ window.__innoDemo=0; },0);
+    }
+  },true);
+
+  function spendCredit(label){
+    if(window.__innoDemo){ window.__innoDemo=0; return Promise.resolve(true); }
+    var tid=(location.pathname.split("/")[3]||"");
+    var tok=new URLSearchParams(location.search).get("xauth")||"";
+    var hdr={"Content-Type":"application/json"};
+    if(tok) hdr["X-Auth-Token"]=tok;
+    return fetch("/api/tools/"+encodeURIComponent(tid)+"/charge",{method:"POST",headers:hdr,body:JSON.stringify({action:label||""})})
+      .then(function(r){return r.json().catch(function(){return null;});})
+      .then(function(d){
+        if(d&&d.ok){
+          try{parent.postMessage({innoPoints:1,balance:d.balance,cost:d.cost},"*");}catch(e){}
+          return true;
+        }
+        try{parent.postMessage({innoPoints:1,error:(d&&d.error)||"积分扣减失败"},"*");}catch(e){}
+        return false;
+      })
+      .catch(function(){return false;});
+  }
+
+async function doRun(){
+  var p = updateStats();
+  if (!p.refs.length) { msg("请先填入参考序列", true); return; }
+  if (!p.queries.length) { msg("请先填入引物/探针序列", true); return; }
+  if (!(await spendCredit("开始定位"))) return;
+  var opt = {
+    mm: Math.max(0, Math.min(20, parseInt($("mm").value, 10) || 0)),
+    maxHits: Math.max(1, Math.min(5000, parseInt($("maxHits").value, 10) || 200)),
+    deg: !!$("deg").checked,
+    both: !!$("bothStrands").checked,
+    thermo: DEFAULT_THERMO
+  };
+  var longest = 0;
+  for (var i = 0; i < p.refs.length; i++) longest = Math.max(longest, p.refs[i].seq.length);
+  var t0 = (window.performance || Date).now();
+  var res = runLocate(p.refs, p.queries, opt);
+  var dt = ((window.performance || Date).now() - t0) / 1000;
+
+  STATE.refs = p.refs; STATE.queries = p.queries;
+  for (i = 0; i < p.queries.length; i++) {
+    if (STATE.roles[p.queries[i].name] === undefined) STATE.roles[p.queries[i].name] = p.queries[i].role || "";
+  }
+  STATE.hits = res.hits;
+  STATE.combos = buildCombos(p.refs, res.hits);
+  STATE.ran = true;
+
+  renderKpis(p, res, dt, longest);
+  renderMsaView();
+  renderMap(p, res.hits);
+  renderHits(res.hits);
+  renderCombos();
+  renderRoles();
+  $("btnCsvHits").disabled = !res.hits.length;
+  $("btnCopy").disabled = !res.hits.length;
+  $("btnCsvCombo").disabled = !STATE.combos.length;
+
+  var m = "完成：命中 " + res.hits.length + " 处";
+  if (res.hits.length) {
+    var ex = res.hits.filter(function (h) { return h.mism === 0; }).length;
+    m += "（完全匹配 " + ex + " 处）";
+  }
+  m += " · 共定位 " + STATE.combos.length + " 组 · 用时 " + dt.toFixed(3) + " s";
+  msg(m + (res.warnings.length ? " · ⚠️ " + res.warnings.length + " 条提示见下表" : ""), false);
+  if (res.warnings.length) {
+    $("hitWrap").insertAdjacentHTML("afterbegin",
+      '<div class="hint" style="color:#b8860b;margin-bottom:8px">'
+      + res.warnings.map(function (w) { return "⚠️ " + esc(w); }).join("<br>") + "</div>");
+  }
+}
+function msg(t, bad){
+  var el = $("runMsg");
+  el.textContent = t || "";
+  el.style.color = bad ? "#c0392b" : "";
+}
+
+/* ---- KPI ---- */
+function renderKpis(p, res, dt, longest){
+  var refBp = 0, i;
+  for (i = 0; i < p.refs.length; i++) refBp += p.refs[i].seq.length;
+  var exact = res.hits.filter(function (h) { return h.mism === 0; }).length;
+  var onRef = {};
+  for (i = 0; i < res.hits.length; i++) onRef[res.hits[i].qName] = 1;
+  var cells = [
+    ["参考序列", p.refs.length, " 条 · " + fmtLen(refBp) + " bp"],
+    ["引物/探针", p.queries.length, " 条"],
+    ["命中总数", res.hits.length, " 处"],
+    ["完全匹配", exact, " 处"],
+    ["有命中的序列", Object.keys(onRef).length + "/" + p.queries.length, " 条"],
+  ];
+  $("kpis").innerHTML = cells.map(function (c) {
+    return '<div class="k"><div class="t">' + c[0] + '</div><div class="v">' + c[1]
+      + '<span class="u">' + c[2] + "</span></div></div>";
+  }).join("");
+}
+
+/* ---- 定位图 ---- */
+function renderMap(p, hits){
+  var wrap = $("mapWrap"), html = [], ri, i;
+  if (!p.refs.length) { wrap.innerHTML = ""; return; }
+  for (ri = 0; ri < p.refs.length; ri++) {
+    var ref = p.refs[ri], L = ref.seq.length;
+    var hs = hits.filter(function (h) { return h.refIdx === ri; });
+    var segs = hs.map(function (h) {
+      var left = (h.start1 - 1) / L * 100, w = (h.end1 - h.start1 + 1) / L * 100;
+      var cls = h.role === "F" ? "f" : (h.role === "R" ? "r" : (h.role === "P" ? "p" : ""));
+      if (!cls) cls = h.strand === "+" ? "f" : "r";
+      return '<div class="seg ' + cls + '" style="left:' + left.toFixed(4) + '%;width:' + w.toFixed(4) + '%" title="'
+        + esc(h.qName + " · " + h.start1 + "–" + h.end1 + " (" + h.strand + ") · 错配 " + h.mism) + '"></div>';
+    }).join("");
+    html.push('<div class="trk"><div class="hd">' + esc(ref.name) + " · " + fmtLen(L) + " bp · 命中 " + hs.length + " 处"
+      + (L > 200000 ? "（长参考，色块宽度按比例压缩，鼠标悬停可看坐标）" : "") + "</div>"
+      + '<div class="bar">' + segs + "</div>"
+      + '<div class="ruler"><span>1</span><span>' + fmtLen(Math.round(L / 2)) + "</span><span>" + fmtLen(L) + "</span></div></div>");
+  }
+  var legend = '<div class="hint" style="margin-bottom:8px">'
+    + '<span class="pill f" style="margin-right:8px">正向引物 F</span>'
+    + '<span class="pill p" style="margin-right:8px">探针 P</span>'
+    + '<span class="pill r" style="margin-right:8px">反向引物 R</span>'
+    + '未标注角色的命中按链向着色（绿 = 正链，橙 = 反链）</div>';
+  wrap.innerHTML = legend + html.join("");
+}
+
+/* ---- 命中明细 ---- */
+function renderHits(hits){
+  var wrap = $("hitWrap");
+  if (!hits.length) { wrap.innerHTML = '<div class="empty">没有命中：可放宽「允许错配数」，或检查参考序列是否是同一条链。</div>'; return; }
+  var maxShow = 2000;
+  var rows = hits.slice(0, maxShow), html = [], i;
+  html.push('<div class="scrollbox"><table class="mini"><thead><tr>'
+    + '<th style="width:36px">#</th><th>序列</th><th style="width:54px">角色</th>'
+    + '<th style="width:56px">长度</th><th>参考</th><th style="width:150px">位置（1-based）</th>'
+    + '<th style="width:42px">链</th><th style="width:52px">错配</th><th style="width:62px">匹配率</th>'
+    + '<th style="width:52px">GC%</th><th style="width:64px">Tm</th><th style="width:40px">展开</th>'
+    + "</tr></thead><tbody>");
+  for (i = 0; i < rows.length; i++) {
+    var h = rows[i];
+    var rate = (h.qLen - h.mism) / h.qLen * 100;
+    var roleCls = h.role === "F" ? "f" : (h.role === "R" ? "r" : (h.role === "P" ? "p" : "mut"));
+    var roleTxt = h.role || "—";
+    html.push('<tr class="hitrow" data-i="' + i + '">'
+      + "<td class=\"num\">" + (i + 1) + "</td>"
+      + '<td title="' + esc(h.qSeq) + '">' + esc(h.qName) + "</td>"
+      + '<td><span class="pill ' + roleCls + '">' + roleTxt + "</span></td>"
+      + '<td class="num">' + h.qLen + "</td>"
+      + "<td>" + esc(h.refName) + "</td>"
+      + '<td class="num">' + fmtLen(h.start1) + " – " + fmtLen(h.end1) + "</td>"
+      + '<td class="num">' + (h.strand === "+" ? "＋" : "－") + "</td>"
+      + '<td class="num"' + (h.mism ? ' style="color:#c0392b;font-weight:700"' : "") + ">" + h.mism + "</td>"
+      + '<td class="num">' + fmtNum(rate) + "%</td>"
+      + '<td class="num">' + fmtNum(h.gc) + "</td>"
+      + '<td class="num">' + fmtNum(h.tm) + "</td>"
+      + '<td class="num">▸</td></tr>');
+    html.push('<tr style="display:none" data-detail="' + i + '"><td colspan="12" style="background:#fbfcfe"></td></tr>');
+  }
+  html.push("</tbody></table></div>");
+  if (hits.length > maxShow) {
+    html.push('<div class="hint" style="margin-top:6px">仅显示前 ' + maxShow + " 条（共 " + hits.length + " 条）</div>");
+  }
+  wrap.innerHTML = html.join("");
+
+  var trs = wrap.querySelectorAll("tr.hitrow");
+  for (i = 0; i < trs.length; i++) {
+    trs[i].onclick = (function (idx) {
+      return function () {
+        var det = wrap.querySelector('tr[data-detail="' + idx + '"]');
+        var cell = det.firstElementChild;
+        if (det.style.display === "none") {
+          if (!cell.innerHTML) cell.innerHTML = detailHtml(rows[idx]);
+          det.style.display = "";
+        } else {
+          det.style.display = "none";
+        }
+      };
+    })(i);
+  }
+}
+function detailHtml(h){
+  var FLANK = 30, ref = null, i;
+  for (i = 0; i < STATE.refs.length; i++) if (STATE.refs[i].name === h.refName) ref = STATE.refs[i];
+  var ctxS = Math.max(1, h.start1 - FLANK), ctxE = Math.min(h.refLen, h.end1 + FLANK);
+  var ctx = "";
+  if (ref) {
+    var left = ref.seq.slice(ctxS - 1, h.start1 - 1);
+    var mid = ref.seq.slice(h.start1 - 1, h.end1);
+    var right = ref.seq.slice(h.end1, ctxE);
+    ctx = fmtLen(ctxS) + " … " + left + '<span class="q">' + mid + "</span>" + right + " … " + fmtLen(ctxE);
+  }
+  // 对齐三行：每 60 nt 一行
+  var lines = [], W = 60;
+  for (i = 0; i < h.qLen; i += W) {
+    var e = Math.min(h.qLen, i + W);
+    var qSeg = h.alnQ.slice(i, e), mSeg = h.alnM.slice(i, e), sSeg = h.alnS.slice(i, e);
+    var col = i + 1;
+    lines.push(pad(h.start1 + i) + " " + colorize(qSeg, mSeg) + " " + pad(h.start1 + e - 1));
+    lines.push("&nbsp;".replace(/&nbsp;/g, " ") + " ".repeat(String(h.start1).length) + " " + mSeg);
+    lines.push(pad2(h.refLen) + " " + colorize(sSeg, mSeg, true) + " " + (h.strand === "+" ? "＋参考链" : "－参考链（反向互补）"));
+    if (e < h.qLen) lines.push("");
+  }
+  var head = '<div class="aln"><div class="ttl">'
+    + esc(h.qName) + " → " + esc(h.refName) + " · " + fmtLen(h.start1) + "–" + fmtLen(h.end1)
+    + " · 链 " + h.strand + " · 错配 " + h.mism + "/" + h.qLen
+    + " · GC " + fmtNum(h.gc) + "% · Tm " + fmtNum(h.tm) + " ℃</div>"
+    + '<div class="seqbox">' + lines.join("\n") + "</div>"
+    + '<div class="hint" style="margin-top:7px">参考上下文（±30 nt，命中区高亮）：</div>'
+    + '<div class="seqbox" style="background:#1b2436">' + ctx + "</div></div>";
+  return head;
+}
+function colorize(seq, mark, isSbj){
+  var out = "";
+  for (var i = 0; i < seq.length; i++) {
+    var ch = seq.charAt(i);
+    if (mark.charAt(i) === "X") out += '<span class="x">' + esc(ch) + "</span>";
+    else out += esc(ch);
+  }
+  return out;
+}
+function pad(n){
+  var s = String(n);
+  while (s.length < 8) s = " " + s;
+  return esc(s);
+}
+function pad2(n){ return " ".repeat(Math.max(0, 8 - String(n).length)) + "…"; }
+
+/* ---- 共定位 ---- */
+function renderCombos(){
+  var wrap = $("comboWrap"), c = STATE.combos;
+  if (!c.length) {
+    wrap.innerHTML = '<div class="empty">没有可组合的 F–R 对：请确认「④ 序列角色」里已把正向引物设为 F、反向引物设为 R'
+      + "（反向引物通常命中的是反链 －）。</div>";
+    return;
+  }
+  var html = ['<div class="scrollbox"><table class="mini"><thead><tr>'
+    + '<th style="width:36px">#</th><th>参考</th><th>正向引物 F</th><th>F 位置</th>'
+    + "<th>反向引物 R</th><th>R 位置</th><th>扩增子区间</th><th>长度</th>"
+    + "<th>探针</th><th>探针位置</th><th>含探针</th></tr></thead><tbody>"], i;
+  for (i = 0; i < c.length; i++) {
+    var x = c[i];
+    var plist = x.probes.map(function (p) { return esc(p.qName); }).join("<br>") || "—";
+    var ppos = x.probes.map(function (p) { return fmtLen(p.start1) + "–" + fmtLen(p.end1); }).join("<br>") || "—";
+    html.push("<tr>"
+      + '<td class="num">' + (i + 1) + "</td>"
+      + "<td>" + esc(x.refName) + "</td>"
+      + '<td title="' + esc(x.f.qSeq) + '">' + esc(x.f.qName) + "</td>"
+      + '<td class="num">' + fmtLen(x.f.start1) + "–" + fmtLen(x.f.end1) + "（＋，错配 " + x.f.mism + "）</td>"
+      + '<td title="' + esc(x.r.qSeq) + '">' + esc(x.r.qName) + "</td>"
+      + '<td class="num">' + fmtLen(x.r.start1) + "–" + fmtLen(x.r.end1) + "（－，错配 " + x.r.mism + "）</td>"
+      + '<td class="num">' + fmtLen(x.ampStart) + " – " + fmtLen(x.ampEnd) + "</td>"
+      + '<td class="num"><b>' + fmtLen(x.ampLen) + "</b> bp</td>"
+      + "<td>" + plist + "</td>"
+      + '<td class="num">' + ppos + "</td>"
+      + "<td>" + (x.probes.length
+        ? '<span class="pill ok">是（' + x.probes.length + "）</span>"
+        : '<span class="pill warn">否</span>') + "</td>"
+      + "</tr>");
+  }
+  html.push("</tbody></table></div>");
+  html.push('<div class="hint" style="margin-top:8px">扩增子 = 正向引物 5′ 端起点 → 反向引物 3′ 端终点（均按参考序列 1-based 坐标）；'
+    + "「含探针」表示探针完全落在该扩增子区间内。上方显示的是<b>参考序列上</b>的区间，不是引物自身长度。</div>");
+  wrap.innerHTML = html.join("");
+}
+
+/* ---- 导出 ---- */
+function download(name, text){
+  var blob = new Blob(["\ufeff" + text], { type: "text/csv;charset=utf-8" });
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click();
+  setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 800);
+}
+function csvCell(v){
+  var s = String(v == null ? "" : v);
+  return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+function exportHits(){
+  if (!STATE.hits.length) return;
+  var head = ["查询名", "角色", "长度", "参考", "链", "起始", "终止", "错配", "匹配率%", "GC%", "Tm", "Query", "Sbjct"];
+  var lines = [head.join(",")];
+  STATE.hits.forEach(function (h) {
+    lines.push([csvCell(h.qName), h.role || "", h.qLen, csvCell(h.refName), h.strand,
+      h.start1, h.end1, h.mism, ((h.qLen - h.mism) / h.qLen * 100).toFixed(1),
+      fmtNum(h.gc), fmtNum(h.tm), h.alnQ, h.alnS].join(","));
+  });
+  download("locate_hits.csv", lines.join("\n"));
+}
+function exportCombos(){
+  if (!STATE.combos.length) return;
+  var head = ["参考", "正向引物", "F起始", "F终止", "反向引物", "R起始", "R终止",
+    "扩增子起始", "扩增子终止", "扩增子长度", "探针", "探针起始", "探针终止", "含探针"];
+  var lines = [head.join(",")];
+  STATE.combos.forEach(function (x) {
+    lines.push([csvCell(x.refName), csvCell(x.f.qName), x.f.start1, x.f.end1,
+      csvCell(x.r.qName), x.r.start1, x.r.end1, x.ampStart, x.ampEnd, x.ampLen,
+      csvCell(x.probes.map(function (p) { return p.qName; }).join(" | ")),
+      x.probes.length ? x.probes[0].start1 : "",
+      x.probes.length ? x.probes[0].end1 : "",
+      x.probes.length ? "是" : "否"].join(","));
+  });
+  download("locate_combos.csv", lines.join("\n"));
+}
+function copyResult(){
+  if (!STATE.hits.length) return;
+  var L = [];
+  L.push("引物探针本地定位结果");
+  L.push("参考：" + STATE.refs.map(function (r) { return r.name + "(" + r.seq.length + "bp)"; }).join("、"));
+  L.push("参数：允许错配 " + ($("mm").value || 0) + "，简并匹配 " + ($("deg").checked ? "开" : "关")
+    + "，正反链 " + ($("bothStrands").checked ? "都查" : "仅正链"));
+  L.push("");
+  L.push("命中明细：");
+  STATE.hits.forEach(function (h) {
+    L.push("  " + h.qName + " → " + h.refName + " " + h.start1 + "–" + h.end1
+      + " (" + h.strand + ") 错配 " + h.mism + "/" + h.qLen
+      + " 匹配率 " + ((h.qLen - h.mism) / h.qLen * 100).toFixed(1) + "%"
+      + " GC " + fmtNum(h.gc) + "% Tm " + fmtNum(h.tm) + "℃");
+  });
+  if (STATE.combos.length) {
+    L.push("");
+    L.push("组合共定位：");
+    STATE.combos.forEach(function (x) {
+      L.push("  " + x.refName + " 扩增子 " + x.ampStart + "–" + x.ampEnd + " (" + x.ampLen + " bp)"
+        + "  F " + x.f.qName + " @" + x.f.start1 + "-" + x.f.end1
+        + "  R " + x.r.qName + " @" + x.r.start1 + "-" + x.r.end1
+        + (x.probes.length ? "  含探针 " + x.probes.map(function (p) { return p.qName + "@" + p.start1 + "-" + p.end1; }).join(",") : "  无探针"));
+    });
+  }
+  var text = L.join("\n");
+  function fallback(){
+    var ta = document.createElement("textarea");
+    ta.value = text; ta.style.cssText = "position:fixed;left:-9999px";
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); msg("已复制 " + STATE.hits.length + " 条命中结果"); }
+    catch (e) { msg("复制失败，请手动选择", true); }
+    ta.remove();
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function () { msg("已复制 " + STATE.hits.length + " 条命中结果"); }, fallback);
+  } else fallback();
+}
+
+function clearResult(){
+  STATE.hits = []; STATE.combos = []; STATE.ran = false; STATE.matrix = ""; STATE.rawMap = {};
+  $("kpis").innerHTML = "";
+  var mb = $("msaBlock"); if (mb) mb.style.display = "none";
+  $("mapWrap").innerHTML = "";
+  $("hitWrap").innerHTML = '<div class="empty">填好参考序列与引物/探针后，点「▶ 开始定位」。</div>';
+  $("comboWrap").innerHTML = '<div class="empty">识别出「正向引物 F + 反向引物 R」后，这里给出扩增子区间长度与探针是否落在其中。</div>';
+  $("btnCsvHits").disabled = true; $("btnCsvCombo").disabled = true; $("btnCopy").disabled = true;
+  msg("");
+}
+
+/* ---- 绑定 ---- */
+function bindFile(btnId, fileId, targetId, perLine){
+  $(btnId).onclick = function () { $(fileId).click(); };
+  $(fileId).onchange = function (e) {
+    var f = e.target.files && e.target.files[0];
+    if (!f) return;
+    var fr = new FileReader();
+    fr.onload = function () {
+      var txt = String(fr.result || "");
+      if (perLine && txt.indexOf(">") < 0) {
+        var arr = txt.split(/\r?\n/).map(function (x) { return x.trim(); }).filter(Boolean);
+        txt = arr.map(function (x, i) {
+          var m = x.split(/\s+/);
+          return m.length > 1 ? (">" + m[0] + "\n" + m[1]) : (">" + "seq" + (i + 1) + "\n" + x);
+        }).join("\n");
+      }
+      $(targetId).value = txt;
+      updateStats();
+      msg("已读入 " + f.name);
+    };
+    fr.readAsText(f);
+    e.target.value = "";
+  };
+}
+
+function init(){
+  $("btnRefDemo").onclick = function () {
+    var d = demoData();
+    $("refIn").value = d.ref; $("qryIn").value = d.qry;
+    STATE.roles = {}; updateStats(); clearResult();
+    msg("已载入示例：1200 bp 参考 + 1 组引物探针（F 301–321 / P 401–421 / R 701–721）");
+    doRun();
+  };
+  $("btnQryDemo").onclick = function () {
+    $("qryIn").value = demoData().qry;
+    updateStats(); msg("已载入示例引物探针");
+  };
+  $("btnRefClear").onclick = function () { $("refIn").value = ""; updateStats(); };
+  $("btnQryClear").onclick = function () { $("qryIn").value = ""; STATE.roles = {}; updateStats(); renderRoles(); };
+  bindFile("btnRefFile", "refFile", "refIn", false);
+  bindFile("btnQryFile", "qryFile", "qryIn", true);
+  $("refIn").oninput = function () { updateStats(); };
+  $("qryIn").oninput = function () { updateStats(); renderRoles(); };
+  $("btnRun").onclick = doRun;
+  $("btnClearRst").onclick = clearResult;
+  var kd = $("keepDeg");
+  if (kd) kd.onchange = function () { if (STATE.hits.length) renderMsaView(); };
+  $("btnCsvHits").onclick = exportHits;
+  $("btnCsvCombo").onclick = exportCombos;
+  $("btnCopy").onclick = copyResult;
+  renderRoles();
+}
+
+/* 供自动化测试调用 */
+window.__locate = {
+  parseFasta: parseFasta, revcomp: revcomp, baseMatch: baseMatch,
+  classify: classify, calcTm: calcTm, gcPct: gcPct,
+  seedCandidates: seedCandidates, verifyAt: verifyAt,
+  scanAll: scanAll, locateOnStrand: locateOnStrand,
+  locateOne: locateOne, runLocate: runLocate, buildCombos: buildCombos,
+  buildAlignFasta: buildAlignFasta, alignRowName: alignRowName, buildRawMap: buildRawMap,
+  renderMsaView: renderMsaView, pushMsa: pushMsa,
+  demoData: demoData, fmtLen: fmtLen, fmtNum: fmtNum,
+  MSA_MAX_REF: MSA_MAX_REF,
+  state: STATE, doRun: doRun, init: init
+};
+
+window.__locateReady = true;
+
+if (typeof document !== "undefined" && document.addEventListener) {
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
+}
+</script>
+</body>
+</html>

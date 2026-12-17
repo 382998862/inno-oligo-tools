@@ -1,0 +1,23 @@
+<!-- MSA 引物探针设计：原单文件应用**原样内嵌**。<script> 在 innerHTML 注入时不执行，
+     iframe 的 src 由 app.js 在 mount() 时填上（带令牌）。 -->
+<div class="tool-head">
+  <nav id="nav" class="tool-tabs"></nav>
+  <div class="tool-head-right">
+    <span class="chip">内嵌应用 · 浏览器本地计算</span>
+    <a class="btn btn-o btn-sm" id="btnNewTab" target="_blank" rel="noopener">↗ 新窗口打开</a>
+  </div>
+</div>
+
+<div class="note" style="margin-bottom:10px">
+  这是完整的 <b>MSA 引物探针设计工具</b>：① 导入多重比对（FASTA，含 gap，可载入示例）
+  → ② 反应体系（Tm 与 <code>tm_calc_calibrated.py</code> 同口径）+ ③ 筛选参数
+  → <b>开始设计</b> → 保守区概览 / 比对视图引物位置 / 设计结果表（可导出 CSV）
+  → 简并展开逐条参数（F / Probe / R 同时展开，每条真实序列独立计算 Tm / GC% / ΔG37 / 发夹 / 自二聚）→ 方案详情。
+</div>
+
+<iframe id="appFrame" title="MSA 引物探针设计工具"
+        style="width:100%;height:calc(100vh - 240px);min-height:680px;border:1px solid var(--line);border-radius:9px;background:#fff"></iframe>
+
+<div class="foot" style="margin-top:10px">
+  该应用在浏览器本地完成计算，<b>不产生服务端任务</b>；如需留档请用应用自带的导出功能。
+</div>

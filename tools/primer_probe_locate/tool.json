@@ -1,0 +1,149 @@
+{
+  "id": "primer_probe_locate",
+  "name": "引物探针定位比对",
+  "short_name": "PrimerProbe定位",
+  "version": "1.3.2",
+  "icon": "🎯",
+  "description": "引物/探针定位：可一次导入设计报告的 24 列 CSV（按 F/R/P 自动展开，最多 90 条）；按单个/多个 NCBI TaxID 定位时，常见真核宿主自动走 UCSC BLAT（秒级、精确到染色体坐标），其余物种回落 EBI 窄库比对；并做组合共定位与逐位比对。",
+  "tags": [
+    "BLAST",
+    "引物定位",
+    "探针定位",
+    "in-silico PCR",
+    "EBI",
+    "UCSC",
+    "BLAT"
+  ],
+  "config_mode": "custom",
+  "entry": "workspace.html",
+  "script": "app.js",
+  "home": "config",
+  "nav": [],
+  "capabilities": [
+    "stop",
+    "report",
+    "report_csv"
+  ],
+  "param_schema": [
+    {
+      "key": "seq_text",
+      "type": "textarea",
+      "label": "序列",
+      "required": true
+    },
+    {
+      "key": "mode",
+      "type": "select",
+      "label": "定位方式",
+      "default": "blast",
+      "options": [
+        "blast",
+        "taxid",
+        "acc"
+      ]
+    },
+    {
+      "key": "taxid",
+      "type": "text",
+      "label": "NCBI TaxID（TaxID 模式）"
+    },
+    {
+      "key": "acc_text",
+      "type": "textarea",
+      "label": "参考序列 Accession（每行一个，可留空）"
+    },
+    {
+      "key": "seq_type",
+      "type": "select",
+      "label": "取序列方式",
+      "default": "genome",
+      "options": [
+        "genome",
+        "gene"
+      ]
+    },
+    {
+      "key": "gene",
+      "type": "text",
+      "label": "基因名/标题关键词（特定基因模式）"
+    },
+    {
+      "key": "chrom",
+      "type": "text",
+      "label": "染色体 / contig（可选，留空=整个基因组）"
+    },
+    {
+      "key": "max_seq",
+      "type": "number",
+      "label": "最大参考序列数",
+      "default": 20
+    },
+    {
+      "key": "max_mb",
+      "type": "number",
+      "label": "最大总长（Mb）",
+      "default": 20
+    },
+    {
+      "key": "primer_mm",
+      "type": "number",
+      "label": "定位允许错配",
+      "default": 2
+    },
+    {
+      "key": "database",
+      "type": "select",
+      "label": "数据库",
+      "default": "em_all"
+    },
+    {
+      "key": "program",
+      "type": "select",
+      "label": "比对模式",
+      "default": "megablast",
+      "options": [
+        "megablast",
+        "blastn"
+      ]
+    },
+    {
+      "key": "wordsize",
+      "type": "select",
+      "label": "搜索模式",
+      "default": 6,
+      "options": [
+        6,
+        11
+      ]
+    },
+    {
+      "key": "exp",
+      "type": "text",
+      "label": "E值阈值",
+      "default": "10"
+    },
+    {
+      "key": "n_hits",
+      "type": "number",
+      "label": "最大命中数",
+      "default": 50
+    },
+    {
+      "key": "email",
+      "type": "text",
+      "label": "邮箱"
+    },
+    {
+      "key": "api_key",
+      "type": "text",
+      "label": "NCBI API key"
+    },
+    {
+      "key": "context",
+      "type": "bool",
+      "label": "获取上下文序列",
+      "default": true
+    }
+  ],
+  "description_long": "输入引物/探针序列，用 EBI BLAST 定位其在参考基因组上的位置、链向、错配与覆盖，并做组合共定位（in-silico PCR）分析；多条序列一次性并行提交并排队（总时长≈最慢的一条）。另支持两种**本地定位**模式，取回序列后按 IUPAC 正/反链精确定位（允许错配 0–3），并给出与「引物探针通用性检查」同款的逐位比对与组合共定位明细：① **TaxID 模式**：输入 NCBI TaxID，「完整基因组」优先从 NCBI Assembly 库取 Complete Genome 真实基因组，Assembly 没有时回退核酸库 complete genome / complete sequence；「特定基因」按基因名/标题关键词取该基因序列；**染色体 / contig** 可填 chr1、chromosome 1、NC_001133.9、NODE_12 等（逗号分隔多个），只把命中的那条带进比对，留空 = 整个基因组；直接填 accession 时单条直取。属按属内物种轮转取样、种取种内多条株/分离株。② **指定 Accession 模式**：直接填 NCBI 核酸库 accession（如 NC_000913.3、JQ268284.1，版本号可省略，最多 20 个），下载后立即做本地定位与组合分析，不需要 TaxID。支持历史任务与 CSV 导出。 **v1.3.0 增强**：① 输入支持直接上传设计工具导出的 24 列 CSV，按 F_引物 / R_引物 / P_探针 自动展开成多条序列（一次最多 90 条 ≈ 30 套）；② TaxID 支持**逗号分隔的多个 taxid**（最多 8 个），预算按个数均分、结果逐条标注所属物种；③ 真核大基因组（如人 928 MB、猪 796 MB 压缩包）超出下载预算时**自动改为在线比对**，并用这些 TaxID 限定 EBI 搜索范围，不再硬下载整包。 **v1.3.1 提速**：① 常见真核宿主（人/鼠/猪/牛/犬/猫/鸡/兔/猴/马/羊/斑马鱼）直接走 **UCSC BLAT**，20–30 nt 引物约 1–3 秒出精确坐标（hg38 实测 3 条×2 物种 3 秒），不再下载基因组、也不排 EBI 队列；② 不在 UCSC 覆盖范围的物种回落 EBI，并按 lineage 自动选窄库（人 em_hum、哺乳 em_mam、植物 em_pln、真菌 em_fun、细菌 em_pro、病毒 em_vrl），比 em_all 快 5–10 倍；③ BLAT 与 EBI 的结果结构统一，组合共定位、逐位比对、报告与 CSV 导出完全一致。 **v1.3.2**：BLAT 通道加入 **IUPAC 简并碱基自动展开**——R/Y/S/W/K/M/B/D/H/V/N 会展开成具体序列分别比对后合并命中（单条上限 64 种，约 3 个 N；超限截断并在任务日志提示），简并引物不会再出现「查不到」。 **v1.3.2**：BLAT 通道加入 **IUPAC 简并碱基自动展开**——R/Y/S/W/K/M/B/D/H/V/N 会展开成具体序列分别比对后合并命中（单条上限 64 种，约 3 个 N；超限截断并在任务日志提示），简并引物不会再出现「查不到」。"
+}

@@ -1,0 +1,24 @@
+<!-- 引物探针通用性检查：单文件应用**原样内嵌**。<script> 在 innerHTML 注入时不执行，
+     iframe 的 src 由 app.js 在 mount() 时填上（带令牌）。 -->
+<div class="tool-head">
+  <nav id="nav" class="tool-tabs"></nav>
+  <div class="tool-head-right">
+    <span class="chip">内嵌应用 · 浏览器本地计算</span>
+    <a class="btn btn-o btn-sm" id="btnNewTab" target="_blank" rel="noopener">↗ 新窗口打开</a>
+  </div>
+</div>
+
+<div class="note" style="margin-bottom:10px">
+  输入 <b>多条参考序列</b>（不同毒株 / 变异株 / 分离株；可上传 FASTA、粘贴，或<b>按 accession 从 NCBI 取回</b>）
+  + <b>一组引物探针</b> → 本地逐条比对，直接给出 <b>「参考 × 引物」命中矩阵</b>、每个引物的 <b>覆盖率</b>
+  与 <b>未命中清单</b>；未命中的组合还会给出 <b>最近位点错配数</b>（差几个碱基就能用），
+  用来判断这套引物探针在不同序列之间的 <b>通用性</b>。取序列时联网，比对不排队、不产生服务端任务。
+</div>
+
+<iframe id="appFrame" title="引物探针通用性检查"
+        style="width:100%;height:calc(100vh - 240px);min-height:680px;border:1px solid var(--line);border-radius:9px;background:#fff"></iframe>
+
+<div class="foot" style="margin-top:10px">
+  除「按 accession 取序列」需要联网检索 NCBI 外，比对在浏览器本地完成，<b>不产生服务端任务</b>；
+  取回的序列会缓存在服务端（同一 accession 第二次不再请求 NCBI）。如需留档请用应用自带的 CSV 导出。
+</div>

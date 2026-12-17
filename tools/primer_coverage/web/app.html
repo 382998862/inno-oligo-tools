@@ -1,0 +1,2554 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>引物探针通用性检查 · 覆盖矩阵 / 覆盖率 / 未命中清单</title>
+<style>
+:root{
+  --pri:#2e75b6; --pri2:#1b4965; --pri3:#0d1b2a;
+  --ink:#0f172a; --mut:#64748b; --line:#e2e8f0; --bg:#f5f7fa;
+  --ok:#1b7f4f; --warn:#b8860b; --bad:#c0392b;
+  --mono:"JetBrains Mono",Consolas,"Courier New",monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  background:var(--bg); color:var(--ink); font-size:14px; line-height:1.6;
+}
+header{background:linear-gradient(135deg,var(--pri3),var(--pri2) 55%,var(--pri));color:#fff;padding:16px 22px 14px}
+header h1{margin:0;font-size:19px;letter-spacing:.3px}
+header .sub{margin-top:5px;font-size:12.5px;opacity:.92}
+.wrap{max-width:100%;margin:0 auto;padding:16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;margin-bottom:14px;overflow:hidden}
+.card>h2{margin:0;padding:10px 16px;font-size:14px;border-bottom:1px solid var(--line);background:#fbfcfe;color:var(--pri2);
+  display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.card>div.body{padding:14px 16px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid2 .card{margin-bottom:14px}
+@media(max-width:1000px){.grid2{grid-template-columns:1fr}}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{border:1px solid var(--pri);background:var(--pri);color:#fff;padding:6px 14px;border-radius:6px;cursor:pointer;font-size:13px;font-family:inherit;transition:.15s}
+.btn:hover{filter:brightness(1.08)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.ghost{background:#fff;color:var(--pri2);border-color:var(--line)}
+.btn.ghost:hover{border-color:var(--pri);background:#f4f8fc}
+.btn.sm{padding:4px 10px;font-size:12px}
+select,input[type=number],input[type=text]{padding:5px 8px;border:1px solid var(--line);border-radius:6px;font-size:13px;font-family:inherit;background:#fff;color:var(--ink)}
+input[type=number]{width:84px}
+label.f{display:inline-flex;flex-direction:column;gap:2px;font-size:11.5px;color:var(--mut)}
+label.cb{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;cursor:pointer}
+textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:9px 11px;font-family:var(--mono);font-size:12px;line-height:1.55;resize:vertical;background:#fff;color:var(--ink)}
+.tag{display:inline-block;padding:2px 9px;border-radius:10px;font-size:11.5px;background:#f1f5f9;color:var(--mut);white-space:nowrap}
+.tag.ok{background:#e8f5ee;color:var(--ok)}
+.tag.bad{background:#fdeceb;color:var(--bad)}
+.hint{font-size:12px;color:var(--mut);line-height:1.75}
+.hint b{color:var(--ink)}
+code{background:#f1f5f9;padding:1px 5px;border-radius:4px;font-family:var(--mono);font-size:11.5px}
+.kpi{display:grid;grid-template-columns:repeat(5,1fr);gap:9px;margin-bottom:12px}
+@media(max-width:900px){.kpi{grid-template-columns:repeat(2,1fr)}}
+.kpi .k{background:#f8fafc;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.kpi .k .t{font-size:11px;color:var(--mut)}
+.kpi .k .v{font-size:20px;font-weight:700;font-family:var(--mono);line-height:1.3;word-break:break-all}
+.kpi .k .u{font-size:11px;color:var(--mut);font-weight:400}
+/* 多组结果：每组纵向成块 —— 先看完组 1 的全部结论，再看组 2，不混排 */
+.blkTitle{display:flex;align-items:center;gap:8px;margin:16px 0 8px;font-size:12.5px;font-weight:700;color:#1e293b}
+.blkTitle:first-child{margin-top:0}
+.blkTitle::before{content:"";width:3px;height:13px;border-radius:2px;background:var(--pri2);flex:none}
+.blkTitle .sub{font-weight:400;color:var(--mut);font-size:11.5px}
+.kpi.multi{display:block}
+.kpi.multi>.kgroup{margin-bottom:14px}
+.kpi .kgroup{margin-bottom:12px}
+.kpi .kgroup:last-child{margin-bottom:0}
+.kpi .kgrouphd{display:flex;align-items:center;gap:8px;margin:0 0 7px;font-size:12.5px;font-weight:700;color:#1e293b}
+.kpi .kgrouphd .sub{font-weight:400;color:var(--mut);font-size:11.5px}
+.kpi .kgroup .kpi{margin-bottom:0}
+.covWrap{min-width:0}
+.covWrap table.cov + .blkTitle{margin-top:18px}
+table.mini{width:100%;border-collapse:collapse;font-size:12px}
+table.mini th,table.mini td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+table.mini th{background:#f8fafc;color:var(--mut);font-weight:600;white-space:nowrap}
+table.mini tbody tr:hover{background:#f4f8fc}
+.num{font-family:var(--mono);text-align:right;white-space:nowrap}
+.pill{display:inline-block;padding:1px 8px;border-radius:9px;font-size:10.5px;font-weight:700;white-space:nowrap}
+.pill.f{background:#e8f5ee;color:#1b7f4f}
+.pill.r{background:#fdf1e3;color:#b8720b}
+.pill.p{background:#f0e9fb;color:#6a3fc0}
+.pill.mut{background:#f1f5f9;color:var(--mut)}
+.pill.ok{background:#e8f5ee;color:var(--ok)}
+.pill.warn{background:#fdf5e3;color:var(--warn)}
+.pill.bad{background:#fdeceb;color:var(--bad)}
+.scrollbox{max-height:520px;overflow:auto;border:1px solid var(--line);border-radius:8px}
+.seqbox{font-family:var(--mono);font-size:11.5px;background:#0f172a;color:#e2e8f0;border-radius:7px;padding:9px 11px;line-height:1.7;white-space:pre;overflow:auto}
+.seqbox .q{color:#ffd479}
+.seqbox .m{color:#7fb2e5}
+.seqbox .x{color:#ff8b7a}
+.seqbox .unk{color:#7f8ea3}
+.seqbox .nv{color:#e0b341}
+.empty{padding:20px 0;text-align:center;color:var(--mut);font-size:13px}
+.foot{font-size:11.5px;color:var(--mut)}
+.prog{height:6px;background:#eef2f7;border-radius:4px;overflow:hidden;margin-top:8px}
+.prog i{display:block;height:100%;background:var(--pri);width:0;transition:width .15s}
+/* ---- 覆盖矩阵 ---- */
+table.cov{border-collapse:separate;border-spacing:0;font-size:12px;width:auto;min-width:100%}
+table.cov th,table.cov td{border-bottom:1px solid var(--line);border-right:1px solid var(--line);padding:0;text-align:center}
+table.cov thead th{background:#f8fafc;padding:6px 8px;position:sticky;top:0;z-index:3;font-weight:600;color:var(--mut);white-space:nowrap}
+table.cov thead th.nmhead{left:0;z-index:4;text-align:left}
+table.cov tbody th{background:#fff;position:sticky;left:0;z-index:2;text-align:left;padding:6px 10px;font-weight:500;
+  border-right:1px solid var(--line);max-width:340px}
+table.cov tbody th .rn{font-family:var(--mono);font-size:11.5px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:320px}
+table.cov tbody th .rl{font-size:10.5px;color:var(--mut);font-family:var(--mono)}
+table.cov td.c{padding:5px 6px;width:62px;min-width:54px}
+table.cov td.c span{display:inline-block;min-width:34px;padding:2px 5px;border-radius:5px;font-family:var(--mono);font-size:11.5px;font-weight:700;cursor:pointer}
+td.c .m0{background:#e3f5e9;color:#12693f}
+td.c .m1{background:#fdf3d7;color:#9a6a06}
+td.c .mx{background:#fde8e4;color:#b03a26}
+td.c .near{background:#f1f5f9;color:#7b8ba0;border:1px dashed #cbd5e1;font-weight:500}
+td.c .none{background:#fafbfc;color:#cbd5e1;font-weight:400}
+td.c.cellsel span{outline:2px solid var(--pri);outline-offset:1px}
+.legendrow{display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;color:var(--mut);margin:8px 0 2px;align-items:center}
+.legendrow i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:4px}
+.bar{position:relative;height:14px;background:#eef2f7;border-radius:7px;overflow:hidden;min-width:80px}
+.bar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#3f8fd0,#1b7f4f)}
+.bar b{position:absolute;right:5px;top:0;font-size:10px;line-height:14px;color:#334155;font-weight:600}
+.unhits{font-family:var(--mono);font-size:11px;color:var(--bad);white-space:normal;word-break:break-all}
+/* ---- 命中结果：按参考序列的折叠条目 ---- */
+.moreStats{margin-bottom:14px;border:1px solid var(--line);border-radius:10px;background:#fff;overflow:hidden}
+.moreStats>summary{cursor:pointer;list-style:none;padding:11px 16px;font-size:13px;color:var(--pri2);background:#fbfcfe;
+  font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.moreStats>summary::-webkit-details-marker{display:none}
+.moreStats>summary .chev2{font-size:11.5px;color:var(--mut);font-weight:400}
+.moreStats[open]>summary{border-bottom:1px solid var(--line)}
+.moreStats .moreBody{padding:14px}
+.acc{border:1px solid var(--line);border-radius:9px;margin-bottom:8px;overflow:hidden;background:#fff}
+.acc.open{border-color:#bcd4ea}
+.acchd{display:flex;align-items:center;gap:10px;padding:9px 12px;cursor:pointer;user-select:none}
+.acchd:hover{background:#f4f8fc}
+.acchd .idx{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:5px;
+  background:var(--pri);color:#fff;font-size:11px;font-weight:700;font-family:var(--mono);flex:0 0 auto}
+.acchd .nm{font-family:var(--mono);font-size:12.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:340px}
+.acchd .badges{display:flex;gap:5px;margin-left:auto;flex-wrap:nowrap}
+.acchd .chev{color:var(--mut);font-size:12px;flex:0 0 auto}
+.rb{display:inline-flex;align-items:center;justify-content:center;min-width:46px;padding:2px 8px;border-radius:6px;
+  font-family:var(--mono);font-size:11.5px;font-weight:700;white-space:nowrap}
+.rb.f{box-shadow:inset 3px 0 0 #1b7f4f}
+.rb.p{box-shadow:inset 3px 0 0 #7e57c2}
+.rb.r{box-shadow:inset 3px 0 0 #d98324}
+.rb.ok{background:#e3f5e9;color:#12693f}
+.rb.warn{background:#fdf3d7;color:#9a6a06}
+.rb.near{background:#f1f5f9;color:#7b8ba0;border:1px dashed #cbd5e1;font-weight:500}
+.rb.bad{background:#fdeceb;color:#b03a26}
+.accbd{padding:10px 12px;border-top:1px dashed var(--line);background:#fcfdff}
+.hitsec{margin-bottom:10px}
+.hitsec:last-of-type{margin-bottom:4px}
+.hithead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;font-size:12.5px}
+.hithead b{font-family:var(--mono);font-weight:600}
+.hithead .pos,.hithead .mm,.hithead .rate{font-family:var(--mono);font-size:11.5px;background:#eef3f8;border-radius:5px;padding:2px 8px;color:var(--ink)}
+.laneTitle{font-size:12px;color:var(--pri2);margin:10px 0 6px;font-weight:600}
+.lanelegend{margin-top:8px;font-size:12px;line-height:2.1}
+.lanelegend b{font-family:var(--mono)}
+.flb{display:inline-block;width:6ch;color:#8fa3bd;user-select:none}
+.acchd .grpb{font-size:11px;color:#475569;background:#eef2f7;border:1px solid #dbe3ec;border-radius:5px;padding:1px 6px;margin-left:8px}
+/* ② 引物探针：每组一个框 */
+#qryGroups .qgroup{border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px 12px;margin-bottom:10px;background:#fbfdff}
+#qryGroups .qghd{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+#qryGroups .qgname{font-weight:600;font-size:13px;color:#334155}
+#qryGroups .qgstat{font-size:12px;color:#7a8aa0}
+/* 每组三个固定格子：F / P / R（每行 = 名称 + 序列） */
+#qryGroups .qslot{display:flex;align-items:center;gap:8px;margin:7px 0}
+#qryGroups .qslot .lb{flex:none;width:86px;font-size:12px;color:#475569}
+#qryGroups .qslot input{min-width:0;font-size:12.5px;padding:6px 9px;
+  border:1px solid var(--line);border-radius:7px;background:#fff}
+#qryGroups .qslot input.nm{flex:none;width:118px;font-family:inherit}
+#qryGroups .qslot input.sq{flex:1;font-family:var(--mono)}
+#qryGroups .qslot input:focus{outline:none;border-color:#8fb6dd;box-shadow:0 0 0 3px rgba(143,182,221,.18)}
+#qryGroups .qslot input.bad{border-color:#e08f7a;background:#fff7f5}
+#qryGroups .qslot .ln{flex:none;width:54px;text-align:right;font-size:11.5px;color:#94a3b8;font-family:var(--mono)}
+/* 「＋ 添加一组」放在组框下方，做成整行虚线按钮，一眼看得出还能加 */
+.addgroup{display:block;width:100%;margin:2px 0 0;padding:10px 12px;border:1px dashed #b8c6d8;background:#f8fbff;
+  color:#2f7fc1;border-radius:10px;font-size:13px;cursor:pointer;transition:background .15s,border-color .15s}
+/* 组多时（批量导入常见）组框区域自己滚动，避免「开始检查」被推到几屏之外 */
+#qryGroups.many{max-height:600px;overflow-y:auto;padding-right:6px}
+#qryGroups.many::-webkit-scrollbar{width:8px}
+#qryGroups.many::-webkit-scrollbar-thumb{background:#cfdbe8;border-radius:4px}
+/* 批量粘贴：从 Excel 整张表导入多组（组 / F序列 / R序列 / P序列） */
+.bulk{margin-bottom:10px}
+.bulkbox{margin-top:8px;padding:10px 12px;border:1px solid #dbe6f3;border-radius:10px;background:#f8fbff}
+.bulkbox textarea{width:100%;box-sizing:border-box;min-height:146px;resize:vertical;padding:8px 10px;
+  border:1px solid var(--line);border-radius:8px;font-family:var(--mono);font-size:12px;line-height:1.6;
+  color:var(--ink);background:#fff}
+.bulkbox textarea:focus{outline:none;border-color:#8fb6dd;box-shadow:0 0 0 3px rgba(143,182,221,.18)}
+.bulkfoot{display:flex;align-items:center;gap:10px;margin-top:8px}
+.bulkfoot .hint{margin:0;flex:1;font-size:11.5px}
+.addgroup:hover{background:#eef6ff;border-color:#8fb6dd;color:#1f6fb2}
+.addgroup:active{background:#e2eefc}
+/* ⑤ 命中结果：多组时一组一张卡片 */
+.grpbox{border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;margin:10px 0;background:#fcfdff}
+.grpboxhd{display:flex;align-items:center;gap:8px;font-size:12.5px;color:#475569;margin-bottom:8px;flex-wrap:wrap}
+.grpboxhd .gname{font-weight:600;color:#1e293b;font-size:13px}
+.prodline{margin-top:8px;font-size:12px;color:var(--ink);background:#f8fafc;border:1px solid var(--line);border-radius:6px;padding:6px 10px;line-height:1.8}
+.prodline b{color:var(--pri2);font-family:var(--mono)}
+
+/* 按 accession 取参考序列 */
+.acc{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}
+.acc .acclab{font-size:12.5px;color:var(--mut);white-space:nowrap}
+.acc input{flex:1;min-width:240px;padding:7px 9px;border:1px solid var(--line);border-radius:6px;
+  font:12.5px var(--mono);text-transform:uppercase;background:#fff}
+.acc input:focus{outline:none;border-color:#99b7e0;box-shadow:0 0 0 3px rgba(46,117,182,.10)}
+.acc .hint{font-size:12px}
+.acc .hint.bad{color:var(--bad)}
+.acc .hint.ok{color:var(--ok)}
+</style>
+</head>
+<body>
+<header>
+  <h1>🧬 引物探针通用性检查</h1>
+  <div class="sub">
+    多条参考序列 × 一组引物探针 → 覆盖矩阵 / 每个引物的覆盖率 / 未命中清单与「最近位点错配数」。
+    参考序列可上传 FASTA、直接粘贴，或按 <b>accession 从 NCBI 取回</b>；比对在浏览器本地完成。
+  </div>
+</header>
+
+<div class="wrap">
+
+  <div class="grid2">
+    <div class="card">
+      <h2>
+        <span>① 参考序列（多条）</span>
+        <span class="row">
+          <span class="tag" id="refStat">尚未载入</span>
+          <button class="btn ghost sm" id="btnRefFile">📄 上传 fa</button>
+          <input type="file" id="refFile" accept=".fa,.fasta,.fna,.fas,.ffn,.txt" style="display:none">
+          <button class="btn ghost sm" id="btnRefDemo">示例参考</button>
+          <button class="btn ghost sm" id="btnRefClear">清空</button>
+        </span>
+      </h2>
+      <div class="body">
+        <textarea id="refIn" rows="9" placeholder=">Strain-A&#10;ATGCGTACGT...&#10;>Strain-B&#10;ATGCGTACGT...（每行一条也可，不带 > 则自动命名 seq1、seq2…）"></textarea>
+        <div class="acc">
+          <span class="acclab">🔗 按 accession 取</span>
+          <input id="accIn" type="text" spellcheck="false" autocomplete="off"
+                 placeholder="NC_045512.2, MN908947.3, MW422255.1 …（逗号/空格/换行分隔，最多 50 条）">
+          <button class="btn ghost sm" id="btnAccFetch">从 NCBI 取回</button>
+          <span class="hint" id="accStat"></span>
+        </div>
+        <div class="hint" style="margin-top:6px">
+          一行一条 <b>不用写 <code>&gt;</code></b> 也行（自动命名 <code>seq1</code>…）；
+          序列里的空白/数字会被忽略。手上有 GenBank 号时，也可以直接填 <b>accession</b> 从 NCBI 取回
+          （按 20 条/批取，第二次相同序列走本地缓存；取回后仍是<b>本地比对</b>）。
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>
+        <span>② 引物探针（每组一个框）</span>
+        <span class="row">
+          <span class="tag" id="qryStat">尚未载入</span>
+          <button class="btn ghost sm" id="btnQryDemo">示例引物</button>
+          <button class="btn ghost sm" id="btnQryClear">清空</button>
+        </span>
+      </h2>
+      <div class="body">
+        <div class="bulk">
+          <button class="btn ghost sm" id="btnBulk">📋 批量粘贴表格（一次导入多组）</button>
+          <div class="bulkbox" id="bulkBox" hidden>
+            <textarea id="bulkIn" spellcheck="false"
+              placeholder="从 Excel / WPS 直接复制粘贴，含表头也没关系：&#10;组&#9;F序列&#9;R序列&#9;P序列&#10;组1&#9;CTGCCTTGAATACTCCAGCATG&#9;CGATCCCCTAACTTTCGTTCTTG&#9;&#10;组2&#9;GCAACTGCCTTGAATACTCCAG&#9;CGATCCCCTAACTTTCGTTCTTG&#9;"></textarea>
+            <div class="bulkfoot">
+              <span class="hint" id="bulkHint">每行一组；表头自动跳过；<b>P 列空着就留空</b>（不设探针也能判 F–R 扩增子）。</span>
+              <button class="btn btn-p sm" id="btnBulkRun">导入</button>
+            </div>
+          </div>
+        </div>
+        <div id="qryGroups"></div>
+        <button class="addgroup" id="btnAddGroup">＋ 添加一组引物探针</button>
+        <div class="hint" style="margin-top:8px">
+          <b>一个框 = 一组引物探针</b>：每组固定三个格子 —— <b>F 上游 / P 探针 / R 下游</b>，<b>位置就是角色</b>；
+          每格左边填<b>名称</b>（可留空，默认 F1 / P1 / R1）、右边填<b>序列</b>，探针不需要时留空即可。
+          多套设计可用上面的<b>「批量粘贴表格」</b>一次性导入（组 / F序列 / R序列 / P序列，P 列可空），
+          也可以点下面的「＋ 添加一组」逐组手动添加；「📄 上传 fa」按名称自动填进对应格子（识别不出再按 F → P → R 补位）。
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span>③ 比对参数</span></h2>
+    <div class="body">
+      <div class="row">
+        <label class="f">允许错配数<input type="number" id="mm" value="1" min="0" max="8"></label>
+        <label class="f">每条参考最多命中<input type="number" id="maxHits" value="50" min="1" max="500"></label>
+        <label class="cb" style="margin-top:16px"><input type="checkbox" id="useDeg" checked> IUPAC 简并码按集合匹配（不计错配）</label>
+        <label class="cb" style="margin-top:16px"><input type="checkbox" id="bothStrands" checked> 同时搜索正链与反链</label>
+        <label class="cb" style="margin-top:16px"><input type="checkbox" id="nearOn" checked> 未命中时计算「最近位点」错配数</label>
+        <label class="f" style="margin-left:auto">Na⁺ / Mg²⁺ / dNTP / 引物浓度
+          <span class="row" style="gap:6px">
+            <input type="number" id="na" value="50" step="1" title="Na⁺ mM"><input type="number" id="mg" value="1.5" step="0.1" title="Mg²⁺ mM"><input type="number" id="dntp" value="0.25" step="0.05" title="dNTP mM"><input type="number" id="conc" value="50" step="5" title="引物 nM">
+          </span>
+        </label>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn" id="btnRun">▶ 开始检查通用性</button>
+        <button class="btn ghost" id="btnClearRst">清空结果</button>
+        <span class="tag" id="runStat"></span>
+      </div>
+      <div class="prog" id="progWrap" style="display:none"><i id="progBar"></i></div>
+      <div class="hint" id="msgBox" style="margin-top:8px"></div>
+    </div>
+  </div>
+
+  <div id="resWrap" style="display:none">
+
+    <div class="row" style="justify-content:flex-end;margin-bottom:10px">
+      <button class="btn" id="btnReport">⬇ 下载报告（HTML）</button>
+    </div>
+
+    <div class="card">
+      <h2><span>④ 结果概览</span><span class="tag" id="resScale"></span></h2>
+      <div class="body">
+        <div id="kpis"></div>
+        <div class="hint" id="resNote"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>
+        <span>⑤ 命中结果（按参考序列 · 点条目展开比对详情）</span>
+        <span class="row">
+          <button class="btn ghost sm" id="btnExpandAll">⊞ 全部展开</button>
+          <button class="btn ghost sm" id="btnCollapseAll">⊟ 全部折叠</button>
+          <label class="cb"><input type="checkbox" id="bySeqOnlySus"> 只看有未命中的</label>
+          <button class="btn ghost sm" id="btnCsvBySeq">⬇ CSV</button>
+          <button class="btn ghost sm" id="btnReport2">⬇ 下载报告</button>
+        </span>
+      </h2>
+      <div class="body">
+        <div class="hint" style="margin-bottom:9px">
+          每条参考序列一条：<b>F / P / R 是否命中</b>一眼可见（✓ 完全匹配 · 数字＝有错配 ·
+          <span style="background:#f1f5f9;border:1px dashed #cbd5e1;border-radius:4px;padding:0 4px">(n)</span>＝未命中但最近位点差 n 个碱基）。
+          <b>点条目展开</b>命中的比对位置与逐位对齐。
+        </div>
+        <div id="bySeqWrap"></div>
+      </div>
+    </div>
+
+    <details class="moreStats">
+      <summary>更多统计（覆盖矩阵 · 每个引物的覆盖率 · 整组可用性 · 未命中清单）<span class="chev2">展开 / 收起</span></summary>
+      <div class="moreBody">
+
+    <div class="card">
+      <h2>
+        <span>覆盖矩阵（行 = 参考序列，列 = 引物探针）</span>
+        <span class="row">
+          <label class="cb"><input type="checkbox" id="onlyMiss" > 只显示「有未命中」的参考</label>
+          <button class="btn ghost sm" id="btnCsvMatrix">⬇ 覆盖矩阵 CSV</button>
+        </span>
+      </h2>
+      <div class="body">
+        <div class="legendrow">
+          <span><i style="background:#e3f5e9"></i>完全匹配（0 错配）</span>
+          <span><i style="background:#fdf3d7"></i>有错配但在阈值内（命中）</span>
+          <span><i style="background:#f1f5f9;border:1px dashed #cbd5e1"></i>未命中，括号内＝最近位点错配数</span>
+          <span><i style="background:#fafbfc"></i>未命中且差得较远</span>
+          <span style="margin-left:auto">点单元格看详情</span>
+        </div>
+        <div class="scrollbox covWrap" style="margin-top:8px" id="covTableWrap"></div>
+        <div id="cellDetail" style="margin-top:10px"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>
+        <span>引物探针覆盖率</span>
+        <span class="row"><button class="btn ghost sm" id="btnCsvDetail">⬇ 明细 CSV</button></span>
+      </h2>
+      <div class="body"><div id="covStats"></div></div>
+    </div>
+
+    <div class="card" id="comboCard">
+      <h2><span>每条参考的「整组可用性」（F + R 扩增子 · 探针是否落在其中）</span></h2>
+      <div class="body"><div id="comboWrap"></div></div>
+    </div>
+
+    <div class="card">
+      <h2><span>未命中清单（含最近位点错配）</span></h2>
+      <div class="body"><div id="missWrap"></div></div>
+    </div>
+
+      </div>
+    </details>
+
+  </div>
+
+  <div class="foot" style="margin-bottom:20px">
+    本工具在浏览器本地完成全部计算，不上传你的序列。
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+
+/* ================================================================== *
+ * 引物探针通用性检查
+ *   输入：多条参考序列 + 一组引物探针
+ *   输出：参考 × 引物 的命中矩阵、每个引物的覆盖率、未命中清单与最近位点错配
+ *   算法口径与「引物探针本地定位」完全一致（IUPAC 集合匹配、团队 Tm/GC 口径）
+ * ================================================================== */
+
+/* ---------------- 碱基与 IUPAC ---------------- */
+var IUPAC = {
+  A:"A", C:"C", G:"G", T:"T", U:"T",
+  R:"AG", Y:"CT", S:"GC", W:"AT", K:"GT", M:"AC",
+  B:"CGT", D:"AGT", H:"ACT", V:"ACG", N:"ACGT"
+};
+var COMP = {A:"T",C:"G",G:"C",T:"A",U:"A",R:"Y",Y:"R",S:"S",W:"W",K:"M",M:"K",B:"V",V:"B",D:"H",H:"D",N:"N"};
+
+var $ = function(id){ return document.getElementById(id); };
+
+function normSeq(s){ return String(s || "").toUpperCase().replace(/[^A-Z]/g, ""); }
+function isACGT(s){ return !!s && /^[ACGT]+$/.test(s); }
+function revcomp(s){
+  var o = "";
+  for (var i = s.length - 1; i >= 0; i--) o += (COMP[s.charAt(i)] || "N");
+  return o;
+}
+/* 碱基匹配。
+   注意「参考侧的 N」：N 在参考序列里表示【未知碱基】（测序没覆盖 / 端粒 N 区 / 组装 gap），
+   它不是通配符 —— 若按集合匹配处理，任何引物都会在 N 区「零错配完美命中」，
+   结果是假阳性命中、假扩增子（实测一条含 45 个 N 的参考会让三条引物全部 ✓）。
+   所以：参考侧 N 一律不提供匹配证据（按错配计），但也不把它画成普通错配，
+   比对图里单独用 '?' 标出。引物侧的简并码（R/Y/N…）仍按集合匹配，不受影响。 */
+function baseMatch(q, r, useDeg){
+  if (r === "N") return false;
+  if (q === r) return true;
+  if (!useDeg) return false;
+  var qs = IUPAC[q], rs = IUPAC[r];
+  if (!qs || !rs) return false;
+  for (var i = 0; i < qs.length; i++) if (rs.indexOf(qs.charAt(i)) >= 0) return true;
+  return false;
+}
+/* 参考里是否含未知碱基（N），以及个数 */
+function countN(seq){
+  var m = String(seq || "").match(/N/g);
+  return m ? m.length : 0;
+}
+
+/* ---------------- FASTA 解析 ---------------- */
+function parseFasta(text, forcePerLine){
+  var recs = [], cur = null, i, lines, t, s;
+  lines = String(text || "").split(/\r?\n/);
+  for (i = 0; i < lines.length; i++) {
+    t = lines[i].trim();
+    if (!t) continue;
+    if (t.charAt(0) === ">") {
+      cur = { name: t.slice(1).trim() || ("seq" + (recs.length + 1)), seq: "" };
+      recs.push(cur);
+    } else if (forcePerLine) {
+      s = normSeq(t);
+      if (s) recs.push({ name: "seq" + (recs.length + 1), seq: s });
+    } else {
+      s = normSeq(t);
+      if (!s) continue;
+      if (!cur) { cur = { name: "seq" + (recs.length + 1), seq: "" }; recs.push(cur); }
+      cur.seq += s;
+    }
+  }
+  var out = [];
+  for (i = 0; i < recs.length; i++) if (recs[i].seq) out.push(recs[i]);
+  return out;
+}
+
+/* ---------------- 角色识别 ---------------- */
+function classify(name){
+  var n = String(name || "").toUpperCase();
+  if (/PROBE|探针/.test(n)) return "P";
+  if (/FORWARD|正向|上游/.test(n)) return "F";
+  if (/REVERSE|反向|下游/.test(n)) return "R";
+  if (/(^|[^A-Z])F\d*([^A-Z]|$)/.test(n)) return "F";
+  if (/(^|[^A-Z])R\d*([^A-Z]|$)/.test(n)) return "R";
+  if (/(^|[^A-Z])P\d*([^A-Z]|$)/.test(n)) return "P";
+  return "";
+}
+
+/* ---------------- 热力学（与团队 tm_calc_calibrated.py 同口径） ---------------- */
+var NN_H = {AA:-7.9,AT:-7.2,AC:-8.4,AG:-7.8,TA:-7.2,TT:-7.9,TC:-8.2,TG:-8.5,CA:-8.5,CT:-7.8,CC:-8.0,CG:-10.6,GT:-8.4,GA:-8.2,GC:-9.8,GG:-8.0};
+var NN_S = {AA:-22.2,AT:-20.4,AC:-22.4,AG:-21.0,TA:-21.3,TT:-22.2,TC:-22.2,TG:-22.7,CA:-22.7,CT:-21.0,CC:-19.9,CG:-27.2,GT:-22.4,GA:-22.2,GC:-24.4,GG:-19.9};
+var IN_H = {A:2.3,T:2.3,G:0.1,C:0.1};
+var IN_S = {A:4.1,T:4.1,G:-2.8,C:-2.8};
+var RC = 1.987, SALT_R = 1.009465, SYM_S = -1.4;
+
+function gcPct(seq){
+  var n = 0, gc = 0;
+  for (var i = 0; i < seq.length; i++) {
+    var c = seq.charAt(i);
+    if (c === "G" || c === "C") { gc++; n++; }
+    else if (c === "A" || c === "T" || c === "U") n++;
+  }
+  return n ? (gc / n * 100) : NaN;
+}
+/* 简并度：IUPAC 各位点可能碱基数之积（ACGT=1，R=2，N=4 …） */
+function degCount(seq){
+  var n = 1, i, c, s;
+  for (i = 0; i < seq.length; i++) {
+    c = String(seq.charAt(i)).toUpperCase();
+    s = IUPAC[c];
+    if (s) n *= s.length;
+  }
+  return n;
+}
+function calcTm(seq, opt){
+  seq = String(seq || "").toUpperCase();
+  var n = seq.length;
+  if (n < 2 || seq.indexOf("N") >= 0) return NaN;
+  var dh = IN_H[seq.charAt(0)] + IN_H[seq.charAt(n - 1)];
+  var ds = IN_S[seq.charAt(0)] + IN_S[seq.charAt(n - 1)];
+  for (var j = 0; j < n - 1; j++) {
+    var nn = seq.substr(j, 2), h = NN_H[nn];
+    if (h === undefined) return NaN;
+    dh += h; ds += NN_S[nn];
+  }
+  if (n >= 2) {
+    var m = {A:"T",T:"A",G:"C",C:"G"}, rc = "";
+    for (var i = n - 1; i >= 0; i--) rc += (m[seq.charAt(i)] || "N");
+    if (seq === rc) ds += SYM_S;
+  }
+  var mono = opt.na + (opt.mg > 0 ? 120 * Math.sqrt(Math.max(0, Math.max(opt.mg, opt.dntp) - opt.dntp)) : 0);
+  mono = mono / 1000;
+  if (!(mono > 0)) return NaN;
+  ds = ds + SALT_R * 0.368 * (n - 1) * Math.log(mono);
+  var ct = opt.conc * 1e-9 / 4;
+  if (!(ct > 0)) return NaN;
+  var tm = (dh * 1000) / (ds + RC * Math.log(ct)) - 273.15;
+  return isFinite(tm) ? tm : NaN;
+}
+var DEFAULT_THERMO = { na: 50, mg: 1.5, dntp: 0.25, conc: 50 };
+
+/* ---------------- 定位（与「引物探针本地定位」同一套） ---------------- */
+function seedCandidates(hay, q, maxMm){
+  var L = q.length, segs = maxMm + 1, out = new Set(), used = false, skipped = 0;
+  var step = Math.max(1, Math.floor(L / segs));
+  for (var s = 0; s < segs; s++) {
+    var a = s * step;
+    var b = (s === segs - 1) ? L : (s + 1) * step;
+    var sub = q.slice(a, b);
+    if (sub.length < 4) { skipped++; continue; }
+    if (!isACGT(sub)) { skipped++; continue; }
+    used = true;
+    var p = hay.indexOf(sub);
+    while (p >= 0) {
+      var st = p - a;
+      if (st >= 0 && st + L <= hay.length) out.add(st);
+      p = hay.indexOf(sub, p + 1);
+    }
+  }
+  return { ok: used, cands: out, skipped: skipped };
+}
+
+function verifyAt(hay, q, start, useDeg, maxMm){
+  var L = q.length, mis = 0;
+  for (var j = 0; j < L; j++) {
+    if (!baseMatch(q.charAt(j), hay.charAt(start + j), useDeg)) {
+      mis++;
+      if (mis > maxMm) return -1;
+    }
+  }
+  return mis;
+}
+
+function scanAll(hay, q, opt, hits){
+  var L = q.length;
+  for (var i = 0; i + L <= hay.length; i++) {
+    var mis = verifyAt(hay, q, i, opt.deg, opt.mm);
+    if (mis >= 0) {
+      hits.push({ pos0: i, mism: mis });
+      if (hits.length >= opt.maxHits) return true;
+    }
+  }
+  return false;
+}
+
+function locateOnStrand(hay, q, opt, hits){
+  var HARD_LIMIT = 2.5e6;
+  if (hay.length <= 300000) { scanAll(hay, q, opt, hits); return "full"; }
+  if (hay.length > HARD_LIMIT) {
+    var r0 = seedCandidates(hay, q, opt.mm);
+    if (!r0.ok) return "too-large-no-seed";
+    r0.cands.forEach(function (st) {
+      var mis = verifyAt(hay, q, st, opt.deg, opt.mm);
+      if (mis >= 0) hits.push({ pos0: st, mism: mis });
+    });
+    return "seed";
+  }
+  var r = seedCandidates(hay, q, opt.mm);
+  if (r.ok && r.skipped === 0) {
+    r.cands.forEach(function (st) {
+      var mis = verifyAt(hay, q, st, opt.deg, opt.mm);
+      if (mis >= 0) hits.push({ pos0: st, mism: mis });
+    });
+    return "seed";
+  }
+  scanAll(hay, q, opt, hits);
+  return "full";
+}
+
+function locateOne(refSeq, qSeq, qName, opt){
+  var L = qSeq.length, out = [], i, h;
+  if (!L || L > refSeq.length) return out;
+
+  if (opt.both) {
+    var fwd = [];
+    locateOnStrand(refSeq, qSeq, opt, fwd);
+    for (i = 0; i < fwd.length; i++) {
+      h = fwd[i];
+      out.push(mkHit(refSeq, qSeq, qName, h.pos0, "+", h.mism, opt));
+    }
+    var rcRef = revcomp(refSeq), rev = [];
+    locateOnStrand(rcRef, qSeq, opt, rev);
+    for (i = 0; i < rev.length; i++) {
+      h = rev[i];
+      var start0 = refSeq.length - h.pos0 - L;
+      out.push(mkHit(refSeq, qSeq, qName, start0, "-", h.mism, opt));
+    }
+  } else {
+    var only = [];
+    locateOnStrand(refSeq, qSeq, opt, only);
+    for (i = 0; i < only.length; i++) out.push(mkHit(refSeq, qSeq, qName, only[i].pos0, "+", only[i].mism, opt));
+  }
+  return out;
+}
+
+function mkHit(refSeq, qSeq, qName, pos0, strand, mism, opt){
+  var L = qSeq.length;
+  var start1 = pos0 + 1, end1 = pos0 + L;
+  var sbj = (strand === "+") ? refSeq.substr(pos0, L) : revcomp(refSeq.substr(pos0, L));
+  var alnQ = "", alnM = "", alnS = "";
+  for (var k = 0; k < L; k++) {
+    var qc = qSeq.charAt(k), sc = sbj.charAt(k);
+    alnQ += qc; alnS += sc;
+    alnM += alnMark(qc, sc, opt);
+  }
+  return {
+    qName: qName, qSeq: qSeq, qLen: L,
+    start1: start1, end1: end1, strand: strand, mism: mism,
+    sbj: sbj, alnQ: alnQ, alnS: alnS, alnM: alnM,
+    gc: gcPct(qSeq), tm: calcTm(qSeq, opt.thermo)
+  };
+}
+/* 单列比对符号：| 精确匹配、: 简并匹配（引物侧简并码）、? 参考未知(N)、X 错配 */
+function alnMark(qc, sc, opt){
+  if (sc === "N") return "?";
+  if (qc === sc) return "|";
+  if (baseMatch(qc, sc, opt.deg)) return ":";
+  return "X";
+}
+
+/* ---------------- 最近位点（未命中时差几个碱基） ----------------
+   返回 {pos0, mism, strand} 或 null（cap 内找不到接近位点）。
+   参考 <= 300 kb 走全滑窗（精确）；更大则用允许 cap 错配的种子法取候选。 */
+var BIG_REF = 300000;
+
+function nearestOnStrand(hay, q, useDeg, cap){
+  var L = q.length;
+  if (hay.length < L) return null;
+
+  if (hay.length > BIG_REF) {
+    var r = seedCandidates(hay, q, cap);
+    if (!r.ok) return null;
+    var b0 = null, cands = Array.from(r.cands);
+    for (var t = 0; t < cands.length; t++) {
+      var m0 = verifyAt(hay, q, cands[t], useDeg, cap);
+      if (m0 >= 0 && (!b0 || m0 < b0.mism)) {
+        b0 = { pos0: cands[t], mism: m0 };
+        if (m0 === 0) break;
+      }
+    }
+    return b0;
+  }
+
+  var best = null, bestMis = cap + 1;
+  for (var i = 0; i + L <= hay.length; i++) {
+    var mis = 0;
+    for (var j = 0; j < L; j++) {
+      if (!baseMatch(q.charAt(j), hay.charAt(i + j), useDeg)) {
+        mis++;
+        if (mis >= bestMis) break;     /* 剪枝：已不可能优于当前最优 */
+      }
+    }
+    if (mis < bestMis) {
+      bestMis = mis; best = { pos0: i, mism: mis };
+      if (mis === 0) break;
+    }
+  }
+  return best;
+}
+
+function nearest(refSeq, qSeq, opt){
+  var cap = opt.nearCap;
+  var f = nearestOnStrand(refSeq, qSeq, opt.deg, cap);
+  var best = f ? { pos0: f.pos0, mism: f.mism, strand: "+" } : null;
+  if (opt.both && !(best && best.mism === 0)) {
+    var rc = revcomp(refSeq);
+    var r = nearestOnStrand(rc, qSeq, opt.deg, cap);
+    if (r) {
+      var pos0 = refSeq.length - r.pos0 - qSeq.length;
+      if (pos0 >= 0 && (!best || r.mism < best.mism)) {
+        best = { pos0: pos0, mism: r.mism, strand: "-" };
+      }
+    }
+  }
+  return best;
+}
+
+/* ---------------- 逐对评估 ---------------- */
+function evalPair(ref, q, opt){
+  var hits = locateOne(ref.seq, q.seq, q.name, opt);
+  hits.sort(function (a, b) {
+    if (a.mism !== b.mism) return a.mism - b.mism;
+    return a.start1 - b.start1;
+  });
+  var best = hits.length ? hits[0] : null;
+  var near = null, capped = false;
+  if (!best && opt.near) {
+    near = nearest(ref.seq, q.seq, opt);
+    capped = !near;
+  }
+  return {
+    ref: ref, q: q, hits: hits, nHits: hits.length,
+    best: best, minMism: best ? best.mism : -1,
+    near: near, nearCapped: capped
+  };
+}
+
+/* ---------------- 示例数据 ---------------- */
+function demoData(){
+  var B = "ACGT", seed = 20261014;
+  function rnd(){ seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; }
+  var base = "", i;
+  for (i = 0; i < 1500; i++) base += B.charAt(Math.floor(rnd() * 4));
+
+  var F = "GCTAGCTAGCATCGATCGTAC";                 // 正向引物，放在 301–321
+  var P = "ACGTTGCAAGCTTGCAAGCTT";                 // 探针，放在 401–421
+  var R = "TTGCATGCATGCTAGCTAGCA";                 // 反向引物，放在 701–721（反链）
+
+  base = base.slice(0, 300) + F + base.slice(321);
+  base = base.slice(0, 400) + P + base.slice(421);
+  base = base.slice(0, 700) + revcomp(R) + base.slice(721);
+
+  function mut(s, at, ch){ return s.slice(0, at) + ch + s.slice(at + 1); }
+  function alt(c){ return "ACGT".charAt(("ACGT".indexOf(c) + 1) % 4); }
+
+  var refs = [];
+  refs.push({ name: "Ref-01 完美匹配（设计基准）", seq: base });
+  refs.push({ name: "Ref-02 F 区 1 个错配", seq: mut(base, 310, alt(base.charAt(310))) });
+  refs.push({ name: "Ref-03 F 区 1 + 探针区 1", seq: mut(mut(base, 310, alt(base.charAt(310))), 410, alt(base.charAt(410))) });
+  refs.push({ name: "Ref-04 R 区 2 个错配", seq: mut(mut(base, 705, alt(base.charAt(705))), 715, alt(base.charAt(715))) });
+  refs.push({ name: "Ref-05 探针区 3 个错配",
+              seq: mut(mut(mut(base, 405, alt(base.charAt(405))), 412, alt(base.charAt(412))), 418, alt(base.charAt(418))) });
+  var seed2 = 987654321, other = "";
+  for (i = 0; i < 1500; i++) {
+    seed2 = (seed2 * 1103515245 + 12345) & 0x7fffffff;
+    other += B.charAt(Math.floor(seed2 / 0x7fffffff * 4));
+  }
+  refs.push({ name: "Ref-06 未覆盖（无关序列）", seq: other });
+
+  return {
+    refs: demoFasta(refs),
+    qrys: ">F1 正向引物\n" + F + "\n>P1 探针\n" + P + "\n>R1 反向引物\n" + R
+  };
+}
+function demoFasta(list){
+  var out = [], i;
+  for (i = 0; i < list.length; i++) out.push(">" + list[i].name + "\n" + list[i].seq);
+  return out.join("\n");
+}
+
+/* ---------------- 引物探针分组（多组时每组一个输入框） ----------------
+   组别由输入区的框决定：第 i 个框 = 组 i+1，不再靠名字里的编号猜测 ——
+   用户明确说过「限定在框里不容易出问题」。 */
+function groupLabel(key){ return "组 " + key; }
+/* 某组在这条参考上的结论（单组时与原口径完全一致） */
+function comboVerdict(combo, gq){
+  var missN = gq.filter(function (p) { return p.nHits === 0; }).length;
+  var hasP = gq.some(function (p) { return p.q.role === "P"; });
+  var hasFR = gq.some(function (p) { return p.q.role === "F" || p.q.role === "R"; });
+  if (combo && combo.probes.length) return { text: "完整可用", cls: "ok", rank: 3 };
+  if (combo) {
+    return hasP ? { text: "可扩增（探针未落内）", cls: "warn", rank: 2 }
+                : { text: "可扩增（F+R）", cls: "ok", rank: 3 };
+  }
+  if (missN > 0) return { text: "不可用", cls: "bad", rank: 0 };
+  if (hasFR) return { text: "未形成产物", cls: "warn", rank: 1 };
+  return { text: "全部命中", cls: "ok", rank: 3 };
+}
+
+/* ---------------- 工具函数 ---------------- */
+function esc(s){
+  return String(s === undefined || s === null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+function fmtLen(n){ return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+function fmtNum(x, d){ return isFinite(x) ? x.toFixed(d === undefined ? 1 : d) : "—"; }
+function pct(a, b){ return b ? (a / b * 100) : 0; }
+
+/* ---------------- 状态 ---------------- */
+var STATE = {
+  refs: [], queries: [], roles: {}, pairs: [], combos: [], groups: [],
+  opt: null, ran: false, sel: null, ms: 0, allOpen: false
+};
+
+/* ---------------- 输入解析 ---------------- */
+/* 有 > 头就按 FASTA 解析；没有则「一行一条」自动命名 seq1、seq2… */
+function parseAny(text){
+  var hasHeader = /^\s*>/m.test(String(text || ""));
+  return parseFasta(text, !hasHeader);
+}
+/* ---------------- 引物探针输入：每组固定三个格子（F / P / R） ----------------
+   位置即角色，不用再选下拉；探针可留空。 */
+var SLOT_ROLES = [["F", "F 上游引物", "引物序列 5′→3′"],
+                  ["P", "P 探针", "探针序列（不需要就留空）"],
+                  ["R", "R 下游引物", "引物序列 5′→3′"]];
+
+function groupBoxHtml(i){
+  var rows = "", k;
+  for (k = 0; k < SLOT_ROLES.length; k++) {
+    rows += '<div class="qslot"><span class="lb">' + SLOT_ROLES[k][1] + "</span>"
+      + '<input type="text" class="nm" spellcheck="false" data-role="' + SLOT_ROLES[k][0] + '"'
+      + ' placeholder="名称" title="这一条的名字（可留空，默认用 ' + SLOT_ROLES[k][0] + '+组号）">'
+      + '<input type="text" class="sq" spellcheck="false" data-role="' + SLOT_ROLES[k][0] + '"'
+      + ' placeholder="' + SLOT_ROLES[k][2] + '" title="序列 5′→3′">'
+      + '<span class="ln"></span></div>';
+  }
+  return '<div class="qgroup" data-gi="' + i + '">'
+    + '<div class="qghd">'
+    + '<span class="qgname">组 ' + (i + 1) + "</span>"
+    + '<span class="qgstat">空</span>'
+    + '<span class="row" style="margin-left:auto">'
+    + '<button class="btn ghost sm qgfile">📄 上传 fa</button>'
+    + '<input type="file" class="qginput" accept=".fa,.fasta,.fna,.fas,.ffn,.txt" style="display:none">'
+    + '<button class="btn ghost sm qgdel" title="删除这一组">✕</button>'
+    + "</span></div>"
+    + rows
+    + "</div>";
+}
+function refreshGroupIds(){
+  var boxes = $("qryGroups").querySelectorAll(".qgroup"), i;
+  for (i = 0; i < boxes.length; i++) {
+    boxes[i].setAttribute("data-gi", i);
+    boxes[i].querySelector(".qgname").textContent = "组 " + (i + 1);
+    boxes[i].querySelector(".qgdel").style.display = (boxes.length > 1) ? "" : "none";
+  }
+}
+/* ---------------- 批量粘贴：一次导入多组 ----------------
+   用户给的是「组 / F序列 / R序列 / P序列」的表格，从 Excel 复制出来是 Tab 分隔、还带一行表头。
+   这里一行拆成一组，P 列空着就留空（不设探针）。列不按位置死认：
+   优先看表头有没有「F序列 / R序列 / P序列」，没有就按"像序列的格子"依次落到 F → R → P，
+   这样 3 列、4 列、中间多一列组名、列顺序不同都能吃。 */
+var IUPAC_SEQ = /^[ACGTURYSWKMBDHVN]+$/;
+function splitBulkRow(line){
+  if (line.indexOf("\t") >= 0) return line.split("\t");
+  if (line.indexOf("，") >= 0) return line.split("，");
+  if (line.indexOf(";") >= 0) return line.split(";");
+  if (line.indexOf(",") >= 0) return line.split(",");
+  if (/\s{2,}/.test(line)) return line.split(/\s{2,}/);
+  return line.split(/\s+/);
+}
+function cleanSeqCell(v){
+  var t = String(v == null ? "" : v).toUpperCase().replace(/[\s\u00a0]/g, "");
+  if (!t || !IUPAC_SEQ.test(t)) return "";
+  return t;
+}
+function looksLikeHeader(cells){
+  return cells.some(function (c) {
+    var t = String(c || "").replace(/\s/g, "").toUpperCase();
+    return /^(F|R|P)序列$/.test(t) || /^(F|R|P)$/.test(t) || /^组(号|别|名)?$/.test(t)
+      || /^(FORWARD|REVERSE|PROBE|探针|上游|下游)$/.test(t);
+  });
+}
+function headerRoles(cells){
+  var map = { F: -1, R: -1, P: -1 };
+  for (var i = 0; i < cells.length; i++) {
+    var t = String(cells[i] || "").replace(/\s/g, "").toUpperCase();
+    if (/^(F|F序列|FORWARD|上游)/.test(t)) map.F = i;
+    else if (/^(R|R序列|REVERSE|下游)/.test(t)) map.R = i;
+    else if (/^(P|P序列|PROBE|探针)/.test(t)) map.P = i;
+  }
+  return map;
+}
+function parseBulkTable(text){
+  var lines = String(text || "").replace(/\r/g, "").split("\n");
+  var rows = [], i;
+  for (i = 0; i < lines.length; i++) {
+    if (!lines[i].trim()) continue;
+    rows.push(splitBulkRow(lines[i]).map(function (c) { return String(c || "").trim(); }));
+  }
+  if (!rows.length) return { groups: [], skipped: 0 };
+
+  var map = { F: -1, R: -1, P: -1 };
+  if (looksLikeHeader(rows[0])) { map = headerRoles(rows[0]); rows.shift(); }
+
+  var groups = [], bad = [];
+  for (var r = 0; r < rows.length; r++) {
+    var cells = rows[r], f = "", rr = "", pp = "";
+    if (map.F >= 0 || map.R >= 0) {
+      f = cleanSeqCell(cells[map.F]);
+      rr = cleanSeqCell(cells[map.R]);
+      pp = map.P >= 0 ? cleanSeqCell(cells[map.P]) : "";
+    } else {
+      var seqs = [], k, sq;
+      for (k = 0; k < cells.length; k++) {
+        sq = cleanSeqCell(cells[k]);
+        if (sq.length >= 5) seqs.push(sq);   // 过滤掉「组1」「1」这类非序列列
+      }
+      f = seqs[0] || ""; rr = seqs[1] || ""; pp = seqs[2] || "";
+    }
+    if (!f && !rr) { bad.push(r + 1); continue; }
+    groups.push({ f: f, r: rr, p: pp });
+  }
+  return { groups: groups, skipped: bad.length };
+}
+function syncGroupScroll(){
+  var wrap = $("qryGroups");
+  if (!wrap || !wrap.classList) return;
+  wrap.classList.toggle("many", wrap.querySelectorAll(".qgroup").length > 5);
+}
+function importBulkGroups(list){
+  var wrap = $("qryGroups");
+  wrap.innerHTML = "";
+  for (var i = 0; i < list.length; i++) {
+    var tmp = document.createElement("div");
+    tmp.innerHTML = groupBoxHtml(i);
+    var box = tmp.firstChild;
+    wrap.appendChild(box);
+    var pairs = [["F", list[i].f], ["P", list[i].p], ["R", list[i].r]];
+    for (var j = 0; j < pairs.length; j++) {
+      var role = pairs[j][0], seq = pairs[j][1];
+      if (!seq) continue;
+      var sq = box.querySelector('.qslot input.sq[data-role="' + role + '"]');
+      var nm = box.querySelector('.qslot input.nm[data-role="' + role + '"]');
+      if (sq) sq.value = seq;
+      if (nm) nm.value = role + (i + 1);
+    }
+  }
+  refreshGroupIds();
+  updateStats();
+  syncGroupScroll();
+  $("qryGroups").scrollTop = 0;
+}
+function runBulkImport(){
+  var list = parseBulkTable($("bulkIn").value);
+  var hint = $("bulkHint");
+  if (!list.groups.length) {
+    hint.innerHTML = '<b style="color:#b03a26">没解析到序列</b>：每行至少要有 F 或 R 一列，序列只用 ACGT（可含简并码）。';
+    return;
+  }
+  if (list.groups.length > 200) {
+    hint.innerHTML = '<b style="color:#b03a26">一次最多 200 组</b>，当前 ' + list.groups.length + " 组，请分批导入。";
+    return;
+  }
+  var nF = 0, nR = 0, nP = 0, i;
+  for (i = 0; i < list.groups.length; i++) {
+    if (list.groups[i].f) nF++;
+    if (list.groups[i].r) nR++;
+    if (list.groups[i].p) nP++;
+  }
+  importBulkGroups(list.groups);
+  $("bulkBox").hidden = true;
+  $("bulkHint").innerHTML = "每行一组；表头自动跳过；<b>P 列空着就留空</b>（不设探针也能判 F–R 扩增子）。";
+  msg("已导入 " + list.groups.length + " 组：F " + nF + " 条 · R " + nR + " 条 · P " + nP + " 条"
+      + (nP === 0 ? "（P 列空着 → 不设探针，仍按 F–R 扩增子判定）" : "")
+      + (list.skipped ? "；跳过 " + list.skipped + " 行（没读到序列）" : "") + "。直接点「开始检查」即可。");
+}
+
+/* 一个格子里的内容 → {name, seq}：支持「纯序列」/「名称 序列」/「>名称↵序列」
+   名称里可以有空格（如 "F1 正向引物"），序列取最后一段。 */
+function parseSlotValue(raw){
+  var t = String(raw == null ? "" : raw).trim();
+  if (!t) return null;
+  var name = "";
+  if (t.charAt(0) === ">") {
+    var lines = t.split(/\r?\n/);
+    name = lines[0].slice(1).trim();
+    t = lines.slice(1).join("");
+  } else {
+    var parts = t.split(/\s+/);
+    if (parts.length >= 2) { name = parts.slice(0, -1).join(" "); t = parts[parts.length - 1]; }
+  }
+  var seq = normSeq(t);
+  return seq ? { name: name, seq: seq } : null;
+}
+/* 一条序列写进格子时的文本形式 */
+function slotValueOf(rec){
+  return (rec.name ? rec.name + " " : "") + rec.seq;
+}
+/* 读所有组框 → { groups:[{key,label,queries,gi}], queries:[…带 role/grp/gi/idx] } */
+function readQueryGroups(){
+  var boxes = $("qryGroups").querySelectorAll(".qgroup");
+  var groups = [], all = [], i, k, qs, key, role, sq, nm, rec;
+  for (i = 0; i < boxes.length; i++) {
+    key = String(i + 1);
+    qs = [];
+    for (k = 0; k < SLOT_ROLES.length; k++) {
+      role = SLOT_ROLES[k][0];
+      sq = boxes[i].querySelector('.qslot input.sq[data-role="' + role + '"]');
+      nm = boxes[i].querySelector('.qslot input.nm[data-role="' + role + '"]');
+      rec = parseSlotValue(sq ? sq.value : "");
+      if (!rec) continue;
+      var nmv = nm && nm.value.trim() ? nm.value.trim() : (rec.name || "");
+      qs.push({ name: nmv || (role + key), seq: rec.seq, role: role, grp: key, gi: i });
+    }
+    groups.push({ key: key, label: groupLabel(key), queries: qs, gi: i });
+    for (k = 0; k < qs.length; k++) all.push(qs[k]);
+  }
+  for (i = 0; i < all.length; i++) all[i].idx = i;
+  return { groups: groups, queries: all };
+}
+
+function updateStats(){
+  var refs = parseAny($("refIn").value);
+  var g = readQueryGroups();
+  STATE.refs = refs;
+  STATE.queries = g.queries;
+  STATE.groups = g.groups;
+  var total = 0, i;
+  for (i = 0; i < refs.length; i++) total += refs[i].seq.length;
+  $("refStat").textContent = refs.length
+    ? (refs.length + " 条 · 共 " + fmtLen(total) + " bp" + (refs.length ? " · 均长 " + Math.round(total / refs.length) + " bp" : ""))
+    : "尚未载入";
+  var multi = g.groups.length > 1;
+  $("qryStat").textContent = g.queries.length
+    ? (g.queries.length + " 条" + (multi ? " · " + g.groups.length + " 组" : ""))
+    : "尚未载入";
+  /* 每个组框：条数 + 每格长度提示（填了但解析不出序列 → 标红提示） */
+  var boxes = $("qryGroups").querySelectorAll(".qgroup"), j, ins, rec;
+  for (i = 0; i < boxes.length && i < g.groups.length; i++) {
+    boxes[i].querySelector(".qgstat").textContent = g.groups[i].queries.length
+      ? (g.groups[i].queries.length + " 条") : "空";
+    ins = boxes[i].querySelectorAll(".qslot input.sq");
+    for (j = 0; j < ins.length; j++) {
+      rec = parseSlotValue(ins[j].value);
+      ins[j].parentNode.querySelector(".ln").textContent = rec ? (rec.seq.length + " nt") : "";
+      ins[j].classList.toggle("bad", !!ins[j].value.trim() && !rec);
+    }
+  }
+}
+/* ---------------- 按 accession 从 NCBI 取参考序列 ---------------- */
+function accMsg(txt, cls){
+  var el = $("accStat");
+  if (!el) return;
+  el.className = "hint" + (cls ? " " + cls : "");
+  el.textContent = txt || "";
+}
+/* 允许：逗号/分号/空白/换行分隔；也允许直接粘贴 gb|MN908947.3| 或一整行 FASTA 头 */
+function accIds(v){
+  var out = [], seen = {}, i, j, tok, toks, line;
+  var lines = String(v || "").split(/\r?\n/);
+  for (i = 0; i < lines.length; i++) {
+    line = lines[i].trim();
+    if (!line) continue;
+    toks = line.charAt(0) === ">" ? [line.slice(1).trim().split(/\s+/)[0]]
+                                  : line.split(/[\s,;，；]+/);
+    for (j = 0; j < toks.length; j++) {
+      tok = String(toks[j] || "").trim().toUpperCase();
+      if (!tok) continue;
+      if (tok.charAt(0) === ">") tok = tok.slice(1);
+      if (tok.split("|").length >= 3) tok = tok.split("|")[1];
+      if (!/^[A-Z]{1,8}_?\d+(\.\d+)?$/.test(tok)) continue;
+      if (seen[tok]) continue;
+      seen[tok] = 1;
+      out.push(tok);
+    }
+  }
+  return out;
+}
+function wrapSeq(s, n){
+  s = String(s || "");
+  var out = [], i;
+  for (i = 0; i < s.length; i += n) out.push(s.substr(i, n));
+  return out.join("\n");
+}
+function applyAccRecords(recs){
+  var okN = 0, dupN = 0, total = 0, miss = [], big = [], errs = [], blocks = [];
+  var have = {}, lines = $("refIn").value.split(/\r?\n/), i;
+  for (i = 0; i < lines.length; i++) {
+    if (lines[i].charAt(0) === ">") {
+      var a0 = lines[i].slice(1).trim().split(/\s+/)[0].toUpperCase();
+      if (a0) have[a0] = 1;
+    }
+  }
+  for (i = 0; i < recs.length; i++) {
+    var r = recs[i];
+    if (r.status !== "ok") {
+      if (r.status === "notfound") miss.push(r.accession);
+      else if (r.status === "toolarge") big.push(r.accession);
+      else errs.push(r.accession + "（" + (r.message || "失败") + "）");
+      continue;
+    }
+    if (have[r.accession]) { dupN++; continue; }
+    have[r.accession] = 1;
+    okN++;
+    total += (r.seq || "").length;
+    blocks.push(">" + r.accession + (r.name ? " " + r.name : "") + "\n" + wrapSeq(r.seq, 70));
+  }
+  if (blocks.length) {
+    var cur = $("refIn").value.replace(/\s+$/, "");
+    $("refIn").value = (cur ? cur + "\n" : "") + blocks.join("\n");
+    updateStats();
+  }
+  var parts = [];
+  if (okN) parts.push("已加入 " + okN + " 条（" + fmtLen(total) + " bp）");
+  if (dupN) parts.push("跳过已在列表里的 " + dupN + " 条");
+  if (miss.length) parts.push("未找到：" + miss.slice(0, 4).join(", ") + (miss.length > 4 ? " 等 " + miss.length + " 条" : ""));
+  if (big.length) parts.push("超过单条上限：" + big.slice(0, 3).join(", ") + "（请先用「基因序列下载」取靶标区段）");
+  if (errs.length) parts.push("失败：" + errs.slice(0, 2).join("；"));
+  var txt = parts.join(" · ") || "没有新增记录";
+  accMsg(txt, okN ? "ok" : "bad");
+  msg(txt);
+}
+function fetchAccSeqs(){
+  var ids = accIds($("accIn").value);
+  if (!ids.length) { accMsg("没有识别到 accession（例：NC_045512.2）", "bad"); return; }
+  if (ids.length > 50) { accMsg("一次最多 50 条，当前 " + ids.length + " 条", "bad"); return; }
+  var tid = (location.pathname.split("/")[3] || "primer_coverage");
+  var tok = new URLSearchParams(location.search).get("xauth") || "";
+  var btn = $("btnAccFetch");
+  btn.disabled = true;
+  accMsg("正在从 NCBI 取 " + ids.length + " 条…");
+  fetch("/api/tools/" + encodeURIComponent(tid) + "/q/ncbi", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Auth-Token": tok },
+    body: JSON.stringify({ ids: ids })
+  }).then(function (r) { return r.json().catch(function () { return {}; }); })
+    .then(function (d) {
+      if (!d || d.ok === false) throw new Error((d && d.error) || "取序列失败");
+      applyAccRecords(d.records || []);
+    })
+    .catch(function (e) {
+      accMsg("取序列失败：" + (e && e.message ? e.message : e), "bad");
+    })
+    .then(function () { btn.disabled = false; });
+}
+
+function bindFile(btnId, fileId, targetId){
+  $(btnId).onclick = function(){ $(fileId).click(); };
+  $(fileId).onchange = function(){
+    var f = this.files && this.files[0];
+    if (!f) return;
+    var r = new FileReader();
+    r.onload = function(){ $(targetId).value = String(r.result || ""); updateStats(); };
+    r.readAsText(f, "utf-8");
+    this.value = "";
+  };
+}
+
+/* ---------------- 参数 ---------------- */
+function readOpt(){
+  var mm = parseInt($("mm").value, 10);
+  if (!isFinite(mm) || mm < 0) mm = 0;
+  if (mm > 8) mm = 8;
+  var maxHits = parseInt($("maxHits").value, 10);
+  if (!isFinite(maxHits) || maxHits < 1) maxHits = 50;
+  var minLen = 1e9, i;
+  for (i = 0; i < STATE.queries.length; i++) minLen = Math.min(minLen, STATE.queries[i].seq.length);
+  if (!isFinite(minLen)) minLen = 20;
+  var nearCap = Math.min(6, Math.max(mm + 3, Math.floor(minLen / 3)), Math.max(1, minLen - 4));
+  return {
+    mm: mm, maxHits: maxHits,
+    deg: !!$("useDeg").checked,
+    both: !!$("bothStrands").checked,
+    near: !!$("nearOn").checked,
+    nearCap: nearCap,
+    thermo: {
+      na: parseFloat($("na").value) || 50,
+      mg: parseFloat($("mg").value) || 0,
+      dntp: parseFloat($("dntp").value) || 0,
+      conc: parseFloat($("conc").value) || 50
+    }
+  };
+}
+
+/* ---------------- 主流程（分片让出主线程，保证进度可见） ---------------- */
+function sleep0(){ return new Promise(function(r){ setTimeout(r, 0); }); }
+
+var RUNNING = false;
+  /* 积分：开始计算前扣一次，扣不动就不算（与平台 10 分/次的规则一致） */
+  /* 载入示例会顺带自动算一次，那一下不计费（用户还没点「开始」） */
+  document.addEventListener("click",function(e){
+    var t=e.target&&e.target.closest?e.target.closest("button,label"):null;
+    if(!t) return;
+    var s=(t.id||"")+" "+(t.textContent||"");
+    if(/示例|demo|example/i.test(s)){
+      window.__innoDemo=1;                      /* 只在这次点击的同步调用里有效 */
+      setTimeout(function(){ window.__innoDemo=0; },0);
+    }
+  },true);
+
+  function spendCredit(label){
+    if(window.__innoDemo){ window.__innoDemo=0; return Promise.resolve(true); }
+    var tid=(location.pathname.split("/")[3]||"");
+    var tok=new URLSearchParams(location.search).get("xauth")||"";
+    var hdr={"Content-Type":"application/json"};
+    if(tok) hdr["X-Auth-Token"]=tok;
+    return fetch("/api/tools/"+encodeURIComponent(tid)+"/charge",{method:"POST",headers:hdr,body:JSON.stringify({action:label||""})})
+      .then(function(r){return r.json().catch(function(){return null;});})
+      .then(function(d){
+        if(d&&d.ok){
+          try{parent.postMessage({innoPoints:1,balance:d.balance,cost:d.cost},"*");}catch(e){}
+          return true;
+        }
+        try{parent.postMessage({innoPoints:1,error:(d&&d.error)||"积分扣减失败"},"*");}catch(e){}
+        return false;
+      })
+      .catch(function(){return false;});
+  }
+
+async function doRun(){
+  if (RUNNING) return;
+  updateStats();
+  var refs = STATE.refs, qrys = STATE.queries;
+  if (!refs.length) { msg("请先输入参考序列。", true); return; }
+  if (!qrys.length) { msg("请先输入引物探针序列。", true); return; }
+  if (!(await spendCredit("开始检查通用性"))) return;
+
+  var opt = readOpt();
+  STATE.opt = opt;
+  STATE.ran = false;          /* 本次运行期间旧结果视为过期，避免外部误判为「已完成」 */
+  RUNNING = true;
+  $("btnRun").disabled = true;
+  $("progWrap").style.display = "";
+  $("msgBox").innerHTML = "";
+  var t0 = (window.performance || Date).now();
+  var pairs = [], i, j;
+
+  for (i = 0; i < refs.length; i++) {
+    for (j = 0; j < qrys.length; j++) {
+      var pr = evalPair(refs[i], qrys[j], opt);
+      pr.refIdx = i; pr.qIdx = j;
+      pairs.push(pr);
+    }
+    $("progBar").style.width = Math.round((i + 1) / refs.length * 100) + "%";
+    $("runStat").textContent = "检查中 " + (i + 1) + "/" + refs.length + " 条参考…";
+    await sleep0();
+  }
+
+  STATE.pairs = pairs;
+  STATE.combos = buildCombos(refs, pairs, STATE.groups);
+  STATE.ms = Math.round(((window.performance || Date).now() - t0));
+  STATE.ran = true;
+  STATE.sel = null;
+  RUNNING = false;
+  $("btnRun").disabled = false;
+  $("progWrap").style.display = "none";
+  $("runStat").textContent = "完成 · " + refs.length + " 条参考 × " + qrys.length + " 个引物探针 · 用时 " + STATE.ms + " ms";
+  renderAll();
+}
+
+/* 每条参考 × 每一组引探 → 一个 combo（不再只算一组）。
+   返回 out[refIdx] = [comboOfGroup0, comboOfGroup1, …]，组顺序与 STATE.groups 一致。 */
+function buildCombos(refs, pairs, groups){
+  groups = (groups && groups.length) ? groups : [{ key: "0", queries: [] }];
+  var out = [], ri, i, j, k, g;
+  for (ri = 0; ri < refs.length; ri++) {
+    var hs = [];
+    for (i = 0; i < pairs.length; i++) if (pairs[i].refIdx === ri) {
+      for (k = 0; k < pairs[i].hits.length; k++) {
+        var h = pairs[i].hits[k];
+        h.role = pairs[i].q.role || "";
+        h.grp = pairs[i].q.grp || "0";
+        hs.push(h);
+      }
+    }
+    var arr = [];
+    for (g = 0; g < groups.length; g++) {
+      var gk = groups[g].key;
+      var F = hs.filter(function (x) { return x.role === "F" && x.strand === "+" && x.grp === gk; });
+      var R = hs.filter(function (x) { return x.role === "R" && x.strand === "-" && x.grp === gk; });
+      var P = hs.filter(function (x) { return x.role === "P" && x.grp === gk; });
+      var best = null;
+      for (i = 0; i < F.length; i++) {
+        for (j = 0; j < R.length; j++) {
+          var f = F[i], r = R[j];
+          if (!(f.start1 < r.start1)) continue;
+          var ampLen = r.end1 - f.start1 + 1;
+          if (ampLen < 20 || ampLen > 200000) continue;
+          var inside = [];
+          for (k = 0; k < P.length; k++) if (P[k].start1 >= f.start1 && P[k].end1 <= r.end1) inside.push(P[k]);
+          var cand = { refIdx: ri, refName: refs[ri].name, grp: gk, f: f, r: r,
+                       ampStart: f.start1, ampEnd: r.end1, ampLen: ampLen, probes: inside,
+                       score: (inside.length ? 1000 : 0) - (f.mism + r.mism) };
+          if (!best || cand.score > best.score || (cand.score === best.score && cand.ampLen < best.ampLen)) best = cand;
+        }
+      }
+      arr.push(best);
+    }
+    out.push(arr);
+  }
+  return out;
+}
+
+/* ---------------- 渲染 ---------------- */
+function msg(t, bad){
+  $("msgBox").innerHTML = t ? ('<span style="color:' + (bad ? "#c0392b" : "#1b7f4f") + '">' + esc(t) + "</span>") : "";
+}
+function rolePill(r){
+  if (r === "F") return '<span class="pill f">F</span>';
+  if (r === "P") return '<span class="pill p">P</span>';
+  if (r === "R") return '<span class="pill r">R</span>';
+  return '<span class="pill mut">·</span>';
+}
+/* 这组序列里是否声明了探针（P）：只给 F+R 时，结论与产物行不谈探针 */
+function hasProbeRole(){
+  return STATE.queries.some(function (q) { return q.role === "P"; });
+}
+
+function renderAll(){
+  $("resWrap").style.display = "";
+  renderKpis();
+  renderBySeq();
+  renderMatrix();
+  renderCovStats();
+  renderCombos();
+  renderMissing();
+  msg("");
+}
+
+/* ---------------- 按组渲染的公共件 ----------------
+   多组时结果整体纵向分块：组 1 的概览 / 命中 / 矩阵 / 覆盖率 / 可用性各成一段，
+   组 2 接在下面 —— 先把一组看完，再看下一组，不再把两组的引物混进同一张表。
+   单组时 key = null，各渲染函数走原来的单块路径，与旧版结果完全一致。 */
+function renderKeys(){
+  var gs = STATE.groups || [];
+  return gs.length > 1 ? gs.map(function (g) { return g.key; }) : [null];
+}
+function keyLabel(key){
+  var gs = STATE.groups || [], i;
+  for (i = 0; i < gs.length; i++) if (gs[i].key === key) return gs[i].label;
+  return "";
+}
+function qsOfKey(key){
+  if (!key) return STATE.queries;
+  return STATE.queries.filter(function (q) { return (q.grp || "1") === key; });
+}
+function pairsOfKey(key){
+  if (!key) return STATE.pairs;
+  return STATE.pairs.filter(function (p) { return (p.q.grp || "1") === key; });
+}
+function combosOfKey(key){
+  /* STATE.combos 的形状是「每条参考 → 每个组一个 combo」，这里统一压平成
+     「每条参考 → 这一组的 combo」，单组时取第 0 个。 */
+  var gs = STATE.groups || [], gi = 0, i;
+  if (key) {
+    gi = -1;
+    for (i = 0; i < gs.length; i++) if (gs[i].key === key) gi = i;
+    if (gi < 0) return [];
+  }
+  return (STATE.combos || []).map(function (arr) { return arr ? arr[gi] : null; });
+}
+/* 组标题（只用在多组的分块里；单组不加，避免凭空多一行） */
+function blkTitle(key, sub){
+  return '<div class="blkTitle">' + esc(keyLabel(key))
+    + (sub ? '<span class="sub">' + esc(sub) + "</span>" : "") + "</div>";
+}
+/* 一组引物探针的 KPI 内容（不写 DOM，交给上层拼） */
+function kpiBlockHtml(refs, qs, pairs, combos){
+  var total = refs.length * qs.length, i, j;
+  var hitCells = 0, perfect = 0, fullRefs = 0, combosOk = 0;
+  for (i = 0; i < pairs.length; i++) {
+    if (pairs[i].nHits > 0) {
+      hitCells++;
+      if (pairs[i].minMism === 0) perfect++;
+    }
+  }
+  for (i = 0; i < refs.length; i++) {
+    var all = true;
+    for (j = 0; j < pairs.length; j++) if (pairs[j].refIdx === i && pairs[j].nHits === 0) { all = false; break; }
+    if (all) fullRefs++;
+    if (combos && combos[i]) combosOk++;
+  }
+  var hasRoles = qs.some(function (q) { return q.role; });
+  var hasP = qs.some(function (q) { return q.role === "P"; });
+  var k = [
+    ["参考序列", refs.length, "条"],
+    ["引物探针", qs.length, "个"],
+    ["整体覆盖率", fmtNum(pct(hitCells, total), 1), "%"],
+    ["全部命中的参考", fullRefs + "/" + refs.length, pct(fullRefs, refs.length).toFixed(0) + "%"],
+    [hasRoles ? (hasP ? "整组可用（F+R+探针）" : "可扩增（F+R）") : "识别到角色",
+     hasRoles ? (combosOk + "/" + refs.length) : "无", hasRoles ? "" : "未识别 F/R/P"]
+  ];
+  var html = "";
+  for (i = 0; i < k.length; i++) {
+    html += '<div class="k"><div class="t">' + esc(k[i][0]) + '</div><div class="v">'
+      + esc(String(k[i][1])) + ' <span class="u">' + esc(k[i][2]) + "</span></div></div>";
+  }
+  return { html: html, hit: hitCells, perfect: perfect, ok: combosOk, total: total };
+}
+
+function renderKpis(){
+  var refs = STATE.refs;
+  var keys = renderKeys();
+  var multi = keys.length > 1;
+  var html = "", i, hitAll = 0, gridAll = 0, perfectAll = 0, qAll = 0;
+  for (i = 0; i < keys.length; i++) {
+    var key = keys[i];
+    var qs = qsOfKey(key), pairs = pairsOfKey(key), combos = combosOfKey(key);
+    var b = kpiBlockHtml(refs, qs, pairs, combos);
+    hitAll += b.hit; gridAll += b.total; perfectAll += b.perfect; qAll += qs.length;
+    if (multi) {
+      html += '<div class="kgroup"><div class="kgrouphd">' + esc(keyLabel(key))
+        + '<span class="sub">' + qs.length + " 条引物探针</span></div>"
+        + '<div class="kpi">' + b.html + "</div></div>";
+    } else {
+      html += '<div class="kpi">' + b.html + "</div>";
+    }
+  }
+  var kp = $("kpis");
+  kp.innerHTML = html;
+  if (kp.classList) kp.classList.toggle("multi", multi);
+  $("resScale").textContent = refs.length + " × " + qAll + " = " + gridAll + " 格 · 命中 " + hitAll
+    + " · 完美匹配 " + perfectAll + " · 用时 " + STATE.ms + " ms";
+  var nearCap = STATE.opt ? STATE.opt.nearCap : 0;
+  $("resNote").innerHTML = "判定为「命中」＝ 在<b>允许错配 ≤ " + (STATE.opt ? STATE.opt.mm : "-") + "</b>"
+    + (STATE.opt && STATE.opt.deg ? "（简并码按集合匹配、不计错配）" : "")
+    + "内找到位点。未命中但标注了括号数字的，是该参考上<b>最近位点</b>的错配数（说明只差几个碱基）。"
+    + "最近位点最多放宽到 " + nearCap + " 个错配；超出则不显示。"
+    + (multi ? "<br><b>多组结果按组分开列：</b>每一组各自一套概览、命中、矩阵与未命中清单，从上往下依次看即可。"
+      : "")
+    + "<br><b>参考序列里的 <code>N</code></b>（未知碱基）<b>不参与匹配</b>："
+    + "比对图中用 <code>?</code> 标出并按错配计入，避免在 N 区产生假命中（引物侧自己的简并码 N/R/Y 不受影响，仍按集合匹配）。";
+}
+
+function renderMatrix(){
+  var refs = STATE.refs;
+  var onlyMiss = $("onlyMiss").checked;
+  var keys = renderKeys();
+  var multi = keys.length > 1;
+  var out = "", b, sp;
+  for (b = 0; b < keys.length; b++) {
+    var key = keys[b];
+    var qs = qsOfKey(key), pairs = pairsOfKey(key);
+    var idx = [], i, j;
+    for (i = 0; i < refs.length; i++) {
+      if (onlyMiss) {
+        var miss = false;
+        for (j = 0; j < pairs.length; j++) if (pairs[j].refIdx === i && pairs[j].nHits === 0) { miss = true; break; }
+        if (!miss) continue;
+      }
+      idx.push(i);
+    }
+    var map = {};
+    for (i = 0; i < pairs.length; i++) map[pairs[i].refIdx + ":" + pairs[i].qIdx] = pairs[i];
+
+    var html = '<thead><tr><th class="nmhead">参考序列</th>';
+    for (j = 0; j < qs.length; j++) {
+      html += "<th>" + rolePill(qs[j].role) + " "
+        + esc(qs[j].name.length > 18 ? qs[j].name.slice(0, 17) + "…" : qs[j].name)
+        + '<br><span style="font-weight:400;color:#94a3b8">' + qs[j].seq.length + " nt</span></th>";
+    }
+    html += "</tr></thead><tbody>";
+    if (!idx.length) {
+      html += '<tr><td colspan="' + (qs.length + 1) + '" style="padding:14px;color:#7a8aa0">'
+        + (onlyMiss ? "这一组没有未命中的参考序列" : "这一组暂无结果") + "</td></tr>";
+    }
+    for (i = 0; i < idx.length; i++) {
+      var ri = idx[i], ref = refs[ri];
+      html += '<tr><th title="' + esc(ref.name) + '"><span class="rn">' + esc(ref.name) + '</span>'
+        + '<span class="rl">' + fmtLen(ref.seq.length) + " bp</span></th>";
+      for (j = 0; j < qs.length; j++) {
+        html += '<td class="c">' + cellHtml(map[ri + ":" + qs[j].idx], ri, qs[j].idx) + "</td>";
+      }
+      html += "</tr>";
+    }
+    html += "</tbody>";
+    out += (multi ? blkTitle(key, qs.length + " 个引物探针 · " + idx.length + " 条参考") : "")
+      + '<table class="cov">' + html + "</table>";
+  }
+  $("covTableWrap").innerHTML = out;
+
+  sp = $("covTableWrap").querySelectorAll("td.c span");
+  for (b = 0; b < sp.length; b++) {
+    sp[b].onclick = function(){
+      var ri2 = parseInt(this.getAttribute("data-r"), 10);
+      var qi2 = parseInt(this.getAttribute("data-q"), 10);
+      STATE.sel = { r: ri2, q: qi2 };
+      renderMatrix();
+      renderCellDetail(ri2, qi2);
+    };
+  }
+  if (STATE.sel) renderCellDetail(STATE.sel.r, STATE.sel.q);
+  else $("cellDetail").innerHTML = "";
+}
+
+function cellHtml(pr, ri, qi){
+  if (!pr) return '<span class="none" data-r="' + ri + '" data-q="' + qi + '">—</span>';
+  var sel = STATE.sel && STATE.sel.r === ri && STATE.sel.q === qi ? " cellsel" : "";
+  var title = pr.ref.name + " × " + pr.q.name;
+  if (pr.nHits > 0) {
+    var mm = pr.minMism;
+    var cls = mm === 0 ? "m0" : (mm <= 1 ? "m1" : "mx");
+    var label = mm === 0 ? "✓" : String(mm);
+    title += "｜命中 " + pr.nHits + " 处 · 最小错配 " + mm + " · 首处 " + pr.best.start1 + "-" + pr.best.end1 + "(" + pr.best.strand + ")";
+    return '<span class="' + cls + sel + '" data-r="' + ri + '" data-q="' + qi + '" title="' + esc(title) + '">' + label + "</span>";
+  }
+  if (pr.near) {
+    title += "｜未命中（阈值内）· 最近位点错配 " + pr.near.mism + " @ " + (pr.near.pos0 + 1) + "-" + (pr.near.pos0 + pr.q.seq.length) + "(" + pr.near.strand + ")";
+    return '<span class="near' + sel + '" data-r="' + ri + '" data-q="' + qi + '" title="' + esc(title) + '">(' + pr.near.mism + ")</span>";
+  }
+  title += "｜未命中，且最近位点错配超出评估范围（>" + (STATE.opt ? STATE.opt.nearCap : "-") + "）";
+  return '<span class="none' + sel + '" data-r="' + ri + '" data-q="' + qi + '" title="' + esc(title) + '">—</span>';
+}
+
+function pairOfRC(ri, qi){
+  for (var i = 0; i < STATE.pairs.length; i++) {
+    if (STATE.pairs[i].refIdx === ri && STATE.pairs[i].qIdx === qi) return STATE.pairs[i];
+  }
+  return null;
+}
+/* 某个「参考 × 引物」组合的详情正文（矩阵单元格与「按序列」视图共用） */
+function pairBodyHtml(pr){
+  var h = "", i;
+  if (pr.nHits > 0) {
+    h += '<div class="hint">命中 ' + pr.nHits + " 处，按错配数排序" + (pr.nHits > 10 ? "，此处展示前 10 处" : "") + "。</div>";
+    for (i = 0; i < Math.min(10, pr.hits.length); i++) {
+      var x = pr.hits[i];
+      h += '<div class="aln" style="border:0"><div class="ttl">第 ' + (i + 1) + " 处 · " + x.start1 + "-" + x.end1
+        + "（" + x.strand + "链）· 错配 " + x.mism + " · 匹配率 " + fmtNum(pct(x.qLen - mismOf(x.alnM), x.qLen), 1) + "%</div>"
+        + alnBlock(x) + "</div>";
+    }
+  } else {
+    h += '<div class="hint">在允许错配 ' + STATE.opt.mm + " 内没有命中。";
+    if (pr.near) {
+      h += " 该参考上<b>最近位点</b>错配 <b>" + pr.near.mism + "</b> 个，位于 "
+        + (pr.near.pos0 + 1) + "-" + (pr.near.pos0 + pr.q.seq.length) + "（" + pr.near.strand + "链）——只差 "
+        + pr.near.mism + " 个碱基就能匹配。</div>";
+      h += alnBlock(makeNearHit(pr));
+    } else {
+      h += " 且最近位点错配超出评估范围（>" + STATE.opt.nearCap + "），说明这条序列与该引物差异较大。</div>";
+    }
+  }
+  return h;
+}
+function renderCellDetail(ri, qi){
+  var pr = pairOfRC(ri, qi);
+  if (!pr) { $("cellDetail").innerHTML = ""; return; }
+  $("cellDetail").innerHTML = '<div class="card" style="margin:0"><h2><span>' + rolePill(pr.q.role) + " "
+    + esc(pr.q.name) + " <span style=\"font-weight:400;color:#64748b\">× " + esc(pr.ref.name) + "</span></span>"
+    + '<span class="tag">' + (pr.nHits > 0 ? ("命中 " + pr.nHits + " 处") : "未命中") + "</span></h2>"
+    + '<div class="body">' + pairBodyHtml(pr) + "</div></div>";
+}
+function alnBlock(h){
+  return '<div class="seqbox"><span class="q">Query  ' + esc(h.alnQ) + "</span>\n"
+    + '<span class="m">       ' + esc(h.alnM) + "</span>\n"
+    + '<span class="x">Sbjct  ' + esc(h.alnS) + "</span></div>";
+}
+function makeNearHit(pr){
+  var L = pr.q.seq.length, pos0 = pr.near.pos0, strand = pr.near.strand;
+  var sbj = strand === "+" ? pr.ref.seq.substr(pos0, L) : revcomp(pr.ref.seq.substr(pos0, L));
+  var alnQ = "", alnM = "", alnS = "";
+  for (var k = 0; k < L; k++) {
+    var qc = pr.q.seq.charAt(k), sc = sbj.charAt(k);
+    alnQ += qc; alnS += sc;
+    alnM += alnMark(qc, sc, STATE.opt);
+  }
+  return { alnQ: alnQ, alnM: alnM, alnS: alnS };
+}
+/* 比对符号里 X（真错配）与 ?（参考未知）都算「不匹配」 */
+function mismOf(alnM){ return (String(alnM || "").match(/[X?]/g) || []).length; }
+
+/* ---------------- ⑤ 命中结果：按参考序列的折叠条目 ----------------
+   每条参考序列一个条目：头部一行看 F / P / R 是否命中，点击展开比对详情。 */
+/* 角色徽章：✓＝完全匹配 · 数字＝有错配 · (n)＝未命中但最近差 n 个碱基 · ✗＝差异较大 */
+function roleBadge(p){
+  var q = p.q, r = q.role || "·";
+  var cls = r === "F" ? "f" : (r === "P" ? "p" : (r === "R" ? "r" : ""));
+  if (p.nHits > 0) {
+    var txt = p.minMism === 0 ? "✓" : String(p.minMism);
+    var tip = q.name + "：" + p.best.start1 + "–" + p.best.end1 + "(" + p.best.strand + ")，错配 " + p.minMism;
+    return '<span class="rb ' + cls + " " + (p.minMism === 0 ? "ok" : "warn") + '" title="' + esc(tip) + '">'
+      + esc(r) + " " + txt + "</span>";
+  }
+  if (p.near) {
+    var tip2 = q.name + "：未命中；最近位点 " + (p.near.pos0 + 1) + "–" + (p.near.pos0 + q.seq.length)
+      + "(" + p.near.strand + ")，差 " + p.near.mism + " 个碱基";
+    return '<span class="rb ' + cls + ' near" title="' + esc(tip2) + '">' + esc(r) + " (" + p.near.mism + ")</span>";
+  }
+  return '<span class="rb ' + cls + ' bad" title="' + esc(q.name + "：未命中，差异较大") + '">' + esc(r) + " ✗</span>";
+}
+
+/* 展开体：把该序列上所有 F / P / R 位点画在「同一条参考序列」的坐标系里。
+   多组引探时按组分段：每组一张共坐标比对图 + 自己的图例与产物行。 */
+function accBodyHtml(ref, mine, combos, single){
+  combos = combos || [];
+  var qgroups = STATE.groups || [];
+  var h = "";
+  var nCnt = countN(ref.seq);
+  if (nCnt) {
+    h += '<div class="hint" style="border-left:3px solid #e0b341;padding-left:8px;margin-bottom:6px">'
+      + '该参考含 <b>' + nCnt + '</b> 个 <code>N</code>（未知碱基，共 ' + ref.seq.length + " bp 中的 "
+      + fmtNum(nCnt / ref.seq.length * 100, 1) + '%）：这些位置<b>不能作为匹配证据</b>，'
+      + "比对图里单独用 <code>?</code> 标出并按错配计入判定（图上参考行里的 N 已高亮，灰色碱基表示引物落在未知区）。</div>";
+  }
+  if (single || qgroups.length <= 1) return h + groupBodyHtml(ref, mine, combos[0]);
+  for (var gi = 0; gi < qgroups.length; gi++) {
+    var g = qgroups[gi];
+    var gq = mine.filter(function (p) { return (p.q.grp || "0") === g.key; });
+    if (!gq.length) continue;
+    var v = comboVerdict(combos[gi], gq);
+    h += '<div class="grpbox"><div class="grpboxhd">'
+      + '<span class="gname">' + esc(g.label) + "</span>"
+      + '<span class="tag">' + gq.map(function (p) { return p.q.name; }).map(esc).join(" · ") + "</span>"
+      + '<span class="pill ' + v.cls + '" style="margin-left:auto">' + v.text + "</span>"
+      + "</div>"
+      + groupBodyHtml(ref, gq, combos[gi])
+      + "</div>";
+  }
+  return h;
+}
+
+/* 单组引探的展开体 */
+function groupBodyHtml(ref, mine, combo){
+  var opt = STATE.opt;
+  var sites = [], notes = [], i, roleCount = {};
+  for (i = 0; i < mine.length; i++) {
+    var p = mine[i];
+    var r = p.q.role || "?";
+    roleCount[r] = (roleCount[r] || 0) + 1;
+    var label = r + (roleCount[r] > 1 ? String(roleCount[r]) : "");
+    if (p.nHits > 0) {
+      sites.push({ label: label, p: p, start1: p.best.start1, end1: p.best.end1,
+                   strand: p.best.strand, mism: p.best.mism,
+                   qSeq: (p.best.strand === "+") ? p.q.seq : revcomp(p.q.seq), kind: "hit" });
+    } else if (p.near) {
+      sites.push({ label: label, p: p, start1: p.near.pos0 + 1, end1: p.near.pos0 + p.q.seq.length,
+                   strand: p.near.strand, mism: p.near.mism,
+                   qSeq: (p.near.strand === "+") ? p.q.seq : revcomp(p.q.seq), kind: "near" });
+    } else {
+      notes.push(p);
+    }
+  }
+  sites.sort(function (a, b) { return a.start1 - b.start1; });
+
+  var h = "";
+  /* 位点按间距聚簇：相距 > 500 nt 的分成多张图（各自成坐标系） */
+  var groups = [], cur = [];
+  for (i = 0; i < sites.length; i++) {
+    if (!cur.length || sites[i].start1 - cur[cur.length - 1].end1 <= 500) cur.push(sites[i]);
+    else { groups.push(cur); cur = [sites[i]]; }
+  }
+  if (cur.length) groups.push(cur);
+
+  if (!sites.length) {
+    h += '<div class="hint">该序列与所有引物探针差异都较大（最近位点错配 &gt;' + opt.nearCap
+      + "），没有可比对的位置。</div>";
+  }
+  for (i = 0; i < groups.length; i++) {
+    if (groups.length > 1) h += '<div class="laneTitle">位点组 ' + (i + 1) + "</div>";
+    h += alignmentFigure(ref, groups[i], opt);
+    h += laneLegend(groups[i]);
+  }
+  for (i = 0; i < notes.length; i++) {
+    h += '<div class="hint" style="margin-top:6px">✗ <b>' + esc(notes[i].q.name)
+      + "</b>：未命中，且该序列上没有接近位点（差 &gt;" + opt.nearCap + " 个碱基）</div>";
+  }
+  h += prodLine(combo, mine);
+  return h;
+}
+
+/* 把位点压到尽量少的行里：列区间互不重叠（左右各留 1 列）即可放在同一行 */
+function packLanes(sites){
+  var lanes = [], i, j, k;
+  for (i = 0; i < sites.length; i++) {
+    var s = sites[i], placed = false;
+    for (j = 0; j < lanes.length && !placed; j++) {
+      var ok = true;
+      for (k = 0; k < lanes[j].length; k++) {
+        var o = lanes[j][k];
+        if (!(s.start1 > o.end1 + 1 || s.end1 < o.start1 - 1)) { ok = false; break; }
+      }
+      if (ok) { lanes[j].push(s); placed = true; }
+    }
+    if (!placed) lanes.push([s]);
+  }
+  return lanes;
+}
+
+/* 一行：6ch 固定宽标签 + 内容（内容可含 HTML，缩进由内容自己的空格决定） */
+function figRow(label, content){
+  return '<span class="flb">' + esc(label) + '</span><span class="figc">' + content + "</span>";
+}
+
+/* 参考行：把 N（未知碱基）高亮出来，让用户一眼看到「这段没有序列信息」 */
+function refRowHtml(seg){
+  var out = "", i, c;
+  for (i = 0; i < seg.length; i++) {
+    c = seg.charAt(i);
+    out += (c === "N") ? '<span class="nv">N</span>' : esc(c);
+  }
+  return out;
+}
+
+/* 一张共坐标比对图：标尺 + 参考行 + 匹配行（夹在参考与引物之间）+ 引物行（F/P/R 压在同一行） */
+function alignmentFigure(ref, sites, opt){
+  var PAD = 15, L = ref.seq.length;
+  var winS = Math.max(1, sites[0].start1 - PAD);
+  var winE = Math.min(L, sites[sites.length - 1].end1 + PAD);
+  var W = winE - winS + 1;
+  var step = (winE - winS) > 400 ? 100 : 50;
+  var k;
+
+  var rc = [];
+  for (k = 0; k < W; k++) rc.push(" ");
+  for (var pos = Math.ceil(winS / step) * step; pos <= winE; pos += step) {
+    var num = String(pos);
+    for (var d = 0; d < num.length; d++) {
+      var col = (pos - winS) - num.length + 1 + d;
+      if (col >= 0 && col < W) rc[col] = num.charAt(d);
+    }
+  }
+
+  var lanes = packLanes(sites);
+  var out = [];
+  out.push(figRow("", rc.join("")));
+  out.push(figRow("参考", refRowHtml(ref.seq.slice(winS - 1, winE))));
+
+  var qLines = [], markAll = [];
+  for (k = 0; k < W; k++) markAll.push(" ");
+  for (var i = 0; i < lanes.length; i++) {
+    var cells = [], marks = [];
+    for (k = 0; k < W; k++) { cells.push(null); marks.push(" "); }
+    for (var j = 0; j < lanes[i].length; j++) {
+      var s = lanes[i][j], pos0 = s.start1 - 1;
+      for (var t = 0; t < s.qSeq.length; t++) {
+        var col2 = (pos0 + t) - (winS - 1);
+        if (col2 < 0 || col2 >= W) continue;
+        var qc = s.qSeq.charAt(t), rf = ref.seq.charAt(pos0 + t);
+        if (rf === "N") {                       /* 参考该位未知：既不算匹配也不算普通错配 */
+          cells[col2] = '<span class="unk">' + esc(qc) + "</span>";
+          marks[col2] = "?";
+        } else {
+          var ok = (qc === rf) || baseMatch(qc, rf, opt.deg);
+          cells[col2] = ok ? esc(qc) : ('<span class="x">' + esc(qc) + "</span>");
+          marks[col2] = ok ? (qc === rf ? "|" : ":") : "X";
+        }
+      }
+    }
+    var qLine = "";
+    for (k = 0; k < W; k++) {
+      qLine += (cells[k] === null ? " " : cells[k]);
+      if (marks[k] !== " ") markAll[k] = marks[k];
+    }
+    qLines.push(qLine);
+  }
+  /* 匹配行夹在参考与引物之间：各 lane 的列区间互不重叠，可合并为一条中线 */
+  out.push(figRow("匹配", markAll.join("")));
+  for (i = 0; i < qLines.length; i++) {
+    out.push(figRow(lanes.length > 1 ? ("引物" + (i + 1)) : "引物", qLines[i]));
+  }
+  return '<div class="seqbox" style="max-height:none">' + out.join("\n") + "</div>";
+}
+
+function laneLegend(sites){
+  var h = '<div class="lanelegend">', i;
+  for (i = 0; i < sites.length; i++) {
+    var s = sites[i], p = s.p, q = p.q;
+    var rate = (q.seq.length - s.mism) / q.seq.length * 100;
+    h += "<div>" + rolePill(q.role) + " <b>" + esc(q.name) + "</b> · "
+      + s.start1 + "–" + s.end1 + " (" + s.strand + "链) · 错配 " + s.mism
+      + " · 匹配率 " + fmtNum(rate, 1) + "%"
+      + (s.kind === "hit"
+        ? (p.nHits > 1 ? ' · <span class="tag">共 ' + p.nHits + " 处，图上画最优</span>" : "")
+        : ' · <span class="pill warn">未命中（差 ' + s.mism + " 个碱基），图上画最近位点</span>")
+      + "</div>";
+  }
+  return h + "</div>";
+}
+
+function prodLine(combo, mine){
+  var hasP = hasProbeRole();
+  if (combo) {
+    return '<div class="prodline">扩增子 <b>' + fmtLen(combo.ampStart) + "–" + fmtLen(combo.ampEnd)
+      + "</b> · 产物长度 <b>" + fmtLen(combo.ampLen) + " bp</b> · "
+      + (hasP
+        ? ("探针 " + (combo.probes.length
+          ? "<b>在区间内</b>（" + combo.probes.map(function (x) { return x.start1 + "–" + x.end1; }).join("、") + "）"
+          : '<span style="color:#c0392b">不在扩增子区间内</span>'))
+        : '<span class="tag">本次未设探针（仅判 F–R 扩增子）</span>')
+      + "</div>";
+  }
+  if (mine.some(function (p) { return p.nHits === 0; })) {
+    var un = mine.filter(function (p) { return p.nHits === 0; }).map(function (p) { return p.q.name; });
+    return '<div class="prodline">未形成 F–R 产物 · <b style="color:#c0392b">有 ' + un.length
+      + " 个引物探针未命中</b>（" + esc(un.join("、")) + "）</div>";
+  }
+  return '<div class="prodline">未形成 F–R 产物 · 各引物探针均已命中，但未找到有效的 F/R 配对（检查角色标注）</div>';
+}
+
+function accItem(ri, ref, mine, combo, key){
+  var badges = mine.map(roleBadge).join("");
+  var best = comboVerdict(combo, mine);
+  var verdict = best ? best.text : "—";
+  var vcls = best ? best.cls : "mut";
+
+  return '<div class="acc' + (STATE.allOpen ? " open" : "") + '" data-ri="' + ri
+    + '" data-gk="' + esc(key || "") + '">'
+    + '<div class="acchd" title="点击展开 / 收起比对详情">'
+    + '<span class="idx">' + (ri + 1) + "</span>"
+    + '<span class="nm">' + esc(ref.name) + "</span>"
+    + '<span class="tag">' + fmtLen(ref.seq.length) + " bp</span>"
+    + (countN(ref.seq)
+        ? '<span class="tag" style="color:#c08a00;border-color:#e0b341" title="该参考含 N（未知碱基），这些位置不能作为匹配证据">N '
+          + countN(ref.seq) + "</span>"
+        : "")
+    + '<span class="badges">' + badges + "</span>"
+    + '<span class="pill ' + vcls + '">' + verdict + "</span>"
+    + '<span class="chev">' + (STATE.allOpen ? "▴" : "▾") + "</span></div>"
+    + '<div class="accbd" style="display:' + (STATE.allOpen ? "" : "none") + '">'
+    + accBodyHtml(ref, mine, [combo], true)
+    + "</div></div>";
+}
+
+/* 统一展开 / 折叠所有参考条目（renderBySeq 会按 STATE.allOpen 保持状态） */
+function setAllAcc(open){
+  STATE.allOpen = !!open;
+  var wrap = $("bySeqWrap");
+  var accs = wrap.querySelectorAll(".acc");
+  for (var i = 0; i < accs.length; i++) {
+    var acc = accs[i];
+    var bd = acc.querySelector(".accbd");
+    if (bd) bd.style.display = open ? "" : "none";
+    if (acc.classList) acc.classList.toggle("open", !!open);
+    var chev = acc.querySelector(".chev");
+    if (chev) chev.textContent = open ? "▴" : "▾";
+  }
+}
+
+function renderBySeq(){
+  var wrap = $("bySeqWrap");
+  var refs = STATE.refs;
+  var onlySus = $("bySeqOnlySus").checked;
+  var keys = renderKeys(), multi = keys.length > 1;
+  var html = "", b, i;
+  for (b = 0; b < keys.length; b++) {
+    var key = keys[b];
+    var pairs = pairsOfKey(key), combos = combosOfKey(key);
+    var map = {};
+    for (i = 0; i < pairs.length; i++) (map[pairs[i].refIdx] = map[pairs[i].refIdx] || []).push(pairs[i]);
+    var body = "", shown = 0;
+    for (i = 0; i < refs.length; i++) {
+      var mine = map[i] || [];
+      if (!mine.length) continue;                    // 这一组没在这条参考上放引物，不显示空条目
+      var missN = mine.filter(function (p) { return p.nHits === 0; }).length;
+      if (onlySus && missN === 0) continue;
+      shown++;
+      body += accItem(i, refs[i], mine, combos[i], key);
+    }
+    if (!shown) {
+      body = '<div class="empty">'
+        + (onlySus ? (multi ? "这一组所有参考序列都命中了 🎉" : "所有参考序列的引物探针都命中了 🎉")
+                   : "暂无结果") + "</div>";
+    }
+    html += '<div class="grpsec">' + (multi ? blkTitle(key, null) : "") + body + "</div>";
+  }
+  wrap.innerHTML = html;
+
+  var heads = wrap.querySelectorAll(".acchd");
+  for (i = 0; i < heads.length; i++) {
+    heads[i].onclick = function () {
+      var acc = this.parentNode;
+      var bd = acc.querySelector(".accbd");
+      var open = bd.style.display !== "none";
+      bd.style.display = open ? "none" : "";
+      acc.classList.toggle("open", !open);
+      this.querySelector(".chev").textContent = open ? "▾" : "▴";
+    };
+  }
+}
+
+function renderCovStats(){
+  var refs = STATE.refs;
+  var keys = renderKeys(), multi = keys.length > 1;
+  var out = "", b, j, i;
+  for (b = 0; b < keys.length; b++) {
+    var key = keys[b];
+    var qs = qsOfKey(key), pairs = pairsOfKey(key);
+    var html = '<table class="mini"><thead><tr><th>引物探针</th><th>角色</th><th>长度</th><th>GC%</th><th>Tm</th>'
+      + "<th>命中 / 总数</th><th>覆盖率</th><th>完美匹配</th><th>最大错配</th><th>未命中的参考序列</th></tr></thead><tbody>";
+    for (j = 0; j < qs.length; j++) {
+      var hit = 0, perfect = 0, maxMm = -1, unhit = [];
+      for (i = 0; i < pairs.length; i++) {
+        if (pairs[i].qIdx !== qs[j].idx) continue;
+        if (pairs[i].nHits > 0) {
+          hit++;
+          if (pairs[i].minMism === 0) perfect++;
+          maxMm = Math.max(maxMm, pairs[i].minMism);
+        } else {
+          unhit.push(pairs[i].ref.name + (pairs[i].near ? "（差 " + pairs[i].near.mism + "）" : ""));
+        }
+      }
+      var rate = pct(hit, refs.length);
+      var cls = rate >= 95 ? "ok" : (rate >= 80 ? "warn" : "bad");
+      html += '<tr><td style="font-family:var(--mono)">' + esc(qs[j].name) + "</td>"
+        + "<td>" + rolePill(qs[j].role) + "</td>"
+        + '<td class="num">' + qs[j].seq.length + "</td>"
+        + '<td class="num">' + fmtNum(gcPct(qs[j].seq), 1) + "</td>"
+        + '<td class="num">' + fmtNum(calcTm(qs[j].seq, STATE.opt.thermo), 1) + "</td>"
+        + '<td class="num">' + hit + " / " + refs.length + "</td>"
+        + '<td><span class="bar" style="width:110px"><i style="width:' + rate.toFixed(1) + '%"></i><b>'
+        + rate.toFixed(1) + '%</b></span> <span class="pill ' + cls + '">' + (rate >= 95 ? "优" : rate >= 80 ? "可用" : "不足") + "</span></td>"
+        + '<td class="num">' + perfect + "</td>"
+        + '<td class="num">' + (maxMm < 0 ? "—" : maxMm) + "</td>"
+        + '<td class="unhits">' + (unhit.length ? esc(unhit.join("、")) : '<span style="color:#1b7f4f">全部命中</span>') + "</td></tr>";
+    }
+    html += "</tbody></table>";
+    out += (multi ? blkTitle(key, qs.length + " 个引物探针") : "") + html;
+  }
+  $("covStats").innerHTML = out;
+}
+
+function renderCombos(){
+  var keys = renderKeys(), multi = keys.length > 1;
+  var refs = STATE.refs, i, b;
+  var out = "", anyGroup = false;
+  for (b = 0; b < keys.length; b++) {
+    var key = keys[b];
+    var qs = qsOfKey(key), pairs = pairsOfKey(key), combos = combosOfKey(key);
+    var hasF = qs.some(function (q) { return q.role === "F"; });
+    var hasR = qs.some(function (q) { return q.role === "R"; });
+    if (!hasF && !hasR) continue;      // 这一组没标 F/R，谈不上"整组可用性"
+    anyGroup = true;
+    var html = '<table class="mini"><thead><tr>'
+      + "<th>参考序列</th><th>F 命中</th><th>R 命中</th><th>探针命中</th>"
+      + "<th>F–R 扩增子</th><th>探针在扩增子内</th><th>结论</th></tr></thead><tbody>";
+    for (i = 0; i < refs.length; i++) {
+      var gq = pairs.filter(function (p) { return p.refIdx === i; });
+      if (!gq.length) continue;
+      var c = combos ? combos[i] : null;
+      var prF = pairIn(pairs, i, "F", "+"), prR = pairIn(pairs, i, "R", "-"), prP = pairIn(pairs, i, "P", null);
+      var hasP = gq.some(function (p) { return p.q.role === "P"; });
+      var v = comboVerdict(c, gq);
+      html += "<tr>"
+        + "<td>" + esc(refs[i].name) + "</td>"
+        + "<td>" + hitCell(prF) + "</td><td>" + hitCell(prR) + "</td><td>" + hitCell(prP) + "</td>"
+        + '<td class="num">' + (c ? (fmtLen(c.ampLen) + " bp") : "—") + "</td>"
+        + "<td>" + (c ? (c.probes.length ? '<span class="pill ok">是 · ' + c.probes.length + " 处</span>"
+          : (hasP ? '<span class="pill bad">否</span>' : '<span class="tag">未设探针</span>')) : "—") + "</td>"
+        + '<td><span class="pill ' + v.cls + '">' + v.text + "</span></td></tr>";
+    }
+    html += "</tbody></table>";
+    out += (multi ? blkTitle(key, null) : "") + html;
+  }
+  $("comboCard").style.display = anyGroup ? "" : "none";
+  $("comboWrap").innerHTML = out;
+}
+
+/* 在给定的引物子集里找某条参考上某角色的命中（多组时只在本组里找） */
+function pairIn(list, ri, role, strand){
+  var i;
+  for (i = 0; i < list.length; i++) {
+    var p = list[i];
+    if (p.refIdx !== ri || !p.q.role) continue;
+    if (role === "P") { if (p.q.role === "P" && p.nHits > 0) return p; continue; }
+    if (p.q.role === role && p.nHits > 0) {
+      if (!strand || p.hits.some(function (h) { return h.strand === strand; })) return p;
+    }
+  }
+  return null;
+}
+
+function pairOf(ri, role, strand, grp){
+  var i;
+  for (i = 0; i < STATE.pairs.length; i++) {
+    var p = STATE.pairs[i];
+    if (p.refIdx !== ri || !p.q.role) continue;
+    if (grp !== undefined && grp !== null && (p.q.grp || "0") !== grp) continue;
+    if (role === "P") { if (p.q.role === "P" && p.nHits > 0) return p; continue; }
+    if (p.q.role === role && p.nHits > 0) {
+      var hasStrand = p.hits.some(function (h) { return h.strand === strand; });
+      if (!strand || hasStrand) return p;
+    }
+  }
+  return null;
+}
+function hitCell(pr){
+  if (!pr) return '<span class="tag">未设定</span>';
+  if (pr.nHits === 0) return '<span class="pill bad">未命中</span>';
+  return '<span class="pill ' + (pr.minMism === 0 ? "ok" : "warn") + '">' + pr.nHits + " 处 · 错配 " + pr.minMism + "</span>";
+}
+
+function renderMissing(){
+  var keys = renderKeys(), multi = keys.length > 1;
+  var out = "", b, j, i;
+  for (b = 0; b < keys.length; b++) {
+    var key = keys[b];
+    var qs = qsOfKey(key), pairs = pairsOfKey(key);
+    var any = false, html = "";
+    for (j = 0; j < qs.length; j++) {
+      var miss = [];
+      for (i = 0; i < pairs.length; i++) if (pairs[i].qIdx === qs[j].idx && pairs[i].nHits === 0) miss.push(pairs[i]);
+      if (!miss.length) continue;
+      any = true;
+      miss.sort(function (a, b) {
+        var am = a.near ? a.near.mism : 99, bm = b.near ? b.near.mism : 99;
+        return am - bm;
+      });
+      html += '<div style="margin-bottom:14px"><div class="row" style="margin-bottom:6px">'
+        + rolePill(qs[j].role) + "<b>" + esc(qs[j].name) + "</b>"
+        + '<span class="tag bad">未命中 ' + miss.length + " / " + STATE.refs.length + " 条参考</span></div>"
+        + '<table class="mini"><thead><tr><th>参考序列</th><th>长度</th><th>最近位点错配</th><th>最近位置</th><th>链向</th><th>判断</th></tr></thead><tbody>';
+      for (i = 0; i < miss.length; i++) {
+        var m = miss[i], n = m.near;
+        var verdict = !n ? '<span class="pill bad">差异较大</span>'
+          : (n.mism <= 2 ? '<span class="pill warn">差 ' + n.mism + " 个碱基</span>"
+          : '<span class="pill bad">差 ' + n.mism + " 个碱基</span>");
+        html += "<tr><td>" + esc(m.ref.name) + '</td><td class="num">' + fmtLen(m.ref.seq.length) + "</td>"
+          + '<td class="num">' + (n ? n.mism : ">" + STATE.opt.nearCap) + "</td>"
+          + '<td class="num">' + (n ? (n.pos0 + 1) + "-" + (n.pos0 + qs[j].seq.length) : "—") + "</td>"
+          + "<td>" + (n ? n.strand : "—") + "</td><td>" + verdict + "</td></tr>";
+      }
+      html += "</tbody></table></div>";
+    }
+    out += (multi ? blkTitle(key, null) : "")
+      + (any ? html : '<div class="empty">' + (multi ? "这一组" : "") + "所有引物探针都在全部参考序列上命中了 🎉</div>");
+  }
+  $("missWrap").innerHTML = out;
+}
+
+/* ---------------- 导出 ---------------- */
+function download(name, text){
+  var blob = new Blob(["\ufeff" + text], { type: "text/csv;charset=utf-8" });
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); document.body.removeChild(a); }, 0);
+}
+function csvCell(v){
+  var s = String(v === undefined || v === null ? "" : v);
+  return /[",\n]/.test(s) ? ('"' + s.replace(/"/g, '""') + '"') : s;
+}
+/* 按序列明细（Primer-BLAST 式）：每行 = 一条参考 × 一个引物探针，含全部命中位置 */
+function exportBySeq(){
+  if (!STATE.ran) { msg("还没有结果。", true); return; }
+  var multi = (STATE.groups || []).length > 1;
+  var head = ["序号", "参考序列"];
+  if (multi) head.push("组");
+  head = head.concat(["参考长度(bp)", "扩增子", "产物长度(bp)", "探针在扩增子内",
+                      "引物探针", "角色", "位置(1-based)", "链向", "错配", "匹配率(%)",
+                      "比对-Query(5'→3')", "比对-标记(| 匹配 : 简并 X 错配 ? 参考N)", "比对-参考片段",
+                      "该序列命中数", "结论"]);
+  var rows = [head];
+  var i, k;
+  for (i = 0; i < STATE.refs.length; i++) {
+    var arr = STATE.combos[i] || [];
+    var mine = STATE.pairs.filter(function (p) { return p.refIdx === i; });
+    for (k = 0; k < mine.length; k++) {
+      var p = mine[k];
+      var gk = p.q.grp || "0";
+      var c = arr[groupIndex(gk)];
+      var gHasP = STATE.queries.some(function (q) { return q.role === "P" && (q.grp || "0") === gk; });
+      var posList = p.nHits > 0
+        ? p.hits.map(function (x) { return x.start1 + "-" + x.end1 + "(" + x.strand + ")"; }).join(" ")
+        : (p.near ? ("未命中; 最近 " + (p.near.pos0 + 1) + "-" + (p.near.pos0 + p.q.seq.length) + "(" + p.near.strand + ") 差" + p.near.mism) : "未命中; 差异较大");
+      var t = alnTriplet(p);
+      var row = [i + 1, STATE.refs[i].name];
+      if (multi) row.push(groupLabel(gk));
+      row.push(STATE.refs[i].seq.length,
+        c ? (c.ampStart + "-" + c.ampEnd) : "", c ? c.ampLen : "",
+        c ? (gHasP ? (c.probes.length ? "是" : "否") : "") : "",
+        p.q.name, p.q.role || "", posList,
+        p.nHits > 0 ? p.best.strand : (p.near ? p.near.strand : ""),
+        p.nHits > 0 ? p.minMism : (p.near ? p.near.mism : ""),
+        p.nHits > 0 ? fmtNum(pct(p.best.qLen - mismOf(p.best.alnM), p.best.qLen), 2) : "",
+        t[0], t[1], t[2],
+        p.nHits,
+        p.nHits > 0 ? (p.minMism === 0 ? "完全匹配" : "有错配")
+                    : (p.near ? ("最近位点差 " + p.near.mism + " 个碱基") : "差异较大"));
+      rows.push(row);
+    }
+  }
+  download("引物探针按序列明细.csv", rows.map(function (r) { return r.map(csvCell).join(","); }).join("\n"));
+}
+/* 某「参考 × 引物」的比对三行：优先最优命中，其次最近位点（未命中时也能看到差在哪） */
+function alnTriplet(pr){
+  var a = null;
+  if (pr.nHits > 0 && pr.best) a = pr.best;
+  else if (pr.near) a = makeNearHit(pr);
+  if (!a) return ["", "", ""];
+  return [a.alnQ || "", a.alnM || "", a.alnS || ""];
+}
+function groupIndex(key){
+  var gs = STATE.groups || [], i;
+  for (i = 0; i < gs.length; i++) if (gs[i].key === (key || "0")) return i;
+  return -1;
+}
+function exportMatrix(){
+  if (!STATE.ran) { msg("还没有结果。", true); return; }
+  var qs = STATE.queries, i, j;
+  var head = ["参考序列", "长度(bp)"];
+  for (j = 0; j < qs.length; j++) head.push("[" + (qs[j].role || "·") + "] " + qs[j].name);
+  var rows = [head];
+  for (i = 0; i < STATE.refs.length; i++) {
+    var row = [STATE.refs[i].name, STATE.refs[i].seq.length];
+    for (j = 0; j < qs.length; j++) {
+      var pr = null, k;
+      for (k = 0; k < STATE.pairs.length; k++) if (STATE.pairs[k].refIdx === i && STATE.pairs[k].qIdx === j) { pr = STATE.pairs[k]; break; }
+      if (!pr) { row.push(""); continue; }
+      if (pr.nHits > 0) row.push(pr.minMism === 0 ? "0(完美)" : String(pr.minMism));
+      else row.push(pr.near ? ("未命中(最近" + pr.near.mism + ")") : "未命中");
+    }
+    rows.push(row);
+  }
+  download("引物探针覆盖矩阵.csv", rows.map(function (r) { return r.map(csvCell).join(","); }).join("\n"));
+}
+function exportDetail(){
+  if (!STATE.ran) { msg("还没有结果。", true); return; }
+  var rows = [["参考序列", "参考长度", "引物探针", "角色", "长度", "GC%", "Tm",
+               "是否命中", "命中数", "最小错配", "最佳位置", "链向", "最近位点错配", "最近位置",
+               "比对-Query(5'→3')", "比对-标记(| 匹配 : 简并 X 错配 ? 参考N)", "比对-参考片段"]];
+  var i;
+  for (i = 0; i < STATE.pairs.length; i++) {
+    var p = STATE.pairs[i];
+    var t = alnTriplet(p);
+    rows.push([
+      p.ref.name, p.ref.seq.length, p.q.name, p.q.role || "", p.q.seq.length,
+      fmtNum(gcPct(p.q.seq), 2), fmtNum(calcTm(p.q.seq, STATE.opt.thermo), 2),
+      p.nHits > 0 ? "命中" : "未命中", p.nHits,
+      p.nHits > 0 ? p.minMism : "",
+      p.nHits > 0 ? (p.best.start1 + "-" + p.best.end1) : "",
+      p.nHits > 0 ? p.best.strand : "",
+      p.near ? p.near.mism : "",
+      p.near ? ((p.near.pos0 + 1) + "-" + (p.near.pos0 + p.q.seq.length)) : "",
+      t[0], t[1], t[2]
+    ]);
+  }
+  download("引物探针通用性明细.csv", rows.map(function (r) { return r.map(csvCell).join(","); }).join("\n"));
+}
+
+/* ---------------- HTML 报告（参考序列 / 引探序列 / 完整结果） ---------------- */
+function pad2(n){ return (n < 10 ? "0" : "") + n; }
+function rptNow(){
+  var d = new Date();
+  return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate())
+    + " " + pad2(d.getHours()) + ":" + pad2(d.getMinutes());
+}
+function rptStamp(){
+  var d = new Date();
+  return d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate())
+    + "-" + pad2(d.getHours()) + pad2(d.getMinutes());
+}
+function exportReport(){
+  if (!STATE.ran) { msg("请先运行分析。", true); return; }
+  var refs = STATE.refs, qs = STATE.queries, pairs = STATE.pairs;
+  var multi = (STATE.groups || []).length > 1;
+  var i, j;
+
+  /* 报告要完整：记住每条参考的展开状态 + 「只看有未命中的」开关，
+     临时全展开、关闭过滤，抓完 DOM 后按原状态还原。 */
+  var openByRi = {};
+  var accs0 = $("bySeqWrap").querySelectorAll(".acc");
+  for (i = 0; i < accs0.length; i++) {
+    openByRi[(accs0[i].getAttribute("data-gk") || "") + "|" + accs0[i].getAttribute("data-ri")]
+      = accs0[i].classList.contains("open");
+  }
+  var prevOnly = $("bySeqOnlySus").checked;
+  var prevAllOpen = STATE.allOpen;
+  STATE.allOpen = true;
+  $("bySeqOnlySus").checked = false;
+  renderBySeq();
+  var cap = {
+    kpis: $("kpis").innerHTML,
+    note: $("resNote").innerHTML,
+    bySeq: toDetailsBySeq($("bySeqWrap").innerHTML),
+    matrix: $("covTableWrap").innerHTML,
+    covStats: $("covStats").innerHTML,
+    combos: $("comboWrap").innerHTML,
+    missing: $("missWrap").innerHTML,
+    scale: $("resScale").textContent
+  };
+  /* 还原：先按全局状态重渲染，再逐条恢复 data-ri 对应的展开状态 */
+  STATE.allOpen = prevAllOpen;
+  $("bySeqOnlySus").checked = prevOnly;
+  renderBySeq();
+  var accs1 = $("bySeqWrap").querySelectorAll(".acc");
+  for (i = 0; i < accs1.length; i++) {
+    var ri = (accs1[i].getAttribute("data-gk") || "") + "|" + accs1[i].getAttribute("data-ri");
+    var isOpen = (ri in openByRi) ? openByRi[ri] : prevAllOpen;
+    var bd = accs1[i].querySelector(".accbd");
+    if (bd) bd.style.display = isOpen ? "" : "none";
+    accs1[i].classList.toggle("open", isOpen);
+    var chev = accs1[i].querySelector(".chev");
+    if (chev) chev.textContent = isOpen ? "▴" : "▾";
+  }
+
+  /* 一、参考序列 */
+  var refRows = "";
+  for (i = 0; i < refs.length; i++) {
+    refRows += '<details class="refitem"><summary>' + esc(refs[i].name) + "</summary>"
+      + '<div class="refbody"><div class="refmeta">#' + (i + 1) + " · "
+      + fmtLen(refs[i].seq.length) + " bp</div>"
+      + '<div class="refseq">' + esc(refs[i].seq) + "</div></div></details>\n";
+  }
+
+  /* 二、引探序列（含每条的覆盖统计） */
+  var varRows = "";
+  for (j = 0; j < qs.length; j++) {
+    var q = qs[j];
+    var hit = 0, perfect = 0, maxMm = -1;
+    for (i = 0; i < pairs.length; i++) {
+      var p = pairs[i];
+      if (p.qIdx !== j) continue;
+      if (p.nHits > 0) {
+        hit++;
+        if (p.minMism === 0) perfect++;
+        if (p.minMism > maxMm) maxMm = p.minMism;
+      }
+    }
+    var grpLabel = (STATE.groups[q.gi] && STATE.groups[q.gi].label) || groupLabel(q.grp);
+    varRows += "<tr>"
+      + (multi ? "<td>" + esc(grpLabel) + "</td>" : "")
+      + "<td>" + rolePill(q.role) + "</td><td><b>" + esc(q.name) + "</b></td>"
+      + "<td class='seqcell'>" + esc(q.seq) + "</td>"
+      + "<td class='num'>" + q.seq.length + "</td>"
+      + "<td class='num'>" + fmtNum(gcPct(q.seq), 1) + "</td>"
+      + "<td class='num'>" + fmtNum(calcTm(q.seq, STATE.opt.thermo), 1) + "</td>"
+      + "<td class='num'>" + degCount(q.seq) + "</td>"
+      + "<td class='num'>" + hit + " / " + refs.length + "</td>"
+      + "<td class='num'>" + fmtNum(pct(hit, refs.length), 1) + "%</td>"
+      + "<td class='num'>" + perfect + "</td>"
+      + "<td class='num'>" + (maxMm < 0 ? "—" : maxMm) + "</td></tr>";
+  }
+
+  /* 参数表 */
+  var paramRows = [
+    ["参考序列", refs.length + " 条"],
+    ["引物探针", qs.length + " 个" + (multi ? ("（" + STATE.groups.length + " 组）") : "")],
+    ["允许错配", String(STATE.opt.mm)],
+    ["IUPAC 简并码集合匹配", STATE.opt.deg ? "是（简并码落在集合内不计错配）" : "否"],
+    ["双链搜索", STATE.opt.both ? "是" : "否"],
+    ["最近位点提示", STATE.opt.near ? ("是（最多放宽到 " + STATE.opt.nearCap + " 个错配）") : "否"],
+    ["生成时间", rptNow()]
+  ].map(function (r) {
+    return "<tr><td>" + esc(r[0]) + "</td><td>" + esc(r[1]) + "</td></tr>";
+  }).join("");
+
+  var stEl = document.querySelector("style");
+  var baseCss = stEl ? stEl.textContent : "";
+  var card = function (title, body) {
+    return body && String(body).trim()
+      ? '<div class="card"><h2>' + title + '</h2><div class="body">' + body + "</div></div>\n"
+      : "";
+  };
+  var legend = '<div class="legendrow">'
+    + '<span><i style="background:#e3f5e9"></i>完全匹配（0 错配）</span>'
+    + '<span><i style="background:#fdf3d7"></i>有错配但在阈值内（命中）</span>'
+    + '<span><i style="background:#f1f5f9;border:1px dashed #cbd5e1"></i>未命中，括号内＝最近位点错配数</span>'
+    + '<span><i style="background:#fafbfc"></i>未命中且差得较远</span></div>';
+
+  var H = "<!DOCTYPE html>\n<html lang=\"zh-CN\">\n<head>\n<meta charset=\"utf-8\">\n"
+    + '<meta name="viewport" content="width=device-width,initial-scale=1">\n'
+    + "<title>引物探针通用性检查报告 · " + esc(rptNow()) + "</title>\n"
+    + "<style>\n" + baseCss + "\n"
+    + "body{background:#fff;padding:0}\n"
+    + ".rpt{max-width:1240px;margin:0 auto;padding:22px 24px 44px}\n"
+    + ".rpt h1{font-size:23px;margin:0 0 5px}\n"
+    + ".rpt .meta{color:var(--mut);font-size:12.5px;margin-bottom:16px}\n"
+    + ".rpt h2{font-size:16px;color:var(--pri2);border-left:4px solid var(--pri);padding-left:10px;margin:26px 0 10px}\n"
+    + ".rpt .sub{font-size:12.5px;color:var(--mut);margin:0 0 10px}\n"
+    + ".rpt .seqcell{font-family:var(--mono);font-size:10.5px;word-break:break-all;line-height:1.45}\n"
+    + ".rpt table.param{width:100%;border-collapse:collapse;font-size:12.5px;margin-bottom:6px}\n"
+    + ".rpt table.param td{padding:5px 8px;border-bottom:1px solid var(--line)}\n"
+    + ".rpt table.param td:first-child{color:var(--mut);width:220px}\n"
+    + ".rpt .kpi{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}\n"
+    + ".rpt .acchd{cursor:pointer}\n"
+    + ".rpt details.acc{background:#fff}\n"
+    + ".rpt details.acc>summary.acchd{list-style:none}\n"
+    + ".rpt details.acc>summary.acchd::-webkit-details-marker{display:none}\n"
+    + ".rpt details.acc>summary.acchd::marker{content:''}\n"
+    + ".rpt details.acc[open]{border-color:#bcd4ea}\n"
+    + ".rpt details.acc .chev{width:12px;text-align:center;color:#94a3b8}\n"
+    + ".rpt details.acc .chev::before{content:'\\25B8'}\n"
+    + ".rpt details.acc[open] .chev::before{content:'\\25BE'}\n"
+    + "@media print{.rpt details.acc>.accbd{display:block}}\n"
+    + ".rpt .acchd:hover{background:transparent}\n"
+    + ".rpt .acchd .chev{display:none}\n"
+    + ".rpt details.refitem{border:1px solid var(--line);border-radius:8px;margin-bottom:6px;background:#fbfcfe}\n"
+    + ".rpt details.refitem>summary{cursor:pointer;padding:7px 10px;font-family:var(--mono);font-size:12.5px;font-weight:600;color:var(--pri2);list-style:none}\n"
+    + ".rpt details.refitem>summary::-webkit-details-marker{display:none}\n"
+    + ".rpt details.refitem>summary:before{content:\"▸\";display:inline-block;width:1.2em;color:var(--mut)}\n"
+    + ".rpt details.refitem[open]>summary:before{content:\"▾\"}\n"
+    + ".rpt details.refitem .refbody{padding:6px 10px 10px;border-top:1px dashed var(--line)}\n"
+    + ".rpt details.refitem .refmeta{font-size:11.5px;color:var(--mut);margin-bottom:4px}\n"
+    + ".rpt details.refitem .refseq{font-family:var(--mono);font-size:10.5px;line-height:1.45;word-break:break-all}\n"
+    + "@media print{body{background:#fff}.rpt{padding:0}.card{break-inside:avoid}}\n"
+    + "</style>\n</head>\n<body>\n<div class=\"rpt\">\n"
+    + "<h1>引物探针通用性检查报告</h1>\n"
+    + '<div class="meta">全部计算在浏览器本地完成，不联网、不上传序列。参考侧 N 视为未知碱基、不作为匹配证据；引物探针侧的简并码按集合匹配。</div>\n'
+    + '<table class="param"><tbody>' + paramRows + "</tbody></table>\n"
+    + "<h2>一、参考序列</h2>\n"
+    + '<div class="sub">共 ' + refs.length + " 条；默认只显示名称，点击名称展开完整序列。</div>\n"
+    + refRows
+    + "<h2>二、引探序列</h2>\n"
+    + '<div class="sub">共 ' + qs.length + " 个" + (multi ? ("（" + STATE.groups.length + " 组）") : "")
+    + "。命中 / 覆盖率 = 该条在参考集中命中的条数 / 比例；完美匹配 = 0 错配命中数。</div>\n"
+    + '<table class="mini"><thead><tr>'
+    + (multi ? "<th>组</th>" : "")
+    + '<th>角色</th><th>名称</th><th>序列</th><th class="num">长度(nt)</th><th class="num">GC%</th>'
+    + '<th class="num">Tm(℃)</th><th class="num">简并度</th><th class="num">命中/总数</th>'
+    + '<th class="num">覆盖率</th><th class="num">完美匹配</th><th class="num">最大错配</th></tr></thead><tbody>'
+    + varRows + "</tbody></table>\n"
+    + "<h2>三、评估结果</h2>\n"
+    + '<div class="sub">' + esc(cap.scale) + "；完整结果快照（命中条目默认折叠，可逐条展开）。</div>\n"
+    + '<div class="card"><h2>结果概览</h2><div class="body"><div class="kpi"'
+    + (multi ? ' style="display:block"' : "") + ">" + cap.kpis + "</div>"
+    + '<div class="hint">' + cap.note + "</div></div></div>\n"
+    + '<div class="card"><h2>命中结果（按参考序列）'
+    + '<span class="row"><button class="btn ghost sm" type="button" data-acc="open">⊞ 全部展开</button>'
+    + '<button class="btn ghost sm" type="button" data-acc="close">⊟ 全部折叠</button></span></h2>'
+    + '<div class="body"><div class="hint" style="margin:0 0 9px">'
+    + "每条参考<b>默认折叠</b>：点条目自己展开逐位比对；也可以点右上「全部展开」一次看完。</div>"
+    + cap.bySeq + "</div></div>\n"
+    + (cap.matrix ? ('<div class="card"><h2>覆盖矩阵</h2><div class="body">' + legend
+        + '<div class="scrollbox" style="margin-top:8px">' + cap.matrix
+        + "</div></div></div>\n") : "")
+    + card("引物探针覆盖率", cap.covStats)
+    + card("每条参考的「整组可用性」", cap.combos)
+    + card("未命中清单", cap.missing)
+    + '<div class="foot" style="margin-top:18px">本报告由「引物探针通用性检查」生成，可直接打印为 PDF。</div>\n'
+    + "</div>\n"
+    + "<script>\n"
+    + "(function(){\n"
+    + "  function all(open){\n"
+    + "    var ds=document.querySelectorAll('.rpt details.acc');\n"
+    + "    for(var i=0;i<ds.length;i++) ds[i].open=open;\n"
+    + "  }\n"
+    + "  document.addEventListener('click',function(e){\n"
+    + "    var b=e.target.closest&&e.target.closest('[data-acc]');\n"
+    + "    if(!b) return;\n"
+    + "    all(b.getAttribute('data-acc')==='open');\n"
+    + "    if(window.scrollY>document.querySelector('.rpt').offsetTop) return;\n"
+    + "  });\n"
+    + "  window.addEventListener('beforeprint',function(){ all(true); });\n"
+    + "})();\n"
+    + "</scr" + "ipt>\n</body>\n</html>";
+
+  var blob = new Blob([H], { type: "text/html;charset=utf-8" });
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "引物探针通用性检查-报告-" + rptStamp() + ".html";
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); document.body.removeChild(a); }, 0);
+  msg("报告已生成：" + fmtLen(H.length) + " 字符（含参考序列 / 引探序列 / 完整结果）。");
+}
+
+/* 报告里的「命中结果」默认折叠：把每条 .acc 转成原生 <details>。
+   用 <details> 而不是靠脚本切 display —— 静态 HTML 打开就能点开，
+   邮件里预览、双击本地文件、打印都不依赖 JS。 */
+function toDetailsBySeq(html){
+  var box = document.createElement("div");
+  box.innerHTML = html || "";
+  var accs = box.querySelectorAll(".acc"), i;
+  for (i = 0; i < accs.length; i++) {
+    var acc = accs[i];
+    var head = acc.querySelector(".acchd");
+    var body = acc.querySelector(".accbd");
+    if (!head || !body) continue;
+    var d = document.createElement("details");
+    d.className = "acc";
+    var ri = acc.getAttribute("data-ri"), gk = acc.getAttribute("data-gk");
+    if (ri !== null) d.setAttribute("data-ri", ri);
+    if (gk !== null) d.setAttribute("data-gk", gk);
+    var sum = document.createElement("summary");
+    sum.className = "acchd";
+    sum.innerHTML = head.innerHTML;
+    var chev = sum.querySelector(".chev");
+    if (chev) chev.textContent = "";        // 箭头交给 CSS 按 [open] 换
+    body.style.display = "";                // 内容保留，是否显示由 <details> 决定
+    d.appendChild(sum);
+    d.appendChild(body);
+    acc.parentNode.replaceChild(d, acc);
+  }
+  return box.innerHTML;
+}
+
+/* ---------------- 清空 ---------------- */
+function clearResult(){
+  STATE.pairs = []; STATE.combos = []; STATE.ran = false; STATE.sel = null;
+  $("resWrap").style.display = "none";
+  $("runStat").textContent = "";
+  msg("");
+}
+
+/* ---------------- 初始化 ---------------- */
+function init(){
+  bindFile("btnRefFile", "refFile", "refIn");
+  $("refIn").oninput = updateStats;
+  $("btnAccFetch").onclick = fetchAccSeqs;
+  $("accIn").addEventListener("keydown", function (ev) {
+    if (ev.key === "Enter" && !ev.shiftKey) { ev.preventDefault(); fetchAccSeqs(); }
+  });
+
+  /* 引物探针：先建第 1 个组框，之后用「＋ 添加一组」追加 */
+  $("qryGroups").innerHTML = groupBoxHtml(0);
+  refreshGroupIds();
+  bindGroupEvents();
+
+  $("btnRefClear").onclick = function(){ $("refIn").value = ""; updateStats(); };
+  $("btnBulk").onclick = function(){
+    var box = $("bulkBox");
+    box.hidden = !box.hidden;
+    if (!box.hidden) { $("bulkIn").focus(); }
+  };
+  $("btnBulkRun").onclick = runBulkImport;
+  $("bulkIn").addEventListener("keydown", function (ev) {
+    if ((ev.ctrlKey || ev.metaKey) && ev.key === "Enter") { ev.preventDefault(); runBulkImport(); }
+  });
+  $("btnAddGroup").onclick = function(){
+    var n = $("qryGroups").querySelectorAll(".qgroup").length;
+    var tmp = document.createElement("div");
+    tmp.innerHTML = groupBoxHtml(n);
+    var box = tmp.firstChild;
+    $("qryGroups").appendChild(box);
+    refreshGroupIds();
+    updateStats();
+    syncGroupScroll();
+    if (box.scrollIntoView) box.scrollIntoView({ block: "nearest" });
+    box.querySelector(".qslot input").focus();
+  };
+  $("btnQryClear").onclick = function(){
+    var boxes = $("qryGroups").querySelectorAll(".qgroup");
+    for (var i = 0; i < boxes.length; i++) {
+      var ins = boxes[i].querySelectorAll(".qslot input");
+      for (var j = 0; j < ins.length; j++) ins[j].value = "";
+    }
+    updateStats();
+  };
+  $("btnRefDemo").onclick = function(){
+    $("refIn").value = demoData().refs;
+    updateStats();
+    msg("示例：6 条参考序列（含完美匹配、若干错配、3 nt 缺失、以及一条差异很大的序列）。");
+  };
+  $("btnQryDemo").onclick = function(){
+    var boxes = $("qryGroups").querySelectorAll(".qgroup");
+    fillGroupSlots(boxes[0], parseAny(demoData().qrys));
+    updateStats();
+    msg("示例：第 1 组填入 F / P / R 三条引物探针；可点「＋ 添加一组引物探针」再放一套设计。");
+  };
+  $("btnRun").onclick = doRun;
+  $("btnClearRst").onclick = clearResult;
+  $("onlyMiss").onchange = function(){ if (STATE.ran) renderMatrix(); };
+  $("bySeqOnlySus").onchange = function(){ if (STATE.ran) renderBySeq(); };
+  $("btnExpandAll").onclick = function(){ setAllAcc(true); };
+  $("btnCollapseAll").onclick = function(){ setAllAcc(false); };
+  $("btnCsvBySeq").onclick = exportBySeq;
+  $("btnCsvMatrix").onclick = exportMatrix;
+  $("btnCsvDetail").onclick = exportDetail;
+  $("btnReport").onclick = exportReport;
+  $("btnReport2").onclick = exportReport;
+  updateStats();
+}
+
+/* 把序列填进该组的 F / P / R 三个格子：
+   先按名字里的 F/R/P 关键词对号入座（F1→F、P1→P、R1→R），识别不出的按 F→P→R 补空位。 */
+function fillGroupSlots(box, recs){
+  var ins = box.querySelectorAll(".qslot input"), i, k;
+  var filled = {};
+  for (i = 0; i < ins.length; i++) ins[i].value = "";
+  function put(role, rec) {
+    if (filled[role]) return false;
+    var nm = box.querySelector('.qslot input.nm[data-role="' + role + '"]');
+    var sq = box.querySelector('.qslot input.sq[data-role="' + role + '"]');
+    if (!sq) return false;
+    if (nm) nm.value = rec.name || "";
+    sq.value = rec.seq;
+    filled[role] = 1;
+    return true;
+  }
+  var rest = [], r;
+  for (i = 0; i < recs.length; i++) {
+    r = classify(recs[i].name);
+    if (r && put(r, recs[i])) continue;
+    rest.push(recs[i]);
+  }
+  var order = ["F", "P", "R"];
+  for (i = 0; i < rest.length; i++) {
+    for (k = 0; k < order.length; k++) if (put(order[k], rest[i])) break;
+  }
+  return Object.keys(filled).length;
+}
+
+/* 组框里的事件：上传 fa / 删除组 / 输入（委托，新增组自动生效） */
+function bindGroupEvents(){
+  var wrap = $("qryGroups");
+  wrap.addEventListener("click", function (e) {
+    var t = e.target;
+    if (!t.classList) return;
+    if (t.classList.contains("qgfile")) {
+      t.parentNode.querySelector(".qginput").click();
+      return;
+    }
+    if (t.classList.contains("qgdel")) {
+      var boxes = wrap.querySelectorAll(".qgroup");
+      if (boxes.length <= 1) return;
+      var box = t.closest(".qgroup");
+      box.parentNode.removeChild(box);
+      refreshGroupIds();
+      updateStats();
+      syncGroupScroll();
+    }
+  });
+  wrap.addEventListener("input", function (e) {
+    if (e.target.tagName === "INPUT" && e.target.closest(".qslot")) updateStats();
+  });
+  wrap.addEventListener("change", function (e) {
+    var t = e.target;
+    if (!t.classList || !t.classList.contains("qginput")) return;
+    var f = t.files && t.files[0];
+    if (!f) return;
+    var box = t.closest(".qgroup");
+    var fr = new FileReader();
+    fr.onload = function () {
+      var txt = String(fr.result || "");
+      var recs = parseAny(txt);
+      var filled = fillGroupSlots(box, recs);
+      updateStats();
+      if (recs.length > 3) msg("该文件有 " + recs.length + " 条序列，只取前 3 条填入 F / P / R。", true);
+      else if (!filled) msg("文件里没解析到序列。", true);
+    };
+    fr.readAsText(f, "utf-8");
+    t.value = "";
+  });
+}
+
+/* 供自动化测试调用 */
+window.__cov = {
+  parseFasta: parseFasta, parseAny: parseAny,
+  revcomp: revcomp, baseMatch: baseMatch,
+  classify: classify, calcTm: calcTm, gcPct: gcPct,
+  seedCandidates: seedCandidates, verifyAt: verifyAt, locateOnStrand: locateOnStrand,
+  locateOne: locateOne, nearestOnStrand: nearestOnStrand, nearest: nearest,
+  evalPair: evalPair, buildCombos: buildCombos, readOpt: readOpt,
+  rolePill: rolePill, hasProbeRole: hasProbeRole, prodLine: prodLine,
+  countN: countN, alnMark: alnMark, refRowHtml: refRowHtml, alignmentFigure: alignmentFigure,
+  comboVerdict: comboVerdict, groupLabel: groupLabel, groupIndex: groupIndex,
+  groupBodyHtml: groupBodyHtml, accBodyHtml: accBodyHtml, accItem: accItem,
+  setAllAcc: setAllAcc, readQueryGroups: readQueryGroups, refreshGroupIds: refreshGroupIds,
+  parseSlotValue: parseSlotValue, fillGroupSlots: fillGroupSlots, groupBoxHtml: groupBoxHtml,
+  renderBySeq: renderBySeq, exportBySeq: exportBySeq, pairBodyHtml: pairBodyHtml, pairOfRC: pairOfRC,
+  demoData: demoData, fmtLen: fmtLen, pct: pct,
+  state: STATE, doRun: doRun, updateStats: updateStats, renderAll: renderAll, init: init
+};
+
+window.__covReady = true;
+
+if (typeof document !== "undefined" && document.addEventListener) {
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
+}
+})();
+</script>
+</body>
+</html>

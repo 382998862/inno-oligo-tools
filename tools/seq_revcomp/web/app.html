@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>序列反向互补 · 反向互补 / 反向 / 互补</title>
+<style>
+:root{
+  --pri:#2e75b6; --pri2:#1b4965; --pri3:#0d1b2a;
+  --ink:#0f172a; --mut:#64748b; --line:#e2e8f0; --bg:#f5f7fa;
+  --ok:#1b7f4f; --warn:#b8860b; --bad:#c0392b;
+  --mono:"JetBrains Mono",Consolas,"Courier New",monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  background:var(--bg); color:var(--ink); font-size:14px; line-height:1.6;
+}
+header{background:linear-gradient(135deg,var(--pri3),var(--pri2) 55%,var(--pri));color:#fff;padding:16px 22px 14px}
+header h1{margin:0;font-size:19px;letter-spacing:.3px;display:flex;align-items:center;gap:9px}
+header h1 .ver{font-size:11px;font-weight:400;background:rgba(255,255,255,.18);padding:2px 8px;border-radius:9px;letter-spacing:0}
+header .sub{margin-top:5px;font-size:12.5px;opacity:.92}
+.wrap{max-width:100%;margin:0 auto;padding:14px 16px 18px}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;margin-bottom:12px;overflow:hidden}
+.card>h2{margin:0;padding:10px 16px;font-size:14px;border-bottom:1px solid var(--line);background:#fbfcfe;color:var(--pri2);
+  display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.card>div.body{padding:12px 16px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{border:1px solid var(--pri);background:var(--pri);color:#fff;padding:6px 14px;border-radius:6px;cursor:pointer;font-size:13px;font-family:inherit;transition:.15s}
+.btn:hover{filter:brightness(1.08)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.ghost{background:#fff;color:var(--pri2);border-color:var(--line)}
+.btn.ghost:hover{border-color:var(--pri);background:#f4f8fc}
+.btn.sm{padding:4px 10px;font-size:12px}
+select{padding:5px 8px;border:1px solid var(--line);border-radius:6px;font-size:13px;font-family:inherit;background:#fff;color:var(--ink)}
+label.f{display:inline-flex;flex-direction:column;gap:2px;font-size:11.5px;color:var(--mut)}
+label.cb{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;cursor:pointer}
+.hint{font-size:12px;color:var(--mut);line-height:1.7}
+.hint b{color:var(--ink)}
+code{background:#f1f5f9;padding:1px 5px;border-radius:4px;font-family:var(--mono);font-size:11.5px}
+
+/* 模式切换 */
+.modes{display:flex;gap:8px;flex-wrap:wrap}
+.mode{flex:1 1 150px;min-width:130px;border:1.5px solid var(--line);background:#fff;border-radius:9px;padding:10px 12px;
+  cursor:pointer;font-family:inherit;font-size:14px;color:var(--ink);text-align:left;transition:.15s;position:relative}
+.mode small{display:block;font-size:11px;color:var(--mut);margin-top:2px;font-weight:400}
+.mode:hover{border-color:#b9d3ea;background:#fbfdff}
+.mode.on{border-color:var(--pri);background:#f2f8ff;box-shadow:0 0 0 3px rgba(46,117,182,.10)}
+.mode.on .mt{color:var(--pri2);font-weight:700}
+.mode .mt{display:flex;align-items:center;gap:6px}
+.mode .mseq{font-family:var(--mono);font-size:11.5px;color:var(--mut);margin-top:4px}
+.mdesc{margin-top:10px;font-size:12.5px;color:var(--mut);line-height:1.7;padding:8px 10px;background:#f8fafc;border-radius:7px;border-left:3px solid var(--pri)}
+.mdesc b{color:var(--ink)}
+
+/* 双栏 */
+.split{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:860px){.split{grid-template-columns:1fr}}
+.pane{background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
+.pane .ph{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+  padding:8px 12px;border-bottom:1px solid var(--line);background:#fbfcfe;font-size:12.5px;color:var(--pri2);font-weight:600}
+.pane .ph .st{font-weight:400;color:var(--mut);font-family:var(--mono);font-size:11.5px}
+.pane .tools{display:flex;gap:6px}
+textarea#inp{width:100%;min-height:300px;height:340px;border:0;border-radius:0;padding:11px 13px;
+  font-family:var(--mono);font-size:12.5px;line-height:1.65;resize:vertical;background:#fff;color:var(--ink);outline:none}
+pre#out{flex:1;margin:0;min-height:300px;height:340px;overflow:auto;padding:11px 13px;
+  font-family:var(--mono);font-size:12.5px;line-height:1.65;background:#fcfdfe;color:var(--ink);white-space:pre-wrap;word-break:break-all}
+pre#out .hd{color:var(--pri2);font-weight:700}
+pre#out .empty{color:var(--mut)}
+.stat{margin-top:9px;font-size:12px;color:var(--mut);line-height:1.8}
+.stat b{color:var(--ink);font-family:var(--mono)}
+.pill{display:inline-block;padding:1px 8px;border-radius:9px;font-size:11.5px;background:#f1f5f9;color:var(--mut)}
+.pill.ok{background:#e8f5ee;color:var(--ok)}
+.pill.warn{background:#fdf6e3;color:var(--warn)}
+.pill.bad{background:#fdeceb;color:var(--bad)}
+.footbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.gap{flex:1}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>序列反向互补 <span class="ver">v1.0.0</span></h1>
+  <div class="sub">反向互补 / 反向 / 互补 · 支持 IUPAC 简并码、DNA / RNA 自动识别、批量 FASTA · 全部在浏览器本地完成</div>
+</header>
+
+<div class="wrap">
+
+  <!-- ① 模式 -->
+  <div class="card">
+    <h2>① 选择操作</h2>
+    <div class="body">
+      <div class="modes" id="modes">
+        <button class="mode on" data-mode="revcomp" type="button">
+          <span class="mt">🔁 反向互补<small>默认 · 双链另一条链 5′→3′</small></span>
+          <div class="mseq" id="demoRC">ACGT → ACGT</div>
+        </button>
+        <button class="mode" data-mode="rev" type="button">
+          <span class="mt">↔️ 反向<small>只倒序，不互补</small></span>
+          <div class="mseq" id="demoRV">ACGT → TGCA</div>
+        </button>
+        <button class="mode" data-mode="comp" type="button">
+          <span class="mt">🧬 互补<small>只互补，不倒序</small></span>
+          <div class="mseq" id="demoCP">ACGT → TGCA</div>
+        </button>
+      </div>
+      <div class="mdesc" id="mdesc"></div>
+    </div>
+  </div>
+
+  <!-- ② 参数 -->
+  <div class="card">
+    <h2>② 输出选项</h2>
+    <div class="body">
+      <div class="row">
+        <label class="f">核酸类型
+          <select id="optRna">
+            <option value="auto" selected>自动识别</option>
+            <option value="dna">DNA（A↔T）</option>
+            <option value="rna">RNA（A↔U）</option>
+          </select>
+        </label>
+        <label class="f">大小写
+          <select id="optCase">
+            <option value="keep" selected>保留原样</option>
+            <option value="upper">统一大写</option>
+          </select>
+        </label>
+        <label class="f">每行字符数
+          <select id="optWrap">
+            <option value="0">不换行</option>
+            <option value="60">60</option>
+            <option value="70" selected>70</option>
+            <option value="80">80</option>
+            <option value="100">100</option>
+          </select>
+        </label>
+        <label class="cb"><input type="checkbox" id="optSuffix" checked> FASTA 名字加后缀（_revcomp / _rev / _comp）</label>
+        <label class="cb"><input type="checkbox" id="optGap" checked> 保留 gap 字符（- 与 .）</label>
+      </div>
+      <div class="hint" style="margin-top:8px">
+        自动识别：序列里出现 <code>U</code> 且没有 <code>T</code> 时按 RNA 处理，A 的互补输出 <b>U</b>；
+        否则按 DNA 处理，A 的互补输出 <b>T</b>。简并码按 IUPAC 规则互补（R↔Y、K↔M、S↔S、W↔W、B↔V、D↔H、N↔N）。
+      </div>
+    </div>
+  </div>
+
+  <!-- ③ 输入 / 输出 -->
+  <div class="split">
+    <div class="pane">
+      <div class="ph">
+        <span>③ 输入序列</span>
+        <span class="st" id="inStat">0 条 · 0 bp</span>
+      </div>
+      <textarea id="inp" spellcheck="false" placeholder=">seq1 可选的描述&#10;GCATAACTTCAGCAAGCACCTCGAGACCATCATCCACACAAAG&#10;&#10;也可以直接粘贴裸序列，支持多条、支持多行折行、支持小写与简并码"></textarea>
+    </div>
+    <div class="pane">
+      <div class="ph">
+        <span>④ 结果</span>
+        <span class="tools">
+          <button class="btn ghost sm" id="btnCopy" type="button">📋 复制</button>
+          <button class="btn ghost sm" id="btnDl" type="button">⬇ 下载</button>
+        </span>
+      </div>
+      <pre id="out" class="empty">结果会实时显示在这里。</pre>
+    </div>
+  </div>
+
+  <div class="stat" id="stat"></div>
+
+  <div class="footbar">
+    <button class="btn ghost" id="btnSwap" type="button">⇄ 结果回填输入（再取一次即可验算还原）</button>
+    <button class="btn ghost" id="btnDemo" type="button">载入示例</button>
+    <button class="btn ghost" id="btnClear" type="button">清空</button>
+    <span class="gap"></span>
+    <span class="hint" id="msg"></span>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  /* ---------------- IUPAC 互补表 ---------------- */
+  /* DNA：A↔T；RNA：A↔U。简并码双向对应，S/W/N 自互补。 */
+  var COMP_DNA = {
+    A: "T", T: "A", U: "A", G: "C", C: "G",
+    R: "Y", Y: "R", K: "M", M: "K", S: "S", W: "W",
+    B: "V", V: "B", D: "H", H: "D", N: "N", X: "X",
+    "-": "-", ".": "."
+  };
+  var COMP_RNA = {};
+  (function () {
+    for (var k in COMP_DNA) if (Object.prototype.hasOwnProperty.call(COMP_DNA, k)) COMP_RNA[k] = COMP_DNA[k];
+    COMP_RNA.A = "U";   /* RNA 里 A 的互补是 U */
+    COMP_RNA.U = "A";
+  })();
+
+  var VALID = "ACGTURYKMSWBDHVNX";
+
+  /* 等价类：用于判断输入里有没有「真的需要互补」的碱基 */
+  function isLetter(ch) { return /[A-Za-z]/.test(ch); }
+
+  /* ---------------- 解析 ---------------- */
+  /* 返回 { recs:[{name,desc,seq}], invalid:{char:count}, gapCount } */
+  function parseInput(text, keepGap) {
+    var invalid = {}, gapCount = 0, recs = [], i;
+    function scan(raw) {
+      var out = "", j, ch, up;
+      for (j = 0; j < raw.length; j++) {
+        ch = raw.charAt(j);
+        if (/\s/.test(ch)) continue;
+        if (ch === "-" || ch === ".") {
+          if (keepGap) { out += ch; gapCount++; }
+          else { invalid[ch] = (invalid[ch] || 0) + 1; }
+          continue;
+        }
+        up = ch.toUpperCase();
+        if (VALID.indexOf(up) >= 0) { out += ch; continue; }
+        invalid[ch] = (invalid[ch] || 0) + 1;
+      }
+      return out;
+    }
+
+    var hasHeader = /^\s*>/.test(text);
+    if (!hasHeader) {
+      var only = scan(text);
+      if (only) recs.push({ name: "", desc: "", seq: only });
+      return { recs: recs, invalid: invalid, gapCount: gapCount, fasta: false };
+    }
+
+    var lines = text.split(/\r?\n/), cur = null, buf = [];
+    function flush() {
+      if (!cur) return;
+      var s = scan(buf.join(""));
+      if (s) recs.push({ name: cur.name, desc: cur.desc, seq: s });
+    }
+    for (i = 0; i < lines.length; i++) {
+      var ln = lines[i];
+      if (/^\s*>/.test(ln)) {
+        flush();
+        var body = ln.replace(/^\s*>/, "");
+        var sp = body.search(/\s/);
+        cur = sp < 0 ? { name: body, desc: "" } : { name: body.slice(0, sp), desc: body.slice(sp + 1).trim() };
+        buf = [];
+      } else if (cur) {
+        buf.push(ln);
+      }
+    }
+    flush();
+    return { recs: recs, invalid: invalid, gapCount: gapCount, fasta: true };
+  }
+
+  /* ---------------- 变换 ---------------- */
+  function detectRNA(recs, force) {
+    if (force === "rna") return true;
+    if (force === "dna") return false;
+    var u = 0, t = 0;
+    for (var i = 0; i < recs.length; i++) {
+      var s = recs[i].seq.toUpperCase();
+      for (var j = 0; j < s.length; j++) {
+        if (s.charAt(j) === "U") u++;
+        else if (s.charAt(j) === "T") t++;
+      }
+    }
+    return u > 0 && t === 0;
+  }
+
+  function compOne(ch, table, upper) {
+    var up = ch.toUpperCase();
+    var c = table[up];
+    if (c === undefined) return ch;
+    if (upper) return c;
+    return (ch === up) ? c : c.toLowerCase();
+  }
+
+  /* mode: revcomp | rev | comp */
+  function transformSeq(seq, mode, rna, upper) {
+    var table = rna ? COMP_RNA : COMP_DNA;
+    var i, n = seq.length, out = "";
+    if (mode === "rev") {
+      for (i = n - 1; i >= 0; i--) out += seq.charAt(i);
+      return out;
+    }
+    if (mode === "comp") {
+      for (i = 0; i < n; i++) out += compOne(seq.charAt(i), table, upper);
+      return out;
+    }
+    /* revcomp：从尾到头取互补 */
+    for (i = n - 1; i >= 0; i--) out += compOne(seq.charAt(i), table, upper);
+    return out;
+  }
+
+  function wrapSeq(seq, w) {
+    if (!w || w <= 0) return seq;
+    var out = [], i;
+    for (i = 0; i < seq.length; i += w) out.push(seq.substr(i, w));
+    return out.join("\n");
+  }
+
+  function suffixOf(mode) {
+    return mode === "rev" ? "_rev" : (mode === "comp" ? "_comp" : "_revcomp");
+  }
+
+  /* ---------------- 统计 ---------------- */
+  function gcPct(seq) {
+    var gc = 0, n = 0, i, ch;
+    for (i = 0; i < seq.length; i++) {
+      ch = seq.charAt(i).toUpperCase();
+      if (ch === "G" || ch === "C" || ch === "S") gc++;
+      if (VALID.indexOf(ch) >= 0) n++;
+    }
+    return n ? gc / n * 100 : 0;
+  }
+
+  function fmtInt(n) {
+    return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  }
+
+  /* ---------------- 状态 ---------------- */
+  var MODE = "revcomp";
+  var DESC = {
+    revcomp: "<b>反向互补</b>：先互补得到双链的另一条链，再把方向倒过来，使其按 5′→3′ 阅读。" +
+      "这是设计下游引物（R）、把负链坐标换算到正链、检查探针方向时最常用的操作。" +
+      "对同一条序列连续做两次反向互补，会还原成原序列。",
+    rev: "<b>反向</b>：只把序列倒序，不做碱基互补。用于把 5′→3′ 的序列改写成 3′→5′ 的表示。" +
+      "注意这<b>不是</b>另一条链——另一条链要用反向互补。",
+    comp: "<b>互补</b>：只做碱基互补，保持 5′→3′ 方向不变。用于按位对照另一条链的同一位置。"
+  };
+
+  var lastOut = { text: "", fasta: false };
+
+  /* ---------------- 主流程 ---------------- */
+  function readOpts() {
+    return {
+      rna: $("optRna").value,
+      upper: $("optCase").value === "upper",
+      wrap: parseInt($("optWrap").value, 10) || 0,
+      suffix: $("optSuffix").checked,
+      keepGap: $("optGap").checked
+    };
+  }
+
+  function run() {
+    var o = readOpts();
+    var parsed = parseInput($("inp").value, o.keepGap);
+    var recs = parsed.recs;
+    var rna = detectRNA(recs, o.rna);
+    var i;
+
+    /* 输入统计 */
+    var inLen = 0;
+    for (i = 0; i < recs.length; i++) inLen += recs[i].seq.length;
+    $("inStat").textContent = recs.length + " 条 · " + fmtInt(inLen) + " bp" +
+      (rna ? " · RNA" : " · DNA");
+
+    if (!recs.length) {
+      $("out").innerHTML = '<span class="empty">结果会实时显示在这里。</span>';
+      $("out").classList.add("empty");
+      lastOut = { text: "", fasta: false };
+      $("stat").innerHTML = "";
+      $("msg").textContent = "";
+      $("btnCopy").disabled = true;
+      $("btnDl").disabled = true;
+      return;
+    }
+
+    var blocks = [], outLen = 0, outGc = [];
+    for (i = 0; i < recs.length; i++) {
+      var r = recs[i];
+      var t = transformSeq(r.seq, MODE, rna, o.upper);
+      outLen += t.length;
+      outGc.push(gcPct(t));
+      var nm = r.name || ("seq" + (i + 1));
+      var useName = parsed.fasta ? (nm + (o.suffix ? suffixOf(MODE) : "")) : "";
+      var head = useName ? (">" + useName + (r.desc ? " " + r.desc : "")) : "";
+      blocks.push({ head: head, seq: t, name: nm });
+    }
+
+    /* 渲染（不把用户内容当 HTML） */
+    var frag = document.createDocumentFragment(), k;
+    for (k = 0; k < blocks.length; k++) {
+      if (blocks[k].head) {
+        var hd = document.createElement("span");
+        hd.className = "hd";
+        hd.textContent = blocks[k].head;
+        frag.appendChild(hd);
+        frag.appendChild(document.createTextNode("\n"));
+      }
+      frag.appendChild(document.createTextNode(wrapSeq(blocks[k].seq, o.wrap) + "\n"));
+      if (k < blocks.length - 1 && o.wrap > 0) frag.appendChild(document.createTextNode("\n"));
+    }
+    var out = $("out");
+    out.classList.remove("empty");
+    out.textContent = "";
+    out.appendChild(frag);
+
+    /* 纯文本（复制/下载用，保证与显示一致） */
+    var plain = "";
+    for (k = 0; k < blocks.length; k++) {
+      if (blocks[k].head) plain += blocks[k].head + "\n";
+      plain += wrapSeq(blocks[k].seq, o.wrap) + "\n";
+      if (k < blocks.length - 1) plain += "\n";
+    }
+    lastOut = { text: plain.replace(/\n+$/, "\n"), fasta: parsed.fasta };
+
+    /* 统计 */
+    var avgGc = 0, sg = 0;
+    for (k = 0; k < outGc.length; k++) sg += outGc[k];
+    avgGc = outGc.length ? sg / outGc.length : 0;
+    var st = "结果 <b>" + fmtInt(outLen) + "</b> bp · 平均 GC <b>" + avgGc.toFixed(1) + "%</b>"
+      + ' · <span class="pill ' + (rna ? "warn" : "ok") + '">' + (rna ? "RNA（A↔U）" : "DNA（A↔T）") + "</span>"
+      + ' · <span class="pill">' + modeLabel(MODE) + "</span>";
+    if (recs.length > 1) st += " · " + recs.length + " 条（每行一条结果）";
+    if (parsed.gapCount) st += " · 保留 gap <b>" + parsed.gapCount + "</b> 个";
+    var invKeys = Object.keys(parsed.invalid);
+    if (invKeys.length) {
+      var detail = invKeys.map(function (c) { return (c === " " ? "空格" : c) + " ×" + parsed.invalid[c]; }).join("、");
+      st += ' · <span class="pill bad">已剔除非法字符 ' + detail + "</span>";
+    }
+    $("stat").innerHTML = st;
+
+    $("btnCopy").disabled = false;
+    $("btnDl").disabled = false;
+    $("msg").textContent = "";
+  }
+
+  function modeLabel(m) {
+    return m === "rev" ? "反向" : (m === "comp" ? "互补" : "反向互补");
+  }
+
+  /* ---------------- 交互 ---------------- */
+  var timer = null;
+  function schedule() {
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(run, 90);
+  }
+
+  function setMode(m) {
+    MODE = m;
+    var bs = document.querySelectorAll(".mode");
+    for (var i = 0; i < bs.length; i++) {
+      bs[i].classList.toggle("on", bs[i].getAttribute("data-mode") === m);
+    }
+    $("mdesc").innerHTML = DESC[m] || "";
+    run();
+  }
+
+  function setMsg(t, bad) {
+    $("msg").innerHTML = t ? ('<span class="pill ' + (bad ? "bad" : "ok") + '">' + t + "</span>") : "";
+  }
+
+  function copyOut() {
+    if (!lastOut.text) return;
+    var done = function () { setMsg("已复制到剪贴板"); };
+    var fail = function () {
+      /* 回退：选中输出区内容，提示手动复制（file:// 或受限 iframe 下 clipboard 可能不可用） */
+      var r = document.createRange();
+      r.selectNodeContents($("out"));
+      var sel = window.getSelection();
+      sel.removeAllRanges(); sel.addRange(r);
+      setMsg("已选中结果，请按 Ctrl+C 复制", true);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(lastOut.text).then(done, fail);
+    } else { fail(); }
+  }
+
+  function download() {
+    if (!lastOut.text) return;
+    var ext = lastOut.fasta ? ".fa" : ".txt";
+    var blob = new Blob([lastOut.text], { type: "text/plain;charset=utf-8" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "seq_" + MODE + ext;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); document.body.removeChild(a); }, 0);
+    setMsg("已下载 " + a.download);
+  }
+
+  function swap() {
+    if (!lastOut.text) return;
+    $("inp").value = lastOut.text;
+    run();
+    setMsg("已回填。再点一次同样的操作即可验算是否还原", false);
+  }
+
+  function clearAll() {
+    $("inp").value = "";
+    run();
+    $("inp").focus();
+  }
+
+  var DEMO =
+    ">KJ541759 示例：禽流感 HA 片段（119 bp）\n" +
+    "GCATAACTTCAGCAAGCACCTCGAGACCATCATCCACACAAAGGTCGACCAGAACAAAGCGTG\n" +
+    "GGAATCTGAAGGAGATCTCCACGAGTTCTGCTCAAGTACTGTCAAGCCATGCAACG\n" +
+    ">probe_demo 含简并码与 gap 的演示\n" +
+    "GTCGACCAGAACAAAGCRTGGGAAN-ACGT";
+
+  function loadDemo() {
+    $("inp").value = DEMO;
+    setMode("revcomp");
+    setMsg("已载入示例（2 条，含简并码与 gap）");
+  }
+
+  var inited = false;
+  function init() {
+    if (inited) return;
+    inited = true;
+    var bs = document.querySelectorAll(".mode");
+    for (var i = 0; i < bs.length; i++) {
+      bs[i].addEventListener("click", function (e) {
+        var b = e.currentTarget || e.target;
+        while (b && !b.getAttribute("data-mode")) b = b.parentNode;
+        if (b) setMode(b.getAttribute("data-mode"));
+      });
+    }
+    $("inp").addEventListener("input", schedule);
+    ["optRna", "optCase", "optWrap", "optSuffix", "optGap"].forEach(function (id) {
+      $(id).addEventListener("change", run);
+    });
+    $("btnCopy").addEventListener("click", copyOut);
+    $("btnDl").addEventListener("click", download);
+    $("btnSwap").addEventListener("click", swap);
+    $("btnDemo").addEventListener("click", loadDemo);
+    $("btnClear").addEventListener("click", clearAll);
+
+    /* Ctrl/Cmd+Enter 立即刷新 */
+    $("inp").addEventListener("keydown", function (e) {
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); run(); }
+    });
+
+    $("mdesc").innerHTML = DESC[MODE];
+    $("btnCopy").disabled = true;
+    $("btnDl").disabled = true;
+    run();
+  }
+
+  /* 顶部的模式小样：随核酸类型变化的示例（DNA / RNA 各一份） */
+  function refreshDemos() {
+    var rna = $("optRna").value === "rna";
+    var a = rna ? "ACGU" : "ACGT";
+    $("demoRC").textContent = a + " → " + transformSeq(a, "revcomp", rna, true);
+    $("demoRV").textContent = a + " → " + transformSeq(a, "rev", rna, true);
+    $("demoCP").textContent = a + " → " + transformSeq(a, "comp", rna, true);
+  }
+
+  function boot() {
+    init();
+    refreshDemos();
+    $("optRna").addEventListener("change", refreshDemos);
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", boot);
+  } else {
+    boot();
+  }
+
+  /* 供测试与调试用（浏览器上下文出口） */
+  var API = {
+    parseInput: parseInput, transformSeq: transformSeq, detectRNA: detectRNA,
+    wrapSeq: wrapSeq, gcPct: gcPct, compOne: compOne, suffixOf: suffixOf,
+    COMP_DNA: COMP_DNA, COMP_RNA: COMP_RNA, modeLabel: modeLabel,
+    setMode: setMode, run: run, loadDemo: loadDemo, swap: swap,
+    getMode: function () { return MODE; }, getLastOut: function () { return lastOut; }
+  };
+  if (typeof window !== "undefined") { window.__rc = API; window.__rcReady = true; }
+  if (typeof module !== "undefined" && module.exports) { module.exports = API; }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>名称查 TaxID</title>
+<style>
+:root{
+  --ink:#0F172A; --ink2:#334155; --mut:#64748B; --mut2:#8A97A8;
+  --line:#E6EAF2; --line2:#D8DEE9; --bg:#F5F7FA; --card:#fff;
+  --brand:#2563EB; --brand-d:#1D4ED8; --brand-l:#EFF4FF;
+  --ok:#047857; --warn:#B45309; --bad:#BE123C; --violet:#6D28D9;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Courier New",monospace;
+}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none !important}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--ink); font-size:14px; line-height:1.6;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+button{font:inherit}
+
+header{
+  position:relative; overflow:hidden;
+  background:linear-gradient(135deg,#0B1220 0%,#1A2436 52%,#243B57 100%);
+  color:#fff; padding:20px 24px 18px;
+}
+header::after{
+  content:''; position:absolute; inset:0; pointer-events:none;
+  background-image:linear-gradient(rgba(120,160,220,.07) 1px,transparent 1px),
+                   linear-gradient(90deg,rgba(120,160,220,.07) 1px,transparent 1px);
+  background-size:34px 34px;
+  -webkit-mask-image:radial-gradient(ellipse 70% 130% at 78% 0%,#000 10%,transparent 72%);
+          mask-image:radial-gradient(ellipse 70% 130% at 78% 0%,#000 10%,transparent 72%);
+}
+.brand{position:relative; z-index:1; display:flex; align-items:center; gap:13px}
+.mark{
+  width:42px; height:42px; flex:0 0 auto; border-radius:12px;
+  background:linear-gradient(160deg,#7C3AED,#2563EB);
+  display:grid; place-items:center; box-shadow:0 8px 20px -6px rgba(99,102,241,.6);
+}
+.mark svg{width:23px;height:23px;display:block}
+.brand h1{margin:0;font-size:17px;font-weight:650;letter-spacing:-.01em;display:flex;align-items:center;gap:8px}
+.brand .ver{font-size:10.5px;font-weight:600;color:#A9B7D4;background:rgba(148,180,224,.14);
+  border:1px solid rgba(148,180,224,.24);padding:1px 7px;border-radius:6px}
+.brand p{margin:3px 0 0;font-size:12px;color:#9AA8C2}
+
+main{max-width:1120px;margin:0 auto;padding:16px 22px 44px}
+.card{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px 18px}
+
+/* 输入 */
+.qcard{margin-top:-10px; box-shadow:0 12px 30px -20px rgba(15,23,42,.3)}
+.qrow{display:flex; gap:10px; align-items:flex-start}
+.qrow textarea{
+  flex:1 1 auto; min-width:0; resize:vertical; min-height:82px;
+  border:1px solid var(--line2); border-radius:10px; padding:10px 12px;
+  font:14px/1.65 inherit; color:var(--ink); outline:none; background:#FCFDFF;
+}
+.qrow textarea:focus{border-color:#B9CDF6; box-shadow:0 0 0 3px rgba(37,99,235,.10)}
+.qacts{display:flex; flex-direction:column; gap:8px; flex:0 0 auto}
+.btn{
+  border:1px solid var(--line2); background:#fff; color:var(--ink2);
+  padding:7px 13px; border-radius:9px; cursor:pointer; font-size:13px; white-space:nowrap;
+}
+.btn:hover{border-color:#C3D2EA; background:#FAFCFF}
+.btn-p{background:var(--brand); border-color:var(--brand); color:#fff; height:40px; padding:0 20px;
+       font-size:14px; font-weight:600}
+.btn-p:hover{background:var(--brand-d); border-color:var(--brand-d)}
+.btn-p:disabled{opacity:.6; cursor:progress}
+.hint{margin-top:9px; font-size:12px; color:var(--mut); line-height:1.75}
+.hint b{color:var(--ink2)}
+.chips{display:flex; flex-wrap:wrap; gap:6px; margin-top:9px}
+.chip-s{
+  border:1px solid var(--line2); background:#FBFDFF; color:var(--ink2);
+  border-radius:999px; padding:3px 10px; font-size:12px; cursor:pointer;
+}
+.chip-s:hover{border-color:#B9CDF6; color:var(--brand)}
+
+/* 结果 */
+#res{margin-top:14px; display:flex; flex-direction:column; gap:12px}
+.nb{background:var(--card); border:1px solid var(--line); border-radius:14px; overflow:hidden}
+.nb-h{display:flex; align-items:center; gap:9px; flex-wrap:wrap; padding:12px 16px;
+      border-bottom:1px solid var(--line); background:linear-gradient(180deg,#FBFDFF,#fff)}
+.nb-h .q{font-size:15px; font-weight:650; color:var(--ink)}
+.nb-h .how{font-size:11.5px; padding:2px 8px; border-radius:999px; background:#EEF4FF;
+           color:#1D4ED8; border:1px solid #DBE7FD}
+.nb-h .how.miss{background:#FFF7E8; color:#B45309; border-color:#FBE3B6}
+.nb-h .n{margin-left:auto; font-size:12px; color:var(--mut)}
+
+.row{display:grid; grid-template-columns:minmax(0,2.1fr) 62px 96px minmax(0,1fr) auto;
+     gap:10px; align-items:center; padding:11px 16px; border-top:1px solid #F1F4F9}
+.row:first-child{border-top:0}
+.row:hover{background:#FAFCFF}
+.c1{min-width:0}
+.c1 b{display:block; font-size:14px; font-weight:600; color:var(--ink); font-style:italic;
+      white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.c1 .zh{display:block; font-size:12px; color:var(--mut); margin-top:1px}
+.c1 .zh.none{color:#C2CBD8}
+.c1 .zh.alias{color:#8A6D3B}
+.rank{font-size:11.5px; padding:2px 7px; border-radius:999px; background:#F1F5FB;
+      color:#475467; border:1px solid #E4EAF3; white-space:nowrap}
+.tid{font:13px/1 var(--mono); font-weight:600; color:#0F172A; background:#F3F7FE;
+     border:1px solid #DCE8FA; border-radius:7px; padding:5px 8px; cursor:pointer;
+     text-align:center; user-select:all}
+.tid:hover{background:#E9F1FF; border-color:#C4D9F8}
+.mtag{font-size:11.5px; color:var(--mut)}
+.acts{display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end}
+.acts button, .acts a{
+  font-size:12px; padding:4px 9px; border-radius:7px; text-decoration:none;
+  border:1px solid #DCE8FA; background:#F7FAFF; color:#1D4ED8; cursor:pointer;
+  white-space:nowrap;
+}
+.acts button:hover, .acts a:hover{background:#EAF1FF; border-color:#C4D9F8}
+.acts a.g{background:#F4FBF7; border-color:#D3EEDF; color:#047857}
+.acts a.g:hover{background:#E9F7F0; border-color:#BEE5D2}
+
+.warn{padding:12px 16px; background:#FFFAF2; color:#8A5A12; font-size:13px; line-height:1.7}
+.warn b{color:#7A4A05}
+.suggest{padding:12px 16px; background:#FFFAF2; color:#8A5A12; font-size:12.5px; line-height:1.7}
+
+.empty{margin-top:14px; background:var(--card); border:1px dashed var(--line2); border-radius:14px;
+       padding:30px 20px; text-align:center; color:var(--mut); font-size:13.5px}
+.empty b{color:var(--ink2)}
+.loading{padding:26px; text-align:center; color:var(--mut); font-size:13.5px}
+.spin{width:22px;height:22px;border-radius:50%;margin:0 auto 10px;
+      border:2.5px solid #E3EAF5;border-top-color:var(--brand);animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.foot{margin-top:16px; font-size:11.5px; color:var(--mut2); line-height:1.8}
+@media (max-width:820px){
+  .row{grid-template-columns:1fr 1fr; gap:6px 10px}
+  .c1{grid-column:1 / -1}
+  .acts{grid-column:1 / -1; justify-content:flex-start}
+  .qrow{flex-direction:column}
+  .qacts{flex-direction:row}
+  .qacts .btn-p{flex:1 1 auto}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="mark">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="10.5" cy="10.5" r="6.2"/><path d="M15.2 15.2l4.4 4.4"/>
+        <path d="M7.6 10.6h5.6M10.4 7.8v5.6"/>
+      </svg>
+    </div>
+    <div>
+      <h1>名称查 TaxID <span class="ver">v2.0</span></h1>
+      <p>输入中文名或英文名 → 拿到 NCBI TaxID，可直接复制或接着查分类 / 下基因组</p>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="card qcard">
+    <div class="qrow">
+      <textarea id="q" spellcheck="false" placeholder="输入中文名或英文名，可多个&#10;例如：&#10;大肠杆菌&#10;Staphylococcus aureus&#10;human"></textarea>
+      <div class="qacts">
+        <button class="btn btn-p" id="go">搜索</button>
+        <button class="btn" id="demo">载入示例</button>
+        <button class="btn" id="clr">清空</button>
+      </div>
+    </div>
+    <div class="hint">
+      支持 <b>中文名 / 学名 / 英文俗名</b>，逗号或换行分隔，一次最多 <b>20 个</b>。
+      <b>模糊搜索</b>：输入「人」会同时给出智人、尼安德特人、人型支原体等；英文可输前缀或近似拼写。
+      每次搜索消耗 <b>10 积分</b>。
+    </div>
+    <div class="chips">
+      <button class="chip-s" data-n="大肠杆菌">大肠杆菌</button>
+      <button class="chip-s" data-n="金黄色葡萄球菌">金黄色葡萄球菌</button>
+      <button class="chip-s" data-n="结核分枝杆菌">结核分枝杆菌</button>
+      <button class="chip-s" data-n="寨卡病毒">寨卡病毒</button>
+      <button class="chip-s" data-n="人">人</button>
+      <button class="chip-s" data-n="human">human</button>
+      <button class="chip-s" data-n="E. coli">E. coli</button>
+    </div>
+  </div>
+
+  <div id="empty" class="empty">
+    输入名称后点「搜索」。<br><b>提示</b>：中文名库覆盖十万级分类单元，支持模糊匹配；查不到时请改用学名。
+  </div>
+  <div id="loading" class="card loading" hidden><div class="spin"></div>正在检索…</div>
+  <div id="res"></div>
+
+  <div class="foot">
+    名称库由 <b>NCBI taxdump 全量英文名</b>（学名 / 俗名 / 异名）+ <b>Wikidata 中文名</b> +
+    人工名录与 AI 补充翻译构成；TaxID 取自 <b>NCBI Taxonomy</b>，是权威值、不是猜的。
+    索引规模会显示在结果下方。
+  </div>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var API = "/api/tools/name2taxid/q/search";
+  var TOKEN = new URLSearchParams(location.search).get("xauth") || "";
+  var q = document.getElementById("q"),
+      go = document.getElementById("go"),
+      res = document.getElementById("res"),
+      elEmpty = document.getElementById("empty"),
+      elLoad = document.getElementById("loading"),
+      busy = false;
+
+  /* 积分：搜索前扣一次 */
+  document.addEventListener("click",function(e){
+    var t=e.target&&e.target.closest?e.target.closest("button,label"):null;
+    if(!t) return;
+    var s=(t.id||"")+" "+(t.textContent||"");
+    if(/示例|demo|example/i.test(s)){
+      window.__innoDemo=1;
+      setTimeout(function(){ window.__innoDemo=0; },0);
+    }
+  },true);
+
+  function spendCredit(label){
+    if(window.__innoDemo){ window.__innoDemo=0; return Promise.resolve(true); }
+    var tid=(location.pathname.split("/")[3]||"");
+    var tok=new URLSearchParams(location.search).get("xauth")||"";
+    var hdr={"Content-Type":"application/json"};
+    if(tok) hdr["X-Auth-Token"]=tok;
+    return fetch("/api/tools/"+encodeURIComponent(tid)+"/charge",{method:"POST",headers:hdr,body:JSON.stringify({action:label||""})})
+      .then(function(r){return r.json().catch(function(){return null;});})
+      .then(function(d){
+        if(d&&d.ok){
+          try{parent.postMessage({innoPoints:1,balance:d.balance,cost:d.cost},"*");}catch(e){}
+          return true;
+        }
+        try{parent.postMessage({innoPoints:1,error:(d&&d.error)||"积分扣减失败"},"*");}catch(e){}
+        return false;
+      })
+      .catch(function(){return false;});
+  }
+
+  function esc(s){
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function show(which) {
+    elEmpty.hidden = which !== "empty";
+    elLoad.hidden = which !== "load";
+    res.hidden = which === "empty" || which === "load";
+  }
+
+  function rowHtml(h) {
+    var zh = h.zh ? '<span class="zh">' + esc(h.zh) + "</span>"
+                  : '<span class="zh none">（名录里没有中文名）</span>';
+    // via 是「命中的具体写法」：可能是别名（搜「人」命中棕熊的别名「人熊」），
+    // 也可能是旧逻辑里用来换 TaxID 的学名。两种都要说清楚，否则结果看起来莫名其妙。
+    var via = "";
+    if (h.via && h.via !== h.sci && h.via !== h.zh) {
+      via = /[\u4e00-\u9fff]/.test(h.via)
+        ? '<span class="zh alias">别名：' + esc(h.via) + "</span>"
+        : '<span class="zh alias">命中：' + esc(h.via) + "</span>";
+    }
+    return '<div class="row">' +
+      '<div class="c1"><b>' + esc(h.sci || "—") + "</b>" + zh + via + "</div>" +
+      '<div><span class="rank">' + esc(h.rank_zh || h.rank || "—") + "</span></div>" +
+      '<div><span class="tid" data-copy="' + esc(h.taxid) + '" title="点击复制">' + esc(h.taxid) + "</span></div>" +
+      '<div class="mtag">' + esc(h.match || "") + "</div>" +
+      '<div class="acts">' +
+        '<button data-copy="' + esc(h.taxid) + '">复制</button>' +
+        '<a href="/?tool=taxon_info&ask=1&taxid=' + encodeURIComponent(h.taxid) + '" target="_blank" rel="noopener">查分类</a>' +
+        '<a class="g" href="/?tool=genome_download&taxids=' + encodeURIComponent(h.taxid) + '" target="_blank" rel="noopener">下基因组</a>' +
+      "</div></div>";
+  }
+
+  function blockHtml(r) {
+    var rows = (r.rows || []).map(rowHtml).join("");
+    var head = '<div class="nb-h"><span class="q">' + esc(r.input) + "</span>" +
+      '<span class="how' + (rows ? "" : " miss") + '">' + esc(r.how || "") + "</span>" +
+      (rows ? '<span class="n">' + r.rows.length +
+        (r.total && r.total > r.rows.length ? " / 共 " + r.total + " 个匹配" : " 个候选") +
+        "</span>" : "") + "</div>";
+    if (!rows) {
+      return '<div class="nb">' + head + '<div class="suggest">' + esc(r.suggest || "没有找到匹配。") + "</div></div>";
+    }
+    // 有候选时也要能显示提示（例如「这是病名，下面是近似的分类单元」）
+    var tip = r.suggest ? '<div class="suggest">' + esc(r.suggest) + "</div>" : "";
+    // 命中很多但只显示前面一部分时，明确告诉用户「没显示完」，并提示缩小范围
+    if (r.total && r.total > (r.rows || []).length) {
+      tip += '<div class="suggest">只显示相关度最高的 ' + r.rows.length + " 个，共 " +
+        r.total + " 个匹配；换更具体的词（比如加上属名或特征词）可以缩小范围。</div>";
+    }
+    return '<div class="nb">' + head + tip + rows + "</div>";
+  }
+
+  function render(results, errors) {
+    var html = (results || []).map(blockHtml).join("");
+    (errors || []).forEach(function (e) {
+      html += '<div class="nb"><div class="nb-h"><span class="q">' + esc(e.input) + "</span>" +
+        '<span class="how miss">出错了</span></div><div class="suggest">' + esc(e.error) + "</div></div>";
+    });
+    res.innerHTML = html || '<div class="empty">没有结果。</div>';
+    Array.prototype.forEach.call(res.querySelectorAll("[data-copy]"), function (b) {
+      b.addEventListener("click", function (ev) {
+        ev.stopPropagation();
+        var txt = b.getAttribute("data-copy");
+        if (navigator.clipboard) navigator.clipboard.writeText(txt);
+        var old = b.textContent;
+        b.textContent = "已复制";
+        setTimeout(function () {
+          if (b.classList.contains("tid")) b.textContent = txt; else b.textContent = old;
+        }, 1000);
+      });
+    });
+  }
+
+  function search() {
+    if (busy) return;
+    var raw = (q.value || "").trim();
+    if (!raw) { show("empty"); return; }
+    busy = true; go.disabled = true; show("load");
+    spendCredit("查询").then(function (ok) {
+      if (!ok) { busy = false; go.disabled = false; show(res.innerHTML ? "res" : "empty"); return; }
+      var hdr = { "Content-Type": "application/json" };
+      if (TOKEN) hdr["X-Auth-Token"] = TOKEN;
+      return fetch(API, { method: "POST", headers: hdr, body: JSON.stringify({ names: raw }) })
+        .then(function (r) { return r.json().catch(function () { return { ok: false, error: "服务端返回非 JSON" }; }); })
+        .then(function (d) {
+          if (!d || !d.ok) throw new Error((d && d.error) || "搜索失败");
+          render(d.results, d.errors);
+          show("res");
+          var idx = d.index || {};
+          var foot = document.querySelector(".foot");
+          if (foot && (idx.taxids || idx.aliases)) {
+            foot.innerHTML = "本地名称库：<b>" + (idx.taxids || 0) + "</b> 个分类单元 / " +
+              "<b>" + (idx.zh || idx.aliases || 0) + "</b> 条中文名 / " +
+              "<b>" + (idx.en || 0) + "</b> 条英文名（更新于 " + esc(idx.updated || "—") +
+              "）。TaxID 取自 <b>NCBI Taxonomy</b>，是权威值。";
+          }
+        })
+        .catch(function (e) {
+          res.innerHTML = '<div class="nb"><div class="suggest">' + esc(e.message || String(e)) + "</div></div>";
+          show("res");
+        })
+        .then(function () { busy = false; go.disabled = false; });
+    });
+  }
+
+  go.addEventListener("click", search);
+  document.getElementById("clr").onclick = function () {
+    q.value = ""; res.innerHTML = ""; show("empty"); q.focus();
+  };
+  document.getElementById("demo").onclick = function () {
+    q.value = "大肠杆菌\nStaphylococcus aureus\nhuman";
+    search();
+  };
+  Array.prototype.forEach.call(document.querySelectorAll(".chip-s"), function (b) {
+    b.addEventListener("click", function () { q.value = b.getAttribute("data-n"); search(); });
+  });
+  document.addEventListener("keydown", function (e) {
+    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); search(); }
+  });
+  show("empty");
+})();
+</script>
+</body>
+</html>

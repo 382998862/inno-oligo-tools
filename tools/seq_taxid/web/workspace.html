@@ -1,0 +1,127 @@
+<!-- 序列比对·物种/基因识别（任务版）：配置 → 提交服务端任务 → 运行监控 → 比对报告。
+     任务跑在服务端，提交后可以关页面；跑完到左侧「我的任务」点「查看报告」即可。 -->
+<div class="tool-head">
+  <nav id="nav" class="tool-tabs">
+    <button class="on" data-sub="config">① 配置</button>
+    <button data-sub="run">② 运行监控</button>
+    <button data-sub="report">③ 比对报告</button>
+  </nav>
+  <div class="tool-head-right">
+    <span class="chip">服务端任务 · 进「我的任务」</span>
+    <a class="btn btn-o btn-sm" id="btnDirect" target="_blank" rel="noopener">↗ 浏览器直连版</a>
+  </div>
+</div>
+
+<div class="note warn" id="permNotice" style="display:none;margin-bottom:12px"></div>
+
+<!-- ============ ① 配置 ============ -->
+<section id="view-config" class="view on">
+  <div class="card">
+    <div class="h2row">
+      <h2>① 输入序列</h2>
+      <span class="note" id="seqStat"></span>
+    </div>
+    <textarea id="inSeq" rows="7" spellcheck="false"
+      placeholder=">序列名（可省略）&#10;ATGGAGGAGCCGCAGTCAGATCCTAGCGTCGAGCCCCCTCTGAGTCAGG&#10;（支持 FASTA 多条记录，或直接粘贴纯 ACGT 序列；一次最多 5 条）"
+      style="width:100%;font-family:ui-monospace,Consolas,monospace;font-size:12.5px;line-height:1.6;padding:9px 11px;border:1px solid var(--line);border-radius:8px;resize:vertical"></textarea>
+    <div class="toolbar" style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <label class="btn btn-o btn-sm" style="cursor:pointer;margin:0">📁 上传文件
+        <input type="file" id="fileInput" accept=".fa,.fasta,.txt,.seq,.fna" style="display:none">
+      </label>
+      <button class="btn btn-o btn-sm" id="btnExample">载入示例序列</button>
+      <button class="btn btn-g btn-sm" id="btnClearSeq">清空</button>
+      <span class="fb-spacer" style="flex:1"></span>
+      <span class="note" id="parseMsg"></span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="h2row"><h2>② 比对参数</h2><span class="note">与原工具同口径</span></div>
+    <div class="form-grid">
+      <label><span>数据库</span><select id="inDb"></select></label>
+      <label><span>E 值上限</span><input id="inExp" placeholder="10"></label>
+      <label><span>最多命中数</span><input id="inHits" placeholder="50"></label>
+      <label><span>联系邮箱（EBI 要求）</span><input id="inMail" placeholder="you@company.com"></label>
+    </div>
+    <div class="toolbar" style="margin-top:10px;display:flex;gap:8px;align-items:center">
+      <label class="note" style="display:flex;gap:6px;align-items:center;margin:0">
+        <input type="checkbox" id="inAnno" checked> 自动注释（NCBI esummary 物种 + efetch 特征表定位基因）
+      </label>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="h2row"><h2>③ 提交任务</h2><span class="note" id="runMsg"></span></div>
+    <div class="toolbar" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <button class="btn btn-p" id="btnRun">🚀 开始比对</button>
+      <button class="btn btn-r btn-sm" id="btnStop" style="display:none">停止</button>
+      <span class="fb-spacer" style="flex:1"></span>
+      <a class="btn btn-o btn-sm" id="dlCsvMain">⬇ 导出 CSV（最近一次）</a>
+    </div>
+    <div class="note" style="margin-top:8px">
+      提交后<b>可以直接关掉页面</b>：比对跑在服务端，进度与结果都记在左侧「<b>我的任务</b>」里，
+      跑完点那一行的「查看报告」就能看命中物种 / TaxID / 基因定位，并可导出 CSV。
+    </div>
+  </div>
+</section>
+
+<!-- ============ ② 运行监控 ============ -->
+<section id="view-run" class="view">
+  <div class="card">
+    <div class="h2row"><h2>运行监控</h2><span class="note" id="runStat"></span></div>
+    <div style="height:8px;background:#eef2f7;border-radius:5px;overflow:hidden;margin:6px 0 12px">
+      <div id="runBar" style="height:100%;width:0;background:linear-gradient(90deg,#1b4965,#2e75b6);transition:width .4s"></div>
+    </div>
+    <div class="tbl-wrap" id="jobsWrap"></div>
+  </div>
+  <div class="card">
+    <div class="h2row"><h2>消息</h2></div>
+    <pre id="runLog" class="jsonbox" style="max-height:200px">—</pre>
+  </div>
+</section>
+
+<!-- ============ ③ 比对报告 ============ -->
+<section id="view-report" class="view">
+  <style>
+    /* 报告页样式：前缀限定在 #view-report，工作区 DOM 被外壳替换时自动失效，不影响平台其它页面。
+       视觉与交互口径对齐线下单机版：一致性彩色徽章、行内下钻、深色比对块、字段 pill。 */
+    #view-report .qtitle { font-size:13.5px; font-weight:700; color:var(--navy1); margin:2px 0 8px; }
+    #view-report .mini { font-size:11.5px; color:var(--sub); }
+    #view-report .pill { display:inline-block; background:#eef4fa; border:1px solid var(--line);
+                         border-radius:10px; padding:1px 10px; font-size:11.5px; color:var(--navy1);
+                         margin-right:6px; }
+    #view-report .idbadge { display:inline-block; padding:2px 9px; border-radius:20px;
+                            font-size:11.5px; font-weight:600; color:#fff; }
+    /* 固定表格布局：列宽按表头设定，长文本截断而不是挤成竖排 */
+    #view-report table.hit-tbl { table-layout:fixed; width:100%; min-width:1200px; }
+    #view-report table.hit-tbl th, #view-report table.hit-tbl td { overflow:hidden; }
+    #view-report table.hit-tbl td { vertical-align:top; }
+    #view-report .ellip { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    #view-report .clamp2 { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;
+                           overflow:hidden; }
+    #view-report tr.hitrow { cursor:pointer; }
+    #view-report tr.hitrow:hover { background:#f2f8ff; }
+    #view-report tr.hitrow.sel { background:#e8f2fc; }
+    #view-report tr.detail > td { background:#f8fafc; padding:12px 14px 14px; }
+    #view-report pre.raw { background:#0d1b2a; color:#cfe6ff; padding:12px 14px; border-radius:8px;
+                           font-size:11.5px; line-height:1.5; max-height:240px; overflow:auto;
+                           margin:0; white-space:pre; }
+    #view-report .kpi .v { font-size:22px; line-height:1.3; word-break:break-word; }
+    #view-report .kpi .mini { color:rgba(255,255,255,.72); }
+  </style>
+  <div class="card">
+    <div class="h2row">
+      <h2>比对结果</h2>
+      <span class="note" id="repStat"></span>
+      <span class="note" id="repMeta"></span>
+    </div>
+    <div class="kpis" id="repKpis"></div>
+    <div class="note" id="repHint" style="margin-top:6px"></div>
+  </div>
+  <div id="repBody"></div>
+  <div class="card" id="cardRaw" style="display:none">
+    <div class="h2row"><h2>原始 BLAST 输出</h2>
+      <button class="btn btn-o btn-sm" id="btnRawClose">收起</button></div>
+    <pre id="rawBox" class="jsonbox" style="max-height:420px"></pre>
+  </div>
+</section>

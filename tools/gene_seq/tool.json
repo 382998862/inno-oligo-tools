@@ -1,0 +1,27 @@
+{
+  "id": "gene_seq",
+  "name": "基因序列下载",
+  "short_name": "基因序列",
+  "version": "1.1.0",
+  "icon": "🧬",
+  "description": "输入物种 TaxID 可直接下载整基因组 FASTA；也可再填基因名称，定位 NCBI Gene 注释后下载该基因的基因组区段、CDS 或转录本。",
+  "tags": [
+    "基因序列",
+    "TaxID",
+    "全基因组",
+    "NCBI Gene",
+    "RefSeq",
+    "CDS",
+    "基因组区段",
+    "FASTA",
+    "下载"
+  ],
+  "config_mode": "custom",
+  "entry": "workspace.html",
+  "script": "app.js",
+  "home": "config",
+  "nav": [],
+  "capabilities": [],
+  "param_schema": [],
+  "description_long": "输入**物种 TaxID** 就能下载整基因组 FASTA；填上**基因名称**则改为取某一个基因的区段。三种入口：\n\n* **按 TaxID 取全基因组**（新增）：列出该物种及下级菌株的全部基因组组装（组装水平、参考/代表基因组标记、总长、contig 数、发布日期），默认优先完成图与 RefSeq 参考基因组，也保留 NCBI 原始顺序（不会把 K-12 MG1655 换成 O157:H7）。选中后一键取整基因组 FASTA，也可只取其中一条染色体 / 质粒；大基因组（> 16 Mb，如人 3.1 Gb）直传会超限，改用**官方压缩包**由 NCBI 直接下发（含 GFF 注释，不计积分、不占平台带宽）。\n* **基因组区段**（默认）：含内含子，可向上下游各延伸若干 bp 拿启动子/侧翼，最适合引物与扩增子设计；\n* **CDS** / **转录本**：RefSeq 已拼接外显子的编码区、或 `NM_`/`XM_` 全长 mRNA。\n\n结果给出组装编号或染色体 accession、起止坐标、链方向、外显子数、序列长度与 GC 含量，FASTA 可直接下载或复制。整基因组只取 **Primary Assembly + 细胞器**，不含 ALT / PATCH 补丁，避免重复计数。\n\n**候选消歧是刻意做的**：填 562（大肠杆菌）搜 `lacZ` 会返回 59 条，来自不同菌株与质粒，坐标完全不同；填 `p53` 会返回 TP53 与两个假基因。工具不替你猜，而是把**真实来源物种、染色体、区间、是否 RefSeq** 摆出来让你选。\n\n**没有 Gene 注释也能用**：很多物种（尤其非模式生物）只做了基因组没做基因注释，线粒体基因（COI、cytb）也常常直接挂在序列记录上、不进 Gene 库。这种情况可以切到「按 accession 取序列」，直接填 `NC_012920.1`、`MN908947.3` 这类编号取全长。\n\n数据来自 NCBI E-utilities（Gene / Nuccore / Taxonomy）与 NCBI Datasets（组装与序列清单），平台不缓存参考基因组、不中转文件；同一基因的序列在 6 小时内走服务端缓存。中文基因名不支持 —— NCBI 只有英文 symbol 与别名。"
+}

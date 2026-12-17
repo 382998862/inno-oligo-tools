@@ -1,0 +1,22 @@
+<!-- 多序列引物设计：单文件应用**原样内嵌**。<script> 在 innerHTML 注入时不执行，
+     iframe 的 src 由 app.js 在 mount() 时填上（带令牌）。 -->
+<div class="tool-head">
+  <nav id="nav" class="tool-tabs"></nav>
+  <div class="tool-head-right">
+    <span class="chip">内嵌应用 · 浏览器本地计算</span>
+    <a class="btn btn-o btn-sm" id="btnNewTab" target="_blank" rel="noopener">↗ 新窗口打开</a>
+  </div>
+</div>
+
+<div class="note" style="margin-bottom:10px">
+  给 <b>正向参考集</b>（同一基因的多条序列）设计<b>一套能共同退火的引物对</b>，
+  同时用 <b>负向参考集</b> 排除会与之完美匹配的候选；正向集内存在 SNP 时自动用
+  <b>IUPAC 简并码</b>吸收差异，也可按<b>覆盖比例</b>取舍。不联网、不排队、不产生服务端任务。
+</div>
+
+<iframe id="appFrame" title="多序列引物设计"
+        style="width:100%;height:calc(100vh - 240px);min-height:680px;border:1px solid var(--line);border-radius:9px;background:#fff"></iframe>
+
+<div class="foot" style="margin-top:10px">
+  该应用在浏览器本地完成计算，<b>不产生服务端任务</b>；如需留档请用应用自带的 CSV 导出。
+</div>

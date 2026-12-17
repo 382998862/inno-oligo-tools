@@ -1,0 +1,23 @@
+{
+  "id": "msa_box_design",
+  "name": "MSA 框选引物探针设计",
+  "short_name": "MSA 框选设计",
+  "version": "1.0.4",
+  "icon": "🖱️",
+  "description": "在比对视图上框选区域，按筛选参数设计引物/探针，可导出 Excel。",
+  "tags": [
+    "MSA",
+    "框选",
+    "引物探针设计",
+    "简并序列",
+    "Excel导出"
+  ],
+  "config_mode": "custom",
+  "entry": "workspace.html",
+  "script": "app.js",
+  "home": "config",
+  "nav": [],
+  "capabilities": [],
+  "param_schema": [],
+  "description_long": "在比对视图上手动框选设计区来设计引物/探针：框选/平移模式、多框累加、保守区概览与引物位置联动，比对视图底部固定显示 IUPAC 简并序列行，可切换显示 10/20/50/全部序列条数，结果可导出选中方案为 Excel(xlsx) 或 CSV，简并序列逐条展开独立计算。"
+}

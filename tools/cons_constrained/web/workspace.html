@@ -1,0 +1,24 @@
+<!-- 多序列引物设计：单文件应用**原样内嵌**。<script> 在 innerHTML 注入时不执行，
+     iframe 的 src 由 app.js 在 mount() 时填上（带令牌）。 -->
+<div class="tool-head">
+  <nav id="nav" class="tool-tabs"></nav>
+  <div class="tool-head-right">
+    <span class="chip">内嵌应用 · 浏览器本地计算</span>
+    <a class="btn btn-o btn-sm" id="btnNewTab" target="_blank" rel="noopener">↗ 新窗口打开</a>
+  </div>
+</div>
+
+<div class="note" style="margin-bottom:10px">
+  这是<b>限定条件版的多序列引物设计</b>：贴入<b>正向参考集</b>（多条同源序列，可再加负向集）→
+  在「已知引物 / 探针」里填你已有的 F/R/P（完整序列，或只有 3′/5′ 一端片段）→ 工具补全缺的角色。<br>
+  与「多序列引物设计」同口径（简并码吸收种间差异、负向集排除、探针落位与二聚检查），
+  但<b>不限定模板位置</b>——多序列的长度和坐标本来就不一致；补出来的引物会让 Tm 向已知引物靠拢。
+  已知序列不符合阈值 / 覆盖不足 / 命中负向集时会在结果区顶部标出，不会静默丢弃。
+</div>
+
+<iframe id="appFrame" title="多序列引物设计"
+        style="width:100%;height:calc(100vh - 240px);min-height:680px;border:1px solid var(--line);border-radius:9px;background:#fff"></iframe>
+
+<div class="foot" style="margin-top:10px">
+  该应用在浏览器本地完成计算，<b>不产生服务端任务</b>；如需留档请用应用自带的 CSV 导出。
+</div>

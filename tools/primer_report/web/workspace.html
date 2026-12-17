@@ -1,0 +1,21 @@
+<!-- 引物设计报告生成器：单文件应用**原样内嵌**。<script> 在 innerHTML 注入时不执行，
+     iframe 的 src 由 app.js 在 mount() 时填上（带令牌）。 -->
+<div class="tool-head">
+  <nav id="nav" class="tool-tabs"></nav>
+  <div class="tool-head-right">
+    <span class="chip">内嵌应用 · 浏览器本地计算</span>
+    <a class="btn btn-o btn-sm" id="btnNewTab" target="_blank" rel="noopener">↗ 新窗口打开</a>
+  </div>
+</div>
+
+<div class="note" style="margin-bottom:10px">
+  左侧按五章填入内容（背景 / 序列筛选 / 引探集合 / 干扰评估 / 交叉反应），右侧实时生成网页版报告，
+  序列指标自动核算。点 <b>下载 HTML</b> 得到一份自包含、可打印的单文件报告。不联网、不排队、不产生服务端任务。
+</div>
+
+<iframe id="appFrame" title="引物设计报告生成器"
+        style="width:100%;height:calc(100vh - 250px);min-height:660px;border:1px solid var(--line);border-radius:9px;background:#fff"></iframe>
+
+<div class="foot" style="margin-top:10px">
+  该应用在浏览器本地完成计算，<b>不产生服务端任务</b>；内容不会被上传。下载的报告为单文件 HTML，离线可打开。
+</div>

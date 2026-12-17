@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inno-Oligo · 分析工具平台</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="shell.css?v=22">
+</head>
+<body>
+
+<div class="app">
+  <!-- ==================== 左侧菜单 ==================== -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo"><img src="logo-mark-compact.svg" width="30" height="30" alt="Inno-Oligo"></div>
+      <div class="brand-txt"><b>Inno-Oligo</b><span>分析工具平台</span></div>
+    </div>
+
+    <nav class="menu" id="menu">
+      <a data-v="tools" class="on"><span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/></svg></span><span>分析工具</span></a>
+      <a data-v="tasks"><span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/><circle cx="19" cy="18" r="1.6"/></svg></span><span>我的任务</span><span class="pill" id="pillRun"></span></a>
+      <a data-v="learn"><span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2 2 0 0 1 6 3.5h12a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H6a2 2 0 0 0-2 2z"/><path d="M4 5.5v13"/><path d="M8 8h8M8 11.5h8M8 15h5"/></svg></span><span>学习文档</span></a>
+      <a data-v="settings" id="menuSettings"><span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></span><span>设置</span><span class="pill" id="pillPending"></span></a>
+    </nav>
+
+  </aside>
+
+  <!-- ==================== 内容区 ==================== -->
+  <main class="content">
+
+    <!-- ---------- 顶栏：通知 / 积分 / 用户 ---------- -->
+    <header class="topbar" id="topbar">
+      <div class="tb-left">
+        <div class="tb-crumb" id="tbCrumb"><span class="tb-crumb-cur">分析工具</span></div>
+      </div>
+
+      <div class="tb-right">
+        <div class="tb-pts" id="ptsBox"></div>
+
+        <button class="tb-ic" id="btnFeedback" title="反馈 / 建议" aria-label="反馈或建议">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+               stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20.4 12.6a7.6 7.6 0 0 1-8.2 7.4 9 9 0 0 1-2.5-.4L4.6 21l1.3-4.1a7.3 7.3 0 0 1-1.7-4.5A7.6 7.6 0 0 1 12 4.8a7.6 7.6 0 0 1 8.4 7.8z"/>
+            <path d="M8.8 11.9h6.4M8.8 14.9h4.2"/>
+          </svg>
+        </button>
+
+        <button class="tb-ic" id="btnBell" title="通知" aria-label="通知">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+               stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 8a6 6 0 1 0-12 0c0 5-2 6-2 6h16s-2-1-2-6"/>
+            <path d="M10.3 20a2 2 0 0 0 3.4 0"/>
+          </svg>
+          <i class="tb-dot" id="bellDot" hidden></i>
+        </button>
+
+        <button class="tb-user" id="meBox" aria-haspopup="menu"></button>
+      </div>
+
+      <!-- 积分下拉 -->
+      <div class="tb-pop tb-pop-pts" id="ptsPop" hidden></div>
+
+      <!-- 通知下拉 -->
+      <div class="tb-pop tb-pop-bell" id="bellPop" hidden></div>
+
+      <!-- 用户下拉 -->
+      <div class="tb-pop tb-pop-user" id="userPop" hidden>
+        <div class="tb-pop-head">
+          <div class="me-avatar" id="meAvatar">?</div>
+          <div class="me-txt">
+            <div class="me-name" id="meName">—</div>
+            <div class="me-role" id="meRole">—</div>
+          </div>
+        </div>
+        <div class="tb-pop-line"></div>
+        <button class="tb-item" id="btnPwd">
+          <span class="tb-item-ic">🔑</span>修改密码
+        </button>
+        <button class="tb-item" id="btnDonate">
+          <span class="tb-item-ic">💚</span>捐助支持
+        </button>
+        <button class="tb-item danger" id="btnLogout">
+          <span class="tb-item-ic">↪</span>退出登录
+        </button>
+        <div class="tb-pop-foot" id="verBox"></div>
+      </div>
+    </header>
+
+    <!-- ---------- ① 分析工具（门户） ---------- -->
+    <section id="view-tools" class="view on">
+      <div class="page-head">
+        <div>
+          <h1>分析工具</h1>
+          <div class="page-sub">选一个工具进入它的工作区：填参数 → 跑任务 → 看报告。每次运行都会留成独立的历史任务。</div>
+        </div>
+        <div class="page-head-actions">
+          <div class="tool-search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.4"/><path d="m16 16 4 4"/></svg>
+            <input id="toolSearch" placeholder="搜索工具 / 能力…" autocomplete="off">
+          </div>
+          <button class="btn btn-o btn-sm btn-icon" id="btnToolsRefresh">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
+            刷新
+          </button>
+        </div>
+      </div>
+      <div class="portal-stats" id="portalStats"></div>
+      <div class="tool-sections" id="toolGrid"></div>
+      <div class="card" id="toolsEmpty" style="display:none">
+        <h2>还没有可用的工具</h2>
+        <div class="note">
+          把工具放进 <code>tools/&lt;工具ID&gt;/</code>，放一份 <code>tool.json</code> 与
+          <code>adapter.py</code> 即可被平台识别（接入说明见 <code>engine/tools.py</code> 顶部注释）。
+          放好后点右上角「🔄 刷新」。
+        </div>
+      </div>
+    </section>
+
+    <!-- ---------- ② 我的任务（运行中 + 已完成） ---------- -->
+    <section id="view-tasks" class="view">
+      <div class="page-head">
+        <div>
+          <h1>我的任务</h1>
+          <div class="page-sub">你在所有工具下跑过的任务都在这里。进行中的会实时刷新进度；点任务可跳到对应工具看那次报告（用的是当时的参数快照，不会随后续改配置而变）。</div>
+        </div>
+        <button class="btn btn-o btn-sm btn-icon" id="btnTasksRefresh">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
+          刷新
+        </button>
+      </div>
+
+      <div class="kpis" id="taskKpis"></div>
+
+      <div class="card filterbar">
+        <div class="fb-row">
+          <label class="fb-item">
+            <span>工具</span>
+            <select id="fTool"><option value="">全部工具</option></select>
+          </label>
+          <label class="fb-item">
+            <span>状态</span>
+            <select id="fStatus">
+              <option value="">全部状态</option>
+              <option value="running">进行中</option>
+              <option value="done">已完成</option>
+              <option value="partial">部分失败</option>
+              <option value="empty">空任务</option>
+            </select>
+          </label>
+          <label class="fb-item">
+            <span>视图</span>
+            <select id="fView">
+              <option value="list">统一列表</option>
+              <option value="group">按工具分组</option>
+            </select>
+          </label>
+          <span class="fb-spacer"></span>
+          <span class="note" id="taskFilterHint" style="display:none"></span>
+        </div>
+      </div>
+
+      <div class="card" id="tasksRunningCard">
+        <div class="h2row">
+          <h2>进行中</h2>
+          <span class="note" style="margin:0">每 3 秒自动刷新</span>
+        </div>
+        <div class="tbl-wrap shallow"><table id="tblRunning">
+          <thead><tr>
+            <th style="width:190px">任务</th><th style="width:150px">来自工具</th>
+            <th style="width:86px">进度</th><th style="width:80px">状态</th>
+            <th style="width:132px">开始时间</th><th>备注</th><th style="width:195px">操作</th>
+          </tr></thead><tbody></tbody>
+        </table></div>
+        <div class="note" id="runningFoot"></div>
+      </div>
+
+      <div class="card" id="tasksListCard">
+        <div class="h2row">
+          <h2 id="tasksListTitle">全部任务</h2>
+          <span class="note" style="margin:0" id="tasksCount"></span>
+        </div>
+        <div class="tbl-wrap" id="tasksWrap"></div>
+      </div>
+
+      <div class="card" id="tasksGroupCard" style="display:none">
+        <div class="h2row">
+          <h2>按工具分组</h2>
+          <span class="note" style="margin:0">点工具名可展开该工具的任务</span>
+        </div>
+        <div id="groupWrap"></div>
+      </div>
+    </section>
+
+    <!-- ---------- ③ 设置（用户与审核） ---------- -->
+    <section id="view-settings" class="view">
+      <div class="page-head">
+        <div>
+          <h1>设置</h1>
+          <div class="page-sub">按功能分区管理：<b>用户</b>（审核 / 新建 / 改角色 / 重置密码）、<b>角色与权限</b>、<b>工具与积分</b>、<b>公告通知</b>、<b>操作日志</b>、<b>平台任务</b>。左侧切换分区，只显示你有权限的部分。</div>
+        </div>
+        <button class="btn btn-o btn-sm" id="btnSetRefresh">🔄 刷新</button>
+      </div>
+
+      <div class="card" id="setDenied" style="display:none">
+        <h2>需要管理员权限</h2>
+        <div class="note">当前账号不是管理员，无法查看和修改用户。如需权限请联系系统管理员。</div>
+      </div>
+
+      <div id="setBody" style="display:none">
+        <div class="set-shell">
+          <nav class="set-nav" id="setNav" aria-label="设置分区"></nav>
+          <div class="set-main">
+
+          <!-- ① 概览 -->
+          <section class="set-pane" data-sec="overview">
+            <div class="kpis" id="setKpis"></div>
+            <div class="card">
+              <div class="h2row"><h2>从这里开始</h2></div>
+              <div class="note">设置项已按功能分区，左侧切换即可；下面是可以直接跳转的常用入口。</div>
+              <div class="ov-links" id="ovLinks"></div>
+            </div>
+          </section>
+
+          <!-- ② 用户管理 -->
+          <section class="set-pane" data-sec="users">
+        <!-- 审核 -->
+        <div class="card" id="cardPending">
+          <div class="h2row">
+            <h2>待审核注册申请</h2>
+            <span class="note" style="margin:0" id="pendingCount"></span>
+          </div>
+          <div class="note">自助注册的账号默认处于「待审核」，<b>审核通过前无法登录</b>。批准后可立即使用。</div>
+          <div class="tbl-wrap shallow" id="pendingWrap"></div>
+        </div>
+
+          <!-- 新建用户 -->
+          <div class="card" id="cardNewUser">
+            <div class="h2row">
+              <h2>新建用户</h2>
+              <button class="btn btn-o btn-sm" id="btnToggleNew">展开 / 收起</button>
+            </div>
+            <div class="note">管理员直接建号时可跳过审核（状态直接为「正常」）。</div>
+            <div id="newForm" style="display:none;margin-top:12px">
+              <div class="form-grid">
+                <label><span>用户名 *</span><input id="nUser" placeholder="登录名，字母数字下划线"></label>
+                <label><span>姓名</span><input id="nName" placeholder="展示名"></label>
+                <label><span>初始密码 *</span><input id="nPwd" type="text" placeholder="至少 8 位含字母，建议含大小写+数字"></label>
+                <label><span>邮箱</span><input id="nMail" placeholder="可选"></label>
+                <label><span>角色</span><select id="nRole">
+                  <option value="">（加载中…）</option>
+                </select></label>
+                <label><span>状态</span><select id="nStatus">
+                  <option value="active">正常（可登录）</option>
+                  <option value="pending">待审核</option>
+                </select></label>
+              </div>
+              <div style="margin-top:12px;text-align:right">
+                <button class="btn btn-p" id="btnCreateUser">＋ 创建用户</button>
+                <span class="note" id="newMsg" style="display:inline-block;margin-left:8px"></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 用户列表 -->
+          <div class="card" id="cardUsers">
+            <div class="h2row">
+              <h2>用户列表</h2>
+              <input id="fUser" placeholder="按用户名 / 姓名筛选" style="width:200px;padding:5px 8px;border:1px solid var(--line);border-radius:6px;font-size:12.5px">
+            </div>
+            <div class="tbl-wrap"><table id="tblUsers">
+              <thead><tr>
+                <th>用户名</th><th>姓名</th><th style="width:78px">角色</th><th style="width:82px">状态</th>
+                <th style="width:66px">积分</th>
+                <th style="width:56px">任务</th><th style="width:126px">注册</th><th style="width:126px">最近登录</th>
+                <th style="width:340px">操作</th>
+              </tr></thead><tbody></tbody>
+            </table></div>
+          </div>
+          </section>
+
+          <!-- ③ 角色与权限 -->
+          <section class="set-pane" data-sec="roles">
+        <!-- 角色与权限（RBAC） -->
+        <div class="card" id="cardRoles">
+          <div class="h2row">
+            <h2>角色与权限</h2>
+            <button class="btn btn-o btn-sm" id="btnToggleNewRole">＋ 新建角色</button>
+          </div>
+          <div class="note">
+            三类权限<b>互相独立</b>：<br>
+            · <b>菜单权限</b> = 左侧能看到哪几个入口（分析工具 / 我的任务 / 设置）；<br>
+            · <b>APP 权限</b> = 能看到、能打开哪些分析工具（勾「全部工具」则新工具自动可见）；<br>
+            · <b>动作权限</b> = 进去之后能跑任务 / 能控制 / 能改名 / 能删除 / 能导出 / 能审计他人任务。<br>
+            点角色行右侧「编辑」逐项勾选，「保存」后<b>立即生效</b>（无需重新登录）。
+          </div>
+          <div id="newRoleForm" style="display:none;margin-top:12px">
+            <div class="form-grid">
+              <label><span>角色 ID *</span><input id="rId" placeholder="小写字母开头，如 qa_reviewer"></label>
+              <label><span>角色名称 *</span><input id="rLabel" placeholder="如 质量审核员"></label>
+              <label class="wide"><span>说明</span><input id="rDesc" placeholder="这个角色给谁用、能做什么"></label>
+            </div>
+            <div style="margin-top:10px;text-align:right">
+              <button class="btn btn-p" id="btnCreateRole">＋ 创建角色</button>
+              <span class="note" id="newRoleMsg" style="display:inline-block;margin-left:8px"></span>
+            </div>
+          </div>
+          <div id="rolesWrap" style="margin-top:12px"></div>
+        </div>
+          </section>
+
+          <!-- ④ 公告通知 -->
+          <section class="set-pane" data-sec="notices">
+        <!-- 登录通知（公告） -->
+        <div class="card" id="cardNotices">
+          <div class="h2row">
+            <h2>登录通知</h2>
+            <button class="btn btn-o btn-sm" id="btnToggleNewNotice">＋ 新建通知</button>
+          </div>
+          <div class="note">
+            用户<b>登录后以遮罩弹出</b>，需点「我知道了」才算已读；读过的不会再弹。<br>
+            想让大家再看一遍，点该条的「重新提醒」——它会清空已读记录，不必重复发一条同样的通知。
+          </div>
+
+          <div id="newNoticeForm" style="display:none;margin-top:14px">
+            <div class="form-grid">
+              <label class="wide"><span>标题 *</span>
+                <input id="ntTitle" maxlength="60" placeholder="如：11 月 5 日夜间停机维护"></label>
+              <label><span>级别</span>
+                <select id="ntLevel">
+                  <option value="info">普通通知</option>
+                  <option value="warn">需要注意</option>
+                  <option value="danger">重要提醒</option>
+                  <option value="success">好消息</option>
+                </select></label>
+              <label class="wide"><span>正文 *（支持换行）</span>
+                <textarea id="ntBody" rows="4" maxlength="4000"
+                  style="width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;resize:vertical"
+                  placeholder="写清楚发生了什么、影响到谁、用户该做什么。"></textarea></label>
+              <div class="wide">
+                <span style="font-size:12px;color:var(--sub);display:block;margin-bottom:5px">
+                  受众（都不勾 = 全体用户）</span>
+                <div id="ntRoles" class="nt-roles"></div>
+              </div>
+            </div>
+            <div style="margin-top:12px;text-align:right">
+              <button class="btn btn-g btn-sm" id="btnCancelNotice">取消</button>
+              <button class="btn btn-p" id="btnCreateNotice" style="margin-left:8px">＋ 发布</button>
+              <span class="note" id="newNoticeMsg" style="display:inline-block;margin-left:8px"></span>
+            </div>
+          </div>
+
+          <div id="noticeList" style="margin-top:14px"></div>
+        </div>
+          </section>
+
+          <!-- ④.5 邮箱服务 -->
+          <section class="set-pane" data-sec="mail">
+        <!-- 注册验证邮件用的 SMTP -->
+        <div class="card" id="cardMail">
+          <div class="h2row">
+            <h2>邮箱服务</h2>
+            <span class="note" id="mailStatus" style="margin:0"></span>
+          </div>
+          <div class="note">
+            注册时给用户发<b>6 位验证码 + 验证链接</b>，验证通过后账号才启用。这里填的是发信邮箱的 SMTP 参数，
+            <b>授权码只保存在服务端</b>，页面上永远只显示「已设置」。<br>
+            填完先点「发测试邮件」——能收到再让用户注册，否则注册会直接报「邮箱服务未配置」。
+          </div>
+
+          <div class="form-grid" style="margin-top:14px">
+            <label><span>SMTP 服务器 *</span>
+              <input id="mailHost" placeholder="smtp.exmail.qq.com / smtp.163.com"></label>
+            <label><span>端口</span>
+              <input id="mailPort" inputmode="numeric" placeholder="465"></label>
+            <label><span>加密方式</span>
+              <select id="mailSecure">
+                <option value="ssl">SSL（默认 465）</option>
+                <option value="starttls">STARTTLS（默认 587）</option>
+                <option value="none">不加密（默认 25，仅内网）</option>
+              </select></label>
+            <label><span>SMTP 账号</span>
+              <input id="mailUser" placeholder="no-reply@company.com"></label>
+            <label><span>授权码 / 密码</span>
+              <input id="mailPass" type="password" autocomplete="new-password"
+                     placeholder="留空表示不修改"></label>
+            <label><span>发件人地址</span>
+              <input id="mailFrom" placeholder="留空则用 SMTP 账号"></label>
+            <label><span>发件人名称</span>
+              <input id="mailFromName" placeholder="英诺唯真生信工具平台"></label>
+            <label class="wide"><span>反馈接收邮箱（可多个，用逗号分隔）</span>
+              <input id="mailFeedbackTo"
+                     placeholder="留空 = 发给「管理员」账号上填的邮箱；也可以直接填 fankui@company.com"></label>
+            <label class="wide" style="flex-direction:row;align-items:center;gap:8px">
+              <input type="checkbox" id="mailEnabled">
+              <span style="font-size:13px;color:var(--txt)">启用邮箱服务（不启用时注册会被直接拒绝）</span></label>
+            <label class="wide" style="flex-direction:row;align-items:center;gap:8px">
+              <input type="checkbox" id="mailAutoActivate">
+              <span style="font-size:13px;color:var(--txt)">邮箱验证通过后<b>直接启用账号</b>（不勾 = 仍需管理员审核）</span></label>
+            <label class="wide" style="flex-direction:row;align-items:center;gap:8px">
+              <input type="checkbox" id="mailVerifyTls">
+              <span style="font-size:13px;color:var(--txt)">校验服务器 TLS 证书（内网自签名 SMTP 可取消勾选）</span></label>
+          </div>
+
+          <div style="margin-top:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <button class="btn btn-p" id="btnSaveMail">保存配置</button>
+            <span style="width:10px"></span>
+            <input id="mailTestTo" placeholder="测试收件邮箱" style="width:230px">
+            <button class="btn btn-o" id="btnTestMail">发测试邮件</button>
+            <span class="note" id="mailMsg" style="margin:0"></span>
+          </div>
+        </div>
+          </section>
+
+          <!-- ④.6 反馈建议 -->
+          <section class="set-pane" data-sec="feedback">
+        <div class="card" id="cardFeedback">
+          <div class="h2row">
+            <h2>反馈建议</h2>
+            <span class="note" id="fbStat" style="margin:0"></span>
+          </div>
+          <div class="note">
+            用户在顶栏「反馈 / 建议」里提交的内容。提交时会<b>直接发邮件给管理员</b>；
+            邮件没发出去也不影响这里查看。处理完点「标记已处理」，列表默认只看未处理。
+          </div>
+          <div style="margin-top:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <div class="fbl-tabs" id="fbTabs">
+              <button data-fb="new" class="on">未处理</button>
+              <button data-fb="done">已处理</button>
+              <button data-fb="">全部</button>
+            </div>
+            <button class="btn btn-g btn-sm" id="btnFbRefresh" style="margin-left:auto">刷新</button>
+          </div>
+          <div id="fbList" style="margin-top:14px"></div>
+        </div>
+          </section>
+
+          <!-- ⑤ 工具与积分 -->
+          <section class="set-pane" data-sec="catalog">
+        <!-- 工具分类与积分 -->
+        <div class="card" id="cardCatalog">
+          <div class="h2row">
+            <h2>工具分类与积分</h2>
+            <button class="btn btn-o btn-sm" id="btnToggleNewCat">＋ 新增分类</button>
+          </div>
+          <div class="note">
+            <b>分类</b>决定「分析工具」页里工具怎么分组（可增删改、可调顺序）；<b>积分</b>决定每个工具跑一次扣多少，<b>填 0 就是免费</b>。<br>
+            改动<b>保存后立即生效</b>：改价只影响之后启动的分析，已经扣掉的流水不追溯。
+          </div>
+          <div id="newCatForm" style="display:none;margin-top:12px">
+            <div class="form-grid">
+              <label><span>分类名称 *</span><input id="catName" placeholder="如 引物探针设计（最多 24 字）"></label>
+              <label><span>图标</span><input id="catIcon" placeholder="🧬" maxlength="4"></label>
+            </div>
+            <div style="margin-top:10px;text-align:right">
+              <button class="btn btn-p" id="btnCreateCat">＋ 创建分类</button>
+              <span class="note" id="newCatMsg" style="display:inline-block;margin-left:8px"></span>
+            </div>
+          </div>
+          <div id="catList" style="margin-top:12px"></div>
+          <div class="h2row" style="margin-top:20px">
+            <h3 style="margin:0;font-size:14px">各工具的归属与单价</h3>
+            <span class="note" style="margin:0" id="catalogCount"></span>
+          </div>
+          <div class="note" style="margin-top:6px">改分类或积分后<b>离开输入框即保存</b>，无需点按钮。</div>
+          <div class="tbl-wrap shallow" id="catalogTools" style="margin-top:8px"></div>
+          <div style="margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+            <button class="btn btn-o btn-sm" id="btnCatalogReset">恢复内置默认</button>
+            <span class="note" style="margin:0">重置分类、工具归属与全部单价（工具本身不受影响）。</span>
+          </div>
+        </div>
+          </section>
+
+          <!-- ⑥ 操作日志 -->
+          <section class="set-pane" data-sec="logs">
+            <div class="card" id="cardLogs">
+              <div class="h2row">
+                <h2>操作日志</h2>
+                <div style="display:flex;gap:8px;align-items:center">
+                  <button class="btn btn-o btn-sm" id="btnLogExport">导出 CSV</button>
+                  <button class="btn btn-o btn-sm" id="btnLogRefresh">🔄 刷新</button>
+                </div>
+              </div>
+              <div class="note">
+                登录成功 / 失败、退出、改密，以及用户、角色、公告、工具配置的每一次变更都会记一条，<b>只增不改</b>。<br>
+                日志里不会记录密码，也不会记录令牌内容；失败记录用于排查异常登录。
+              </div>
+              <div class="log-bar">
+                <div class="log-seg" id="logDays">
+                  <button data-d="1">今天</button>
+                  <button data-d="7" class="on">近 7 天</button>
+                  <button data-d="30">近 30 天</button>
+                  <button data-d="0">全部</button>
+                </div>
+                <select id="logAct" class="log-sel"><option value="">全部动作</option></select>
+                <select id="logGroup" class="log-sel"><option value="">全部分组</option></select>
+                <select id="logOk" class="log-sel">
+                  <option value="">全部结果</option>
+                  <option value="1">仅成功</option>
+                  <option value="0">仅失败</option>
+                </select>
+                <input id="logQ" class="log-q" placeholder="用户 / IP / 对象 / 说明">
+              </div>
+              <div class="log-sum" id="logSum"></div>
+              <div class="tbl-wrap" id="logWrap"></div>
+              <div class="log-pager" id="logPager"></div>
+            </div>
+          </section>
+
+          <!-- ⑦ 平台任务（审计） -->
+          <section class="set-pane" data-sec="runs">
+            <div class="card" id="cardRuns">
+              <div class="h2row">
+                <h2>全平台任务（审计）</h2>
+                <div>
+                  <select id="admTool" style="padding:5px 8px;border:1px solid var(--line);border-radius:6px;font-size:12.5px">
+                    <option value="">全部工具</option>
+                  </select>
+                  <button class="btn btn-o btn-sm" id="btnAdmRuns">🔄 加载</button>
+                </div>
+              </div>
+              <div class="note">管理员只读查看所有用户的任务。点「查看报告」以只读方式进入该用户那一次的报告。</div>
+              <div class="tbl-wrap" id="admRunsWrap"></div>
+            </div>
+          </section>
+
+          </div><!-- /set-main -->
+        </div><!-- /set-shell -->
+      </div><!-- /setBody -->
+    </section>
+
+    <!-- ---------- 学习文档 ---------- -->
+    <section id="view-learn" class="view">
+      <div class="page-head">
+        <div>
+          <h1>学习文档</h1>
+          <div class="page-sub">每个工具一份使用说明：适用场景、输入准备、操作步骤、结果解读、参数与常见问题。左侧选工具，右侧读正文。</div>
+        </div>
+        <input id="learnSearch" class="learn-search" placeholder="搜索工具名或关键字，如 引物 / TaxID">
+      </div>
+      <div class="learn-shell">
+        <aside class="learn-nav" id="learnNav"></aside>
+        <article class="learn-doc" id="learnDoc">
+          <div class="learn-empty">正在加载文档目录…</div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ---------- 工具工作区（二级） ---------- -->
+    <section id="view-workspace" class="view">
+      <div class="crumb">
+        <a id="crumbBack"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.6" y="3.6" width="6.6" height="6.6" rx="1.6"/><rect x="13.8" y="3.6" width="6.6" height="6.6" rx="1.6"/><rect x="3.6" y="13.8" width="6.6" height="6.6" rx="1.6"/><rect x="13.8" y="13.8" width="6.6" height="6.6" rx="1.6"/></svg>分析工具</a>
+        <span class="sep">/</span>
+        <span class="crumb-icon" id="crumbIcon"></span>
+        <b id="crumbTool">工具</b>
+        <span class="crumb-cost" id="crumbCost" title="每启动一次分析消耗的积分"></span>
+        <span class="crumb-run" id="crumbRun"></span>
+        <span class="fb-spacer"></span>
+        <span class="note" style="margin:0" id="crumbHint"></span>
+      </div>
+      <div id="toolHost"></div>
+    </section>
+
+  </main>
+</div>
+
+<div class="modal" id="modal" style="display:none">
+  <div class="modal-box">
+    <h3 id="mTitle">提示</h3>
+    <div id="mBody" class="note" style="border-style:solid"></div>
+    <div id="mFields" style="margin-top:10px"></div>
+    <div class="modal-acts">
+      <button class="btn btn-g" id="mCancel">取消</button>
+      <button class="btn btn-p" id="mOk">确定</button>
+    </div>
+  </div>
+</div>
+
+<script src="tool-logos.js?v=5"></script>
+<script src="shell.js?v=31"></script>
+</body>
+</html>

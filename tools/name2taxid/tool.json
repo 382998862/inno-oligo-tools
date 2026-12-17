@@ -1,0 +1,26 @@
+{
+  "id": "name2taxid",
+  "name": "名称查 TaxID",
+  "short_name": "名称查 TaxID",
+  "version": "2.1.0",
+  "icon": "🔎",
+  "description": "输入中文名（含口语别名）、英文学名/俗名，或属名缩写（B. henselae），查到对应的 NCBI TaxID，可直接复制或接着查分类、下基因组。",
+  "tags": [
+    "TaxID",
+    "名称检索",
+    "中文名",
+    "学名",
+    "俗名",
+    "NCBI taxonomy",
+    "反查",
+    "即时查询"
+  ],
+  "config_mode": "custom",
+  "entry": "workspace.html",
+  "script": "app.js",
+  "home": "config",
+  "nav": [],
+  "capabilities": [],
+  "param_schema": [],
+  "description_long": "输入**中文名**或**英文名**（含口语、俗名、异名、近似拼写），返回 NCBI TaxID 与候选列表，点一下即可复制，或直接跳到「分类单元速查」「代表基因组下载」。\n\n名称库做了大幅扩容：英文侧取自 **NCBI taxdump 全量**（学名 + 俗名 common name + 异名 synonym + equivalent name），中文侧取自 **Wikidata（P685 直连 TaxID）**的正式标签与别名（约 11 万个分类单元、18 万条中文写法），再叠加单位人工名录（口语叫法）与 AI 补充翻译。\n\n检索支持**模糊匹配**：输入「人」不只有智人，还会列出尼安德特人、丹尼索瓦人、人型支原体等；英文支持前缀（`staphylo`）、包含（`aureus`）与拼写近似（`escherichia coly`），也支持**属名缩写**（`B. henselae` → Bartonella henselae、`S. aureus` → Staphylococcus aureus）。本地索引优先命中，未命中才回退 NCBI 在线检索，所以常规查询是**毫秒级**且不依赖外网。一次最多查 20 个名称。"
+}

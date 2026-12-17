@@ -1,0 +1,94 @@
+{
+  "id": "seq_align",
+  "name": "多序列比对",
+  "short_name": "序列比对",
+  "version": "1.2.0",
+  "icon": "📏",
+  "description": "多条 FASTA 做多序列比对（FAMSA），结果可直接进入引物设计。",
+  "tags": [
+    "多序列比对",
+    "MSA",
+    "FAMSA",
+    "FASTA",
+    "保守区",
+    "历史任务"
+  ],
+  "config_mode": "custom",
+  "entry": "workspace.html",
+  "script": "app.js",
+  "home": "config",
+  "nav": [],
+  "capabilities": [
+    "report",
+    "report_csv"
+  ],
+  "param_schema": [
+    {
+      "key": "seq_text",
+      "type": "textarea",
+      "label": "FASTA 序列",
+      "required": true
+    },
+    {
+      "key": "primer_text",
+      "type": "textarea",
+      "label": "引物 / 探针序列（可选）",
+      "required": false
+    },
+    {
+      "key": "primer_mm",
+      "type": "select",
+      "label": "引物定位允许错配",
+      "default": "2",
+      "options": [
+        "0",
+        "1",
+        "2",
+        "3"
+      ]
+    },
+    {
+      "key": "matrix",
+      "type": "select",
+      "label": "评分矩阵",
+      "default": "auto",
+      "options": [
+        "auto",
+        "PFASUM43",
+        "PFASUM60",
+        "PFASUM31",
+        "MIQS"
+      ]
+    },
+    {
+      "key": "threads",
+      "type": "number",
+      "label": "线程数",
+      "default": 0
+    },
+    {
+      "key": "unwrap",
+      "type": "select",
+      "label": "输出换行宽度",
+      "default": "60",
+      "options": [
+        "60",
+        "70",
+        "80",
+        "0"
+      ]
+    },
+    {
+      "key": "case",
+      "type": "select",
+      "label": "输出大小写",
+      "default": "keep",
+      "options": [
+        "keep",
+        "upper",
+        "lower"
+      ]
+    }
+  ],
+  "description_long": "输入 FASTA（粘贴，或一次选多个 .fa 文件自动合并；也可把多个文件直接拖进输入框，纯序列文件会用文件名补 > 头，不用再手工拼 FASTA）→ 服务端做多序列比对（FAMSA 引擎，本地计算、无需排队）→ 报告页内嵌「MSA 实时引物分析」的完整视图（同一份代码）：4 种着色方案、4 档字号、保守度条、共识行、底部简并行（多态位点紫底）、序列名搜索、拖选任意区段实时给出 GC/Tm/ΔG37/发夹/同源二聚体 ΔG（内嵌 primer3 WASM 引擎精算）、简并变体列表、同区间全部序列对照、计算参数调整、复制序列/反向互补/导出 CSV；另可导出比对后 FASTA / Clustal / CSV，支持历史任务。另设「引物 / 探针」输入框（可粘贴或一次选多个文件）：引物不会丢给 FAMSA 当同源序列对齐，而是按 IUPAC 匹配在每条参考的正 / 反链上定位最佳位点，再按「参考坐标 → 比对列」投影到 MSA（行名标注正链 / 反链），短引物也能准确落位；引物行不参与共识与保守度计算。结果可直接拿去「MSA 框选引物探针设计」做引物设计。"
+}

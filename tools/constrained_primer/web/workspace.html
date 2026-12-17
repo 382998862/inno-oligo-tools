@@ -1,0 +1,26 @@
+<!-- 限定条件单序列引物设计：单文件应用原样内嵌（不改一行逻辑）。<script> 在 innerHTML
+     注入时不执行，iframe 的 src 由 app.js 在 mount() 时填上（需要带令牌）。 -->
+<div class="tool-head">
+  <nav id="nav" class="tool-tabs"></nav>
+  <div class="tool-head-right">
+    <span class="chip">内嵌应用 · 浏览器本地计算</span>
+    <a class="btn btn-o btn-sm" id="btnNewTab" target="_blank" rel="noopener">↗ 新窗口打开</a>
+  </div>
+</div>
+
+<div class="note" style="margin-bottom:10px">
+  这是<b>限定条件版</b>的单序列引物设计：
+  ① 贴入序列 → ② 贴入<b>你已经有的引物/探针</b>（可选：只有上游引物、只有下游引物、只有探针都行，工具定位到模板后只补全缺的那几个）
+  → ③ 填<b>限定条件</b>（可选）：某个角色必须落在模板的哪一段、固定 5′ 端（模板内或接头/Tag）、固定 3′ 端
+  → ④ 调整设计参数（qPCR 常规口径，全部可调）→ <b>开始设计</b> → ⑤ 设计结果
+  （固定段与已知序列按底色标出、100 分制评分、引物间互作检查，可导出 CSV / 所选方案 FASTA）。<br>
+  已知序列<b>原样使用</b>：F/R/探针可以只给其中一条或两条，补出来的引物会向已知引物的 Tm 靠拢；
+  模板含 N / 简并碱基时不生成带 N/简并的引物，已知引物落在简并位点上时按可能的碱基匹配。
+</div>
+
+<iframe id="appFrame" title="限定条件单序列引物设计"
+        style="width:100%;height:calc(100vh - 240px);min-height:680px;border:1px solid var(--line);border-radius:9px;background:#fff"></iframe>
+
+<div class="foot" style="margin-top:10px">
+  该应用在浏览器本地完成计算，<b>数据不出本机、不产生服务端任务</b>；留档用应用自带的导出功能。
+</div>

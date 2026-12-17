@@ -1,0 +1,23 @@
+{
+  "id": "msa_rt_primer",
+  "name": "MSA 实时引物分析",
+  "short_name": "MSA 实时分析",
+  "version": "1.0.3",
+  "icon": "📈",
+  "description": "比对视图上拖选区段，实时给出 Tm / GC / ΔG 与简并序列。",
+  "tags": [
+    "MSA",
+    "引物分析",
+    "选区",
+    "实时计算",
+    "简并序列"
+  ],
+  "config_mode": "custom",
+  "entry": "workspace.html",
+  "script": "app.js",
+  "home": "config",
+  "nav": [],
+  "capabilities": [],
+  "param_schema": [],
+  "description_long": "载入多序列比对（FASTA，含 gap），在比对视图上拖选一段序列，实时得到该区段的 Tm / GC / ΔG 指标；视图底部固定显示 IUPAC 简并序列行（多态位点带紫色底板），可按保守度着色、同区间全部序列对照，导出全窗口 CSV。团队脚本口径。"
+}
